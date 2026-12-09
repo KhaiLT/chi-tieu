@@ -1,0 +1,129 @@
+// Trạng thái dữ liệu trong bộ nhớ + cache localStorage + thông báo vẽ lại.
+import { DEFAULT_SETTINGS, DEFAULT_BUDGETS, OTHER_CATEGORY } from './defaults.js';
+import { todayISO, monthOf } from './format.js';
+
+const CACHE_KEY = 'ct.cache.v1';
+
+export function readJSON(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch { return fallback; }
+}
+
+export function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* bộ nhớ đầy / chế độ riêng tư */ }
+}
+
+export const state = {
+  tx: [],
+  debts: [],
+  settings: { ...DEFAULT_SETTINGS },
+  budgets: DEFAULT_BUDGETS.map((b) => ({ ...b })),
+  hasData: false, // đã có dữ liệu (từ cache hoặc từ Sheet)
+  fetchedAt: 0,
+};
+
+/** Trạng thái giao diện: tháng đang xem, giao dịch đang sửa. */
+export const view = { ym: monthOf(todayISO()), editingId: null };
+
+const listeners = new Set();
+let frame = 0;
+export function subscribe(fn) { listeners.add(fn); }
+export function notify() {
+  if (frame) return;
+  const run = () => { frame = 0; listeners.forEach((fn) => fn(state)); };
+  frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 0);
+}
+
+let saveTimer = 0;
+function writeCache() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  writeJSON(CACHE_KEY, {
+    tx: state.tx, debts: state.debts, settings: state.settings,
+    budgets: state.budgets, fetchedAt: state.fetchedAt,
+  });
+}
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeCache, 150);
+}
+
+/** Ghi ngay bản cache đang chờ (trước khi trang tải lại hoặc bị đóng), để khoản vừa ghi không mất khỏi máy. */
+export function saveNow() { if (saveTimer) writeCache(); }
+
+const toBool = (v) => v === true || v === 'TRUE' || v === 'true';
+const normTx = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, co_dinh: toBool(r.co_dinh) });
+const normDebt = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, da_tra: toBool(r.da_tra) });
+
+export function loadCache() {
+  const c = readJSON(CACHE_KEY, null);
+  if (!c) return false;
+  setData(c, c.fetchedAt || 0);
+  return true;
+}
+
+/** Thay toàn bộ dữ liệu (từ cache hoặc từ Sheet). */
+export function setData(data, fetchedAt = Date.now()) {
+  state.tx = (data.tx || []).map(normTx);
+  state.debts = (data.debts || []).map(normDebt);
+  state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+  state.settings.thu_nhap = Number(state.settings.thu_nhap) || 0;
+  state.settings.tiet_kiem = Number(state.settings.tiet_kiem) || 0;
+  if (Array.isArray(data.budgets) && data.budgets.length) {
+    state.budgets = data.budgets.map((b) => ({ nhom: String(b.nhom), ngan_sach_thang: Number(b.ngan_sach_thang) || 0 }));
+  }
+  state.hasData = true;
+  state.fetchedAt = fetchedAt;
+  scheduleSave();
+  notify();
+}
+
+/** Áp 1 thao tác lên dữ liệu cục bộ (cùng định dạng gửi lên Apps Script). */
+export function applyOp(op, { silent = false } = {}) {
+  const list = op.sheet === 'debt' ? 'debts' : 'tx';
+  if (op.op === 'upsert') {
+    const row = op.sheet === 'debt' ? normDebt(op.row) : normTx(op.row);
+    const i = state[list].findIndex((r) => r.id === row.id);
+    if (i >= 0) state[list][i] = row; else state[list].push(row);
+  } else if (op.op === 'delete') {
+    state[list] = state[list].filter((r) => r.id !== op.id);
+  } else if (op.op === 'settings') {
+    Object.assign(state.settings, op.data);
+  } else if (op.op === 'budgets') {
+    op.data.forEach((b) => {
+      const cur = state.budgets.find((x) => x.nhom === b.nhom);
+      if (cur) cur.ngan_sach_thang = b.ngan_sach_thang; else state.budgets.push({ ...b });
+    });
+  }
+  if (!silent) commit();
+}
+
+/** Lưu cache + vẽ lại sau một loạt applyOp({silent:true}). */
+export function commit() { scheduleSave(); notify(); }
+
+/** Danh sách nhóm: theo bảng ngân sách, luôn có "Khác". */
+export function categories() {
+  const names = state.budgets.map((b) => b.nhom);
+  if (!names.includes(OTHER_CATEGORY)) names.push(OTHER_CATEGORY);
+  return names;
+}
+
+export function sources() {
+  const list = String(state.settings.danh_sach_nguon || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.length ? list : ['Tài khoản chính'];
+}
+
+/** Khoản cố định: mỗi dòng "Tên | số tiền | nhóm | nguồn". */
+export function fixedItems() {
+  return String(state.settings.khoan_co_dinh || '').split('\n').map((line) => {
+    const [ten, tien, nhom, nguon] = line.split('|').map((s) => (s || '').trim());
+    return { ten, so_tien: Math.round(Number(String(tien).replace(/[^\d]/g, ''))) || 0, nhom, nguon };
+  }).filter((f) => f.ten && f.so_tien > 0);
+}
+
+export function budgetOf(nhom) {
+  const b = state.budgets.find((x) => x.nhom === nhom);
+  return b ? b.ngan_sach_thang : 0;
+}

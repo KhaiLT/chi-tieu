@@ -1,0 +1,139 @@
+/* Khung app: tiêu đề màn hình, thanh tab, sheet, toast, trạng thái đồng bộ. */
+body {
+  background-image: repeating-linear-gradient(90deg, light-dark(rgba(255,255,255,.22), rgba(255,255,255,.012)) 0 1px, transparent 1px 3px);
+}
+.view {
+  max-width: 560px; margin: 0 auto;
+  padding: calc(var(--safe-t) + var(--s2)) calc(var(--gutter) + var(--safe-r)) calc(var(--tabbar-h) + var(--safe-b) + 96px) calc(var(--gutter) + var(--safe-l));
+  animation: view-in var(--dur-state) var(--ease-out);
+}
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Tiêu đề màn hình */
+.vhead { display: flex; align-items: center; gap: var(--s2); min-height: 56px; margin-bottom: var(--s2); }
+.vhead h1 { margin-right: auto; }
+.month-switch { display: flex; align-items: center; margin: 0 auto 0 -10px; }
+.month-switch h1 { min-width: 0; padding: 0 2px; }
+.month-switch h1 small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+
+.sync {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
+  border-radius: 999px; border: 0; background: var(--surface-2); color: var(--ink-2);
+  font-size: var(--fs-small); font-weight: 500; white-space: nowrap;
+}
+.sync::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.sync[data-kind='ok'] { background: transparent; color: var(--muted); padding: 0 4px; }
+.sync[data-kind='pending']::before, .sync[data-kind='unconfigured']::before { background: var(--line-strong); }
+.sync[data-kind='syncing']::before { background: var(--ink); animation: blink 1s steps(2) infinite; }
+.sync[data-kind='offline']::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.sync[data-kind='error'] { background: var(--danger-soft); color: var(--danger); }
+.sync[data-kind='error']::before { background: var(--danger); }
+@keyframes blink { 50% { opacity: .2; } }
+
+.banner {
+  display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); margin-bottom: var(--s3);
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); font-size: 15px;
+}
+.banner svg { width: 22px; height: 22px; color: var(--muted); }
+.banner p { flex: 1; }
+.banner--error { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+
+/* Thanh tab — nút + nằm giữa, đúng chỗ ngón cái */
+.tabbar {
+  position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: repeat(2, 1fr) 84px repeat(2, 1fr); align-items: start;
+  height: calc(var(--tabbar-h) + var(--safe-b)); padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
+  height: var(--tabbar-h); border: 0; background: none; color: var(--muted);
+  font-size: 13px; font-weight: 500; letter-spacing: 0; text-decoration: none;
+}
+.tab svg { width: 26px; height: 26px; }
+.tab[aria-current='page'] { color: var(--ink); }
+.tab[aria-current='page'] svg { stroke-width: 1.9; }
+.tab-badge {
+  position: absolute; top: 6px; left: calc(50% + 5px); min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 650; line-height: 20px;
+}
+.tab-add {
+  justify-self: center; margin-top: -14px; width: 64px; height: 64px; border-radius: 22px; border: 0;
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent);
+  box-shadow: var(--sh-float), var(--bevel);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.tab-add svg { width: 30px; height: 30px; stroke-width: 2.2; }
+.tab-add:active { transform: scale(.92); }
+
+/* Toast — ngay trên thanh tab */
+.toast {
+  position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: var(--s2);
+  min-height: 52px; padding: 4px 6px 4px var(--s4); border-radius: var(--r-md);
+  background: light-dark(#111214, #ececee); color: light-dark(#f5f6f7, #111214); box-shadow: var(--sh-float);
+  font-size: 15px; font-weight: 500;
+  transform: translateY(16px); opacity: 0; pointer-events: none;
+  transition: transform var(--dur-state) var(--ease-spring), opacity var(--dur-state);
+}
+.toast.is-on { transform: none; opacity: 1; pointer-events: auto; }
+.has-sheet .toast { bottom: calc(var(--kb) + var(--safe-b) + 12px); }
+.toast-msg { flex: 1; min-width: 0; }
+.toast-msg b { font-variant-numeric: tabular-nums; }
+.toast-undo {
+  min-height: var(--tap); padding: 0 var(--s3); border: 0; border-radius: var(--r-sm); background: transparent;
+  color: light-dark(#ff8a52, #b23500); font-weight: 650; font-size: 15px;
+}
+
+/* Bottom sheet */
+.scrim {
+  position: fixed; inset: 0; z-index: 40; background: rgba(10, 11, 12, .38);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-sheet) var(--ease-out);
+}
+.has-sheet .scrim { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; z-index: 50; left: 0; right: 0; bottom: var(--kb);
+  max-width: 600px; margin: 0 auto;
+  max-height: calc(100dvh - var(--kb) - var(--safe-t) - 10px);
+  display: flex; flex-direction: column;
+  background: var(--raised); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: var(--sh-sheet), var(--bevel);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform var(--dur-sheet) var(--ease-out), visibility 0s linear var(--dur-sheet);
+}
+.sheet:focus { outline: none; }
+.sheet.is-open { transform: translateY(var(--drag, 0px)); visibility: visible; transition: transform var(--dur-sheet) var(--ease-out); }
+.sheet.is-dragging { transition: none; }
+.sheet[data-size='tall'] { height: calc(100dvh - var(--kb) - var(--safe-t) - 10px); }
+.sheet-grip { flex: none; display: grid; place-items: center; height: 22px; touch-action: none; cursor: grab; }
+.sheet-grip::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--line-strong); }
+.sheet-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 calc(var(--gutter) + var(--safe-r)) calc(var(--s4) + var(--safe-b)) calc(var(--gutter) + var(--safe-l));
+}
+.sheet-head { display: flex; align-items: center; gap: var(--s2); padding-bottom: var(--s3); }
+.sheet-head h2 { margin-right: auto; font-size: 20px; }
+.sheet-head .seg { flex: 1; }
+.sheet-foot {
+  position: sticky; bottom: calc(-1 * (var(--s4) + var(--safe-b))); margin: var(--s4) calc(-1 * var(--gutter)) 0;
+  padding: var(--s3) var(--gutter) calc(var(--s4) + var(--safe-b)); background: var(--raised);
+  border-top: 1px solid var(--line); display: flex; gap: var(--s2);
+}
+.sheet-foot .btn--primary { flex: 1; }
+
+/* Khung xương khi đang tải */
+.skel { border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 30%, var(--surface) 50%, var(--surface-2) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -100% 0; } }
+
+/* Trạng thái trống */
+.empty { display: grid; justify-items: start; gap: var(--s2); padding: var(--s8) var(--s1) var(--s6); }
+.empty svg { width: 36px; height: 36px; color: var(--muted); stroke-width: 1.3; margin-bottom: var(--s1); }
+.empty h2 { font-size: 20px; }
+.empty p { color: var(--muted); max-width: 30ch; }
+.empty .btn { margin-top: var(--s2); }
+
+@media (min-width: 720px) {
+  .tabbar { max-width: 560px; margin: 0 auto 12px; border: 1px solid var(--line); border-radius: 22px; padding-bottom: 0; height: var(--tabbar-h); }
+}

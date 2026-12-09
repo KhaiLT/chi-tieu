@@ -1,0 +1,56 @@
+// Phần dưới của Tổng quan: ngân sách theo nhóm (nhóm cần chú ý lên đầu) và thống kê nguồn tiền.
+import { state, view, byCategory, bySource, sources, fmtShort } from '../core.js';
+import { esc, money } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+
+export function budRow(r, t) {
+  const left = r.budget > 0
+    ? (r.left < 0 ? `vượt ${fmtShort(-r.left)}` : `còn ${fmtShort(r.left)}`)
+    : `${fmtShort(r.spent)} ngoài ngân sách`;
+  const p = r.budget > 0 ? r.spent / r.budget : 1;
+  const tick = t > 0 && r.budget > 0 ? `<b style="--t:${t}" aria-hidden="true"></b>` : '';
+  const level = { warn: ', sắp hết', over: ', đã vượt' }[r.level] || '';
+  return `<li class="bud bud--${r.level}">
+    <div class="bud-top"><span class="bud-name">${esc(r.nhom)}</span><span class="bud-left">${left}</span></div>
+    <div class="bud-bar" style="--p:${p.toFixed(3)}" role="img" aria-label="${esc(r.nhom)}: đã chi ${fmtShort(r.spent)} trên ${fmtShort(r.budget)}${level}">${tick}<i></i></div>
+  </li>`;
+}
+
+export function budgetsHTML(s) {
+  const rows = byCategory(state, view.ym, state.budgets);
+  const t = s.phase === 'current' ? s.dayNum / s.dim : 0;
+  const rank = { over: 0, warn: 1, ok: 2 };
+  const ratio = (r) => (r.budget ? r.spent / r.budget : 9);
+  const attention = rows.filter((r) => r.level !== 'ok').sort((a, b) => rank[a.level] - rank[b.level] || ratio(b) - ratio(a));
+  const rest = rows.filter((r) => r.level === 'ok').sort((a, b) => ratio(b) - ratio(a));
+  const head = attention.length
+    ? `<ul class="bud-list">${attention.map((r) => budRow(r, t)).join('')}</ul>`
+    : `<p class="bud" style="color:var(--ink-2)">${icon('check')} Các nhóm đều ổn</p>`;
+  const more = rest.length ? `<details class="more" data-key="buds-rest">
+      <summary><span>${rest.length} nhóm còn ổn</span>${icon('chev-d')}</summary>
+      <ul class="bud-list">${rest.map((r) => budRow(r, t)).join('')}</ul></details>` : '';
+  const total = rows.reduce((a, r) => a + r.budget, 0);
+  return `<section class="block" aria-labelledby="h-bud">
+    <div class="block-head"><h2 id="h-bud">Ngân sách nhóm</h2><span class="small">tổng ${fmtShort(total)}</span></div>
+    <div class="buds">${head}${more}</div>
+  </section>`;
+}
+
+const SHADES = [88, 58, 36, 22, 14];
+
+export function sourcesHTML(s) {
+  const list = bySource(state, view.ym, sources()).filter((x) => x.total > 0 || x.credit);
+  if (!list.some((x) => x.total > 0)) return '';
+  let shade = 0;
+  const colored = list.map((x) => ({ ...x, c: x.credit ? '' : `color-mix(in srgb, var(--ink) ${SHADES[shade++ % SHADES.length]}%, var(--surface-2))` }));
+  const bar = colored.filter((x) => x.total > 0)
+    .map((x) => `<i class="${x.credit ? 'is-credit' : ''}" style="--p:${x.pct.toFixed(3)};--c:${x.c}"></i>`).join('');
+  const rows = colored.map((x) => `<li class="src">
+      <i class="${x.credit ? 'is-credit' : ''}" style="--c:${x.c}" aria-hidden="true"></i>
+      <span>${esc(x.nguon)}</span>${money(x.total, 'src-v')}</li>`).join('');
+  return `<section class="block" id="nguon" aria-labelledby="h-src">
+    <div class="block-head"><h2 id="h-src">Nguồn tiền</h2><span class="small">đã chi ${fmtShort(s.spent)}</span></div>
+    <div class="src-bar" aria-hidden="true">${bar}</div>
+    <ul class="srcs">${rows}</ul>
+  </section>`;
+}

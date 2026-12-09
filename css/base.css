@@ -1,0 +1,142 @@
+/* Nền tảng: reset, chữ, nút, ô nhập, chip, công tắc, nhãn. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+body {
+  margin: 0; min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: var(--fs-title); font-weight: 650; letter-spacing: -.02em; }
+h2 { font-size: var(--fs-head); font-weight: 600; letter-spacing: -.01em; }
+h3 { font-size: var(--fs-body); font-weight: 600; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; }
+[hidden] { display: none !important; }
+.money, .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-small); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eyebrow { font-size: var(--fs-small); font-weight: 500; color: var(--muted); letter-spacing: .01em; }
+.mono { font-family: var(--mono); font-size: var(--fs-small); letter-spacing: 0; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+
+/* Nút */
+.btn {
+  --bg-b: transparent; --fg-b: var(--ink); --bd-b: var(--line-strong);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--tap); padding: 0 var(--s4);
+  border-radius: var(--r-sm); border: 1px solid var(--bd-b);
+  background: var(--bg-b); color: var(--fg-b);
+  font-weight: 600; font-size: 16px; letter-spacing: -.005em;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-state), opacity var(--dur-state);
+}
+.btn svg { width: 20px; height: 20px; }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .4; transform: none; cursor: default; }
+.btn--primary { --bg-b: var(--accent); --fg-b: var(--on-accent); --bd-b: transparent; box-shadow: var(--bevel); }
+.btn--ink { --bg-b: var(--ink); --fg-b: var(--on-ink); --bd-b: transparent; }
+.btn--ok { --bg-b: var(--ok-soft); --fg-b: var(--ok); --bd-b: transparent; }
+.btn--danger { --fg-b: var(--danger); --bd-b: color-mix(in srgb, var(--danger) 45%, transparent); }
+.btn--ghost { --bd-b: transparent; --fg-b: var(--ink-2); }
+.btn--lg { min-height: 54px; font-size: 17px; border-radius: var(--r-md); }
+.btn--sm { min-height: 36px; padding: 0 var(--s3); font-size: 15px; }
+.btn--block { width: 100%; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: var(--tap); height: var(--tap);
+  border: 0; border-radius: 50%; background: transparent; color: var(--ink);
+  transition: background-color var(--dur-state), transform var(--dur-press) var(--ease-out);
+}
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn:active { background: var(--surface-2); transform: scale(.92); }
+.link-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tap); padding: 0 var(--s1); border: 0; background: none;
+  font-weight: 600; font-size: 15px; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
+}
+.link-btn svg { width: 18px; height: 18px; }
+
+/* Ô nhập — luôn ≥ 16px để iOS không phóng to */
+.input, .field input, .field select, .field textarea {
+  width: 100%; min-height: 48px; padding: 0 var(--s3);
+  font-size: 17px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  appearance: none; -webkit-appearance: none;
+}
+.field textarea { padding: var(--s3); min-height: 96px; resize: vertical; line-height: 1.4; }
+.input:focus, .field :is(input, select, textarea):focus {
+  outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > span { font-size: var(--fs-small); font-weight: 500; color: var(--muted); }
+::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+
+/* Chip: chọn nhanh; chip-select phủ <select>/<input type=date> trong suốt lên trên để dùng bộ chọn gốc của iOS */
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tap); padding: 0 var(--s3); max-width: 100%;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  font-size: 15px; font-weight: 500; white-space: nowrap;
+  transition: background-color var(--dur-state), border-color var(--dur-state), transform var(--dur-press) var(--ease-out);
+}
+.chip:active { transform: scale(.96); }
+.chip svg { width: 16px; height: 16px; color: var(--muted); }
+.chip-k { color: var(--muted); font-weight: 400; }
+.chip-v { overflow: hidden; text-overflow: ellipsis; }
+.chip.is-on, .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.chip.is-on :is(.chip-k, svg), .chip[aria-pressed='true'] svg { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
+.chip > :is(select, input) {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px;
+  border: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+}
+.chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip-row { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.chip-row::-webkit-scrollbar { display: none; }
+
+/* Điều khiển phân đoạn */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 2px;
+  background: var(--surface-2); border-radius: var(--r-sm); }
+.seg button {
+  min-height: 38px; border: 0; border-radius: 8px; background: transparent;
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  transition: background-color var(--dur-state), color var(--dur-state);
+}
+.seg button[aria-selected='true'] { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1), var(--bevel); }
+
+/* Công tắc */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tap); }
+.switch input {
+  appearance: none; -webkit-appearance: none; flex: none; width: 51px; height: 31px; margin: 0;
+  border-radius: 999px; background: var(--line-strong); position: relative;
+  transition: background-color var(--dur-state);
+}
+.switch input::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); transition: transform var(--dur-state) var(--ease-spring);
+}
+.switch input:checked { background: var(--ink); }
+.switch input:checked::after { transform: translateX(20px); }
+
+/* Nhãn nhỏ */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface-2); color: var(--ink-2);
+}
+.tag--warn { background: transparent; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.tag--over { background: var(--danger-soft); color: var(--danger); }
+.tag--ok { background: var(--ok-soft); color: var(--ok); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+/* Ghi chú một dòng có biểu tượng (cho vay, báo cáo) */
+.credit-note { display: flex; gap: var(--s2); margin-top: var(--s2); padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); font-size: 15px; line-height: 1.4; }
+.credit-note svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }

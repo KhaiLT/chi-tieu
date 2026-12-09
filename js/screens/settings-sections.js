@@ -1,0 +1,89 @@
+// HTML của màn Cài đặt: danh sách tóm tắt (mỗi dòng một giá trị) và nội dung từng sheet sửa.
+import { getConfig, isConfigured, fmtVND, fmtShort } from '../core.js';
+import { esc } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { selectOptions } from '../ui/parts.js';
+
+/** 21000000 → "21.000.000" (ô tiền trong cài đặt gõ đủ số, tự thêm dấu chấm) */
+export const dots = (n) => (n ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+export const undots = (s) => Number(String(s).replace(/\D/g, '')) || 0;
+
+const moneyInput = (id, value, attrs = '') => `<input class="input" id="${id}" inputmode="numeric" autocomplete="off" value="${dots(value)}" placeholder="0" ${attrs}>`;
+const delBtn = (act, i, label) => `<button class="icon-btn" type="button" data-act="${act}" data-i="${i}" aria-label="${esc(label)}">${icon('close')}</button>`;
+
+/* ───── Danh sách tóm tắt ───── */
+
+const linkRow = (act, ic, label, value, extra = '') => `<button class="set-link" type="button" data-act="${act}" ${extra}>
+    ${icon(ic)}<span class="set-link-k">${label}</span><span class="set-link-v">${value}</span>${icon('chev-r', 'set-chev')}</button>`;
+
+/** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number}} v */
+export function summaryHTML(v) {
+  const bud = v.unassigned < 0 ? `<span class="is-over">vượt ${fmtShort(-v.unassigned)}</span>` : `${v.budgets} nhóm`;
+  return `<section class="group"><div class="group-box">
+      ${linkRow('set-open', 'gauge', 'Kế hoạch tháng', `${fmtShort(v.allowed)}/tháng`, 'data-kind="plan"')}
+    </div></section>
+    <section class="group" aria-labelledby="g-spend"><h2 id="g-spend">Chi tiêu</h2><div class="group-box">
+      ${linkRow('open-cards', 'tally', 'Thẻ ghi nhanh', `${v.cards} thẻ`, 'data-from="settings"')}
+      ${linkRow('set-open', 'tag', 'Ngân sách nhóm', bud, 'data-kind="budgets"')}
+      ${linkRow('set-open', 'wallet', 'Nguồn tiền', `${v.sources} nguồn`, 'data-kind="sources"')}
+      ${linkRow('set-open', 'repeat', 'Khoản cố định', fmtShort(v.fixedTotal), 'data-kind="fixed"')}
+    </div></section>
+    <section class="group" aria-labelledby="g-data"><h2 id="g-data">Dữ liệu</h2><div class="group-box">
+      ${linkRow('set-open', 'sync', 'Google Sheet', isConfigured() ? 'Đã kết nối' : 'Chưa kết nối', 'data-kind="sync"')}
+      <button class="set-link" type="button" data-act="sync-reload">${icon('download')}<span class="set-link-k">Tải lại từ Sheet</span></button>
+      <button class="set-link" type="button" data-act="onboard-again">${icon('info')}<span class="set-link-k">Xem lại hướng dẫn</span></button>
+    </div></section>`;
+}
+
+/* ───── Nội dung các sheet sửa (đọc từ bản nháp d) ───── */
+
+export function planBody(d) {
+  return `<div class="group-box">
+      <div class="set-row"><label for="s-income">Thu nhập</label>${moneyInput('s-income', d.thu_nhap, 'data-field="thu_nhap"')}</div>
+      <div class="set-row"><label for="s-save">Để dành</label>${moneyInput('s-save', d.tiet_kiem, 'data-field="tiet_kiem"')}</div>
+    </div>
+    <div class="set-total"><span>Được tiêu</span><b class="money" id="s-allowed">${fmtVND(d.thu_nhap - d.tiet_kiem)}</b></div>`;
+}
+
+export function budgetsBody(d) {
+  const rows = d.budgets.map((b, i) => `<div class="set-row"><label for="s-bud-${i}">${esc(b.nhom)}</label>
+      ${moneyInput(`s-bud-${i}`, b.ngan_sach_thang, `data-bud="${i}"`)}</div>`).join('');
+  return `<div class="group-box">${rows}</div><div class="set-total" id="s-bud-total" aria-live="polite"></div>`;
+}
+
+export function sourcesBody(d) {
+  const rows = d.sources.map((s, i) => `<div class="set-row"><span>${esc(s)}</span>${d.sources.length > 1 ? delBtn('set-src-del', i, `Bỏ nguồn ${s}`) : ''}</div>`).join('');
+  return `<div class="group-box">${rows}
+      <div class="set-row"><label class="sr-only" for="s-new-src">Tên nguồn mới</label>
+        <input class="input input--wide" id="s-new-src" placeholder="Nguồn mới" enterkeyhint="done">
+        <button class="btn btn--sm" type="button" data-act="set-src-add">Thêm</button></div>
+    </div>`;
+}
+
+const pickOptions = (list, value) => (value && !list.includes(value)
+  ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : '') + selectOptions(list, value);
+
+export function fixedBody(d, cats) {
+  const rows = d.fixed.map((f, i) => `<div class="set-row--fixed">
+      <label class="sr-only" for="s-fx-name-${i}">Tên khoản cố định</label>
+      <input class="input" id="s-fx-name-${i}" value="${esc(f.ten)}" data-fx="${i}" data-k="ten" placeholder="Tên khoản">
+      ${moneyInput(`s-fx-amt-${i}`, f.so_tien, `data-fx="${i}" data-k="so_tien" aria-label="Số tiền ${esc(f.ten)}"`)}
+      ${delBtn('set-fx-del', i, `Bỏ khoản ${f.ten}`)}
+      <div class="sub">
+        <select class="input" data-fx="${i}" data-k="nhom" aria-label="Nhóm của ${esc(f.ten)}">${pickOptions(cats, f.nhom)}</select>
+        <select class="input" data-fx="${i}" data-k="nguon" aria-label="Nguồn của ${esc(f.ten)}">${pickOptions(d.sources, f.nguon)}</select>
+      </div></div>`).join('');
+  return `<div class="group-box">${rows}
+      <div class="set-row"><button class="btn btn--ghost" type="button" data-act="set-fx-add">${icon('plus')}Thêm khoản</button></div>
+    </div><div class="set-total"><span>Mỗi tháng</span><b class="money" id="s-fx-total"></b></div>`;
+}
+
+export function syncBody() {
+  const c = getConfig();
+  return `<div class="set-row--stack">
+      <label class="field"><span>URL Web App</span>
+        <input class="input" id="s-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/…/exec" value="${esc(c.url)}"></label>
+      <label class="field"><span>Token</span><input class="input" id="s-token" type="password" autocomplete="off" value="${esc(c.token)}"></label>
+      <p class="small" id="s-sync-msg" aria-live="polite"></p>
+    </div>`;
+}

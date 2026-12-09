@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi" data-app="../index.html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sổ chi tiêu · Thiết kế lại UI/UX</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/shell.css">
+  <link rel="stylesheet" href="../css/overview.css">
+  <link rel="stylesheet" href="../css/entry.css">
+  <link rel="stylesheet" href="../css/lists.css">
+  <link rel="stylesheet" href="../css/screens.css">
+  <link rel="stylesheet" href="spec.css">
+  <script>
+    // Trang tài liệu cũng chạy hàm của app: dùng bộ nhớ tạm để không đọc/ghi dữ liệu thật.
+    const mem = new Map();
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)),
+      removeItem: (k) => mem.delete(k), clear: () => mem.clear() } });
+  </script>
+  <script type="module">
+    import { renderScreens } from './spec-screens.js';
+    import { renderLibrary } from './spec-library.js';
+    renderScreens(document.getElementById('screens'));
+    renderLibrary(document.getElementById('tokens'), document.getElementById('lib'));
+  </script>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-head">
+    <div>
+      <p class="eyebrow">Thiết kế lại UI/UX · bản cho iPhone 390×844</p>
+      <h1>Sổ chi tiêu.<br>Ghi trong <span>2 giây</span>, một tay.</h1>
+      <nav class="toc" aria-label="Mục lục">
+        <a href="#luong">1. Luồng chính</a><a href="#man-hinh">2. Màn hình</a><a href="#token">3. Design token</a>
+        <a href="#component">4. Component</a><a href="#vi-sao">5. Vì sao</a>
+      </nav>
+    </div>
+    <div>
+      <p>Phong cách dụng cụ đo chính xác: nền xám nhôm, chữ gần đen, cam chỉ dành cho hành động chính và kim chỉ. Mọi màn hình dưới đây là app thật đang chạy với dữ liệu mẫu, không phải ảnh dựng.</p>
+      <div class="doc-meta" style="margin-top:16px">
+        <span>Font</span><b>Geist · Geist Mono</b><span>Vùng chạm</span><b>≥ 44px · ô nhập ≥ 16px</b>
+        <span>Chủ đề</span><b>Sáng + Tối</b><span>Mã nguồn</span><b>HTML/CSS/JS thuần</b>
+      </div>
+    </div>
+  </header>
+
+  <section class="sec" id="luong">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Luồng chính</h2>
+      <p>Đếm số chạm từ lúc mở app. Bản cũ: cuộn tìm đúng khu vực, điền form, rồi bấm lưu. Bản mới: mọi cách nhập đều bắt đầu từ cùng một nút +.</p></div>
+    <div class="flows">
+      <article class="flow"><div><h3>Ghi nhanh</h3><p class="flow-cost"><b>2 chạm</b> · ~1,5 giây</p></div>
+        <ol class="steps"><li>Chạm <em>+</em> (hoặc phím tắt <em>#ghi</em> trên màn hình chính)</li><li>Chạm <em>Cà phê 35K</em> trong lưới 1 chạm</li>
+          <li>Sheet đóng, toast <em>Đã ghi 35K · Hoàn tác</em>, số còn được tiêu và ô Hôm nay đếm xuống</li></ol></article>
+      <article class="flow"><div><h3>Sửa thẻ ghi nhanh</h3><p class="flow-cost"><b>3 chạm</b> + gõ</p></div>
+        <ol class="steps"><li>Chạm <em>+</em> → <em>Sửa thẻ</em> (hoặc Cài đặt → Thẻ ghi nhanh)</li><li>Chạm một thẻ để sửa, thùng rác để xoá, hoặc <em>Thêm thẻ</em></li>
+          <li>Nhập tên, số tiền, nhóm → <em>Lưu thẻ</em>; quay lại là lưới đã đổi</li></ol></article>
+      <article class="flow"><div><h3>Gõ 1 dòng</h3><p class="flow-cost"><b>1 chạm + gõ</b> · ~3 giây</p></div>
+        <ol class="steps"><li>Chạm <em>+</em>, bàn phím mở sẵn</li><li>Gõ <em>cafe 35 thẻ</em>, xem trước: 35.000đ · Cà phê · Thẻ tín dụng</li>
+          <li>Gõ dở <em>cafe 4</em>? Chạm gợi ý <em>45K</em></li><li>Nhấn <em>Ghi 35K</em> hoặc Enter</li></ol></article>
+      <article class="flow"><div><h3>Chia bill</h3><p class="flow-cost"><b>5 chạm + số tiền</b></p></div>
+        <ol class="steps"><li>Chạm <em>+</em> → <em>Chia bill</em></li><li>Gõ tổng <em>900</em> (= 900.000đ)</li><li>Chạm <em>Minh</em>, <em>Tuấn</em> (người hay gặp)</li>
+          <li>Xem trước: mỗi người 300K, phần bạn 300K vào chi tiêu</li><li><em>Lưu bill · thu 600K</em></li></ol></article>
+      <article class="flow"><div><h3>Đánh dấu đã trả</h3><p class="flow-cost"><b>1 vuốt</b> hoặc 2 chạm</p></div>
+        <ol class="steps"><li>Tab <em>Nợ</em> (huy hiệu cho biết số người đang nợ)</li><li>Vuốt thẻ <em>Minh</em> sang phải, hoặc chạm ✓ từng khoản</li>
+          <li>Toast <em>Minh đã trả hết 600K · Hoàn tác</em></li></ol></article>
+      <article class="flow"><div><h3>Xem cuối tháng</h3><p class="flow-cost"><b>1 chạm</b></p></div>
+        <ol class="steps"><li>3 ngày cuối tháng, Tổng quan hiện dòng <em>Báo cáo tháng 12</em></li><li>Chạm <em>Báo cáo</em></li>
+          <li>Để dành được bao nhiêu so với mục tiêu, nhóm vượt nhiều nhất, tiền đi đâu, xuất CSV</li></ol></article>
+    </div>
+  </section>
+
+  <section class="sec" id="man-hinh">
+    <div class="sec-head"><span class="sec-num">02</span><h2>Màn hình · wireframe và bản hoàn thiện</h2>
+      <p>Wireframe là chính màn đó với màu và chữ được rút đi, để thấy rõ thứ bậc. Có thể mở từng màn trực tiếp: <code class="mono">index.html?demo&amp;screen=…</code></p></div>
+    <div class="screens" id="screens"></div>
+  </section>
+
+  <section class="sec" id="token">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Design token</h2>
+      <p>Mỗi màu khai báo một lần bằng <code class="mono">light-dark()</code> trong <code class="mono">css/tokens.css</code>; ô trái là chế độ sáng, ô phải là chế độ tối. Chữ chính, chữ mờ, cam dạng chữ và đỏ đều đạt tương phản WCAG AA trên nền của chúng.</p></div>
+    <div id="tokens"></div>
+  </section>
+
+  <section class="sec" id="component">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Thư viện component</h2>
+      <p>Các mẫu dưới đây được vẽ bằng chính hàm render của app, nên luôn khớp với bản đang chạy.</p></div>
+    <div class="lib" id="lib"></div>
+  </section>
+
+  <section class="sec" id="vi-sao">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Vì sao thiết kế như vậy</h2>
+      <p>Mỗi quyết định gắn với một vấn đề của bản cũ và một mục tiêu UX.</p></div>
+    <div class="why">
+      <div class="why-row head"><span>Quyết định</span><span>Bản cũ</span><span>Vì sao nhanh hơn / dễ hiểu hơn</span></div>
+      <div class="why-row"><h3>Một nút + duy nhất cho mọi cách nhập</h3><p class="old">3 cách nhập (gõ nhanh, nút chạm, form chi tiết) nằm ở 3 chỗ trên một trang dài.</p>
+        <p>Không cần nhớ "ghi ở đâu". Nút + nằm giữa thanh tab, luôn hiện, đúng chỗ ngón cái. Gõ nhanh, 1 chạm, chi tiết, chia bill, cho vay đều trong cùng một sheet.</p></div>
+      <div class="why-row"><h3>Ô gõ neo ở đáy sheet, không ở đầu</h3><p class="old">Ô nhập và nút ở nửa trên màn hình, khó với trên iPhone lớn.</p>
+        <p>Khi bàn phím mở, ô gõ, gợi ý và nút Ghi nằm ngay trên bàn phím. Lưới 1 chạm vẫn hiện phía trên, không bị bàn phím che.</p></div>
+      <div class="why-row"><h3>Lưới 1 chạm lưu ngay, không xác nhận</h3><p class="old">Chọn nút rồi vẫn phải bấm lưu.</p>
+        <p>Đúng mục tiêu ≤ 2 giây. An toàn nhờ toast Hoàn tác thay cho hộp thoại "Bạn chắc chứ?".</p></div>
+      <div class="why-row"><h3>Gợi ý số tiền khi đang gõ</h3><p class="old">Phải gõ đủ đơn vị (35k, 1.5tr) hoặc tự nhẩm số 0.</p>
+        <p>Gõ "35" thấy ngay 35K · 350K · 3,5tr, kèm số hay dùng của nhóm (gõ "4" ra 45K). Một chạm sửa đúng bậc, không sợ ghi nhầm 35.000 thành 350.000.</p></div>
+      <div class="why-row"><h3>Chip phủ bộ chọn gốc của iOS</h3><p class="old">Danh sách 14 nhóm dạng nút chiếm nửa màn hình.</p>
+        <p>Chip gọn một hàng. Chạm vào là bánh xe chọn của iOS hiện ở đáy màn hình: quen tay, nằm trong vùng ngón cái, VoiceOver đọc được.</p></div>
+      <div class="why-row"><h3>Mức tiêu theo ngày có dồn ngày</h3><p class="old">"Mỗi ngày còn X" tụt theo từng khoản vừa ghi, không biết hôm nay còn được bao nhiêu.</p>
+        <p>Mức hôm nay = còn lại đầu ngày ÷ số ngày còn lại, giữ nguyên cả ngày. Tiêu ít thì mai được nhiều hơn, tiêu quá thì mai bớt lại: nhìn một số là biết hôm nay còn bao nhiêu.</p></div>
+      <div class="why-row"><h3>Thẻ ghi nhanh tự quản</h3><p class="old">Lưới chỉ tự học, không xoá được nút không dùng, không thêm được món mới.</p>
+        <p>Thêm / sửa / xoá ngay từ sheet Ghi. Chưa sửa thì vẫn tự học; gợi ý "Hay ghi" giữ được lợi ích tự học sau khi đã tự quản.</p></div>
+      <div class="why-row"><h3>Ít chữ, mỗi khối một con số</h3><p class="old">Nhiều dòng chú thích, Cài đặt là một form dài mọi thứ cùng lúc.</p>
+        <p>Bỏ chú thích lặp lại; chi tiết chuyển vào nhãn VoiceOver. Cài đặt thành danh sách tóm tắt, chạm vào mới mở phần cần sửa.</p></div>
+      <div class="why-row"><h3>"Còn được tiêu" là nhân vật chính</h3><p class="old">Con số quan trọng ngang hàng với form và danh sách.</p>
+        <p>Mở app thấy ngay: còn bao nhiêu (60px), hôm nay còn bao nhiêu, kim kế hoạch. Phần nghìn cuối mờ đi để đọc nhanh "8.942".</p></div>
+      <div class="why-row"><h3>Thanh đo kiểu thước với kim kế hoạch</h3><p class="old">Thanh tiến độ thường, khó biết thế nào là ổn.</p>
+        <p>Kim cam cho thấy "đến hôm nay nên tiêu tới đây". Thanh đen vượt kim là đang chi nhanh, cả khi tổng vẫn chưa vượt.</p></div>
+      <div class="why-row"><h3>"Sắp hết" là vạch chéo, không phải màu cam</h3><p class="old">Nhiều màu cảnh báo, cam lẫn với nút hành động.</p>
+        <p>Cam chỉ để bấm, đỏ chỉ khi vượt. Ba trạng thái (đặc / chéo / đỏ) vẫn phân biệt được với người mù màu hoặc màn hình ngoài nắng.</p></div>
+      <div class="why-row"><h3>Nợ có tab riêng, có huy hiệu</h3><p class="old">Chia bill / cho vay bị chôn giữa trang.</p>
+        <p>Số người đang nợ luôn hiện trên thanh tab. Khoản ≥ 14 ngày có nhãn riêng. Nhắc nợ chép sẵn tin nhắn lịch sự.</p></div>
+      <div class="why-row"><h3>Lời nhắc trong dòng, giọng không trách</h3><p class="old">Lời nhắc dễ thành áp lực.</p>
+        <p>Ô Hôm nay thay cho lời nhắc "chưa ghi": thấy số còn nguyên là đủ hiểu. Chuỗi ngày là một chỉ số nhỏ, không phải phần thưởng hay hình phạt.</p></div>
+      <div class="why-row"><h3>Mọi thao tác đều hoàn tác được</h3><p class="old">Xoá / sửa cần xác nhận, dễ nhầm.</p>
+        <p>Vuốt xoá, vuốt đã trả, lưu cài đặt, xoá thẻ đều hoàn tác được. Mỗi cử chỉ vuốt đều có nút tương đương cho VoiceOver.</p></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

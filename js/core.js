@@ -1,0 +1,11 @@
+// Cổng duy nhất nối giao diện (ui/, sheets/, screens/) với lớp dữ liệu và logic (store, sync, calc-*).
+// Giao diện chỉ import từ đây, nên logic có thể đổi chỗ mà không phải sửa từng màn hình.
+export * from './format.js';
+export * from './defaults.js';
+export * from './store.js';
+export * from './sync.js';
+export * from './actions.js';
+export * from './calc-month.js';
+export * from './calc-debt.js';
+export * from './calc-habits.js';
+export * from './quick-parse.js';

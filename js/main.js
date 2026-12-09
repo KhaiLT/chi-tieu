@@ -1,0 +1,152 @@
+// Khởi động giao diện mới: điều hướng theo hash (#tong-quan, #no, #lich-su, #cai-dat, #ghi), thanh tab, vẽ lại khi dữ liệu đổi.
+import {
+  state, view, subscribe, notify, loadCache, saveNow, startSync, flush, refresh, addMonths, monthOf, todayISO,
+  addFixedForMonth, debtorGroups, fmtShort,
+} from './core.js';
+import { $, $$, initActs, onAct } from './ui/dom.js';
+import { icon } from './ui/icons.js';
+import { initToast, toast } from './ui/toast.js';
+import { initSheet, closeSheet } from './ui/sheet.js';
+import { initAddSheet, openAdd } from './sheets/add-sheet.js';
+import { openCards } from './sheets/quick-cards-sheet.js';
+import { renderOverview } from './screens/overview.js';
+import { renderDebts, initDebts } from './screens/debts.js';
+import { renderHistory, initHistory } from './screens/history.js';
+import { renderSettings, initSettings, openSettingsEditor } from './screens/settings.js';
+import { openReport } from './screens/report.js';
+import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
+
+const ROUTES = {
+  'tong-quan': { render: renderOverview, label: 'Tổng quan', ic: 'gauge' },
+  no: { render: renderDebts, label: 'Nợ', ic: 'people' },
+  'lich-su': { render: renderHistory, label: 'Lịch sử', ic: 'ledger' },
+  'cai-dat': { render: renderSettings, label: 'Cài đặt', ic: 'sliders' },
+};
+let current = 'tong-quan';
+
+function tabHTML(key) {
+  const r = ROUTES[key];
+  return `<a class="tab" href="#${key}" data-route="${key}">${icon(r.ic)}<span>${r.label}</span>${key === 'no' ? '<b class="tab-badge" hidden></b>' : ''}</a>`;
+}
+
+function drawTabbar() {
+  $('#tabbar').innerHTML = `${tabHTML('tong-quan')}${tabHTML('no')}
+    <button class="tab-add" type="button" data-act="open-entry" aria-label="Ghi khoản chi">${icon('plus')}</button>
+    ${tabHTML('lich-su')}${tabHTML('cai-dat')}`;
+}
+
+function updateTabs() {
+  $$('.tab').forEach((t) => {
+    if (t.dataset.route === current) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  });
+  const n = debtorGroups(state.debts).length;
+  const badge = $('.tab-badge');
+  badge.hidden = !n;
+  badge.textContent = n;
+  badge.closest('.tab').setAttribute('aria-label', n ? `Nợ, ${n} người đang nợ bạn` : 'Nợ');
+}
+
+function render() {
+  try { ROUTES[current].render($(`#v-${current}`)); } catch (e) { console.error('Lỗi vẽ màn hình', current, e); }
+  updateTabs();
+}
+
+function go(route) {
+  const changed = route !== current;
+  current = ROUTES[route] ? route : 'tong-quan';
+  document.body.dataset.route = current;
+  $$('.view').forEach((v) => { v.hidden = v.id !== `v-${current}`; });
+  if (changed) window.scrollTo(0, 0);
+  render();
+}
+
+function onHash() {
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch { h = ''; }
+  if (h === 'ghi') {
+    // Phím tắt "Thêm vào Màn hình chính" trỏ tới #ghi: mở thẳng sheet ghi chi tiêu
+    history.replaceState(null, '', `#${current}`);
+    go(current);
+    openAdd('chi', { focus: true });
+    return;
+  }
+  closeSheet();
+  go(h || 'tong-quan');
+}
+
+function initShellActs() {
+  onAct({
+    month: (el) => {
+      const step = Number(el.dataset.step);
+      view.ym = step ? addMonths(view.ym, step) : monthOf(todayISO());
+      render();
+    },
+    'sync-now': () => { flush(); refresh(); },
+    'add-fixed': () => {
+      const r = addFixedForMonth(view.ym);
+      if (r.count) toast(`Đã thêm <b>${r.count} khoản cố định</b> · ${fmtShort(r.total)}`, { undo: r.undo });
+    },
+    'open-report': () => openReport(view.ym),
+    'scroll-to': (el) => document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    'close-sheet-go': (el) => { closeSheet(); location.hash = `#${el.dataset.to}`; },
+    'go-sync-settings': () => { location.hash = '#cai-dat'; setTimeout(() => openSettingsEditor('sync'), 50); },
+  });
+  // Chạm lại tab đang mở: cuộn lên đầu (thói quen iOS)
+  $('#tabbar').addEventListener('click', (e) => {
+    const t = e.target.closest('.tab');
+    if (t?.dataset.route === current) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+}
+
+let today = todayISO();
+
+/** App để mở qua nửa đêm: tháng đang xem và mức tiêu của ngày chuyển sang hôm nay. */
+function checkDayChange() {
+  const now = todayISO();
+  if (now === today) return;
+  if (view.ym === monthOf(today)) view.ym = monthOf(now);
+  today = now;
+  notify();
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  // Có bản mới đã cài xong → tải lại trang một lần để dùng trọn bộ file mới
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    saveNow();
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Không đăng ký được service worker', e));
+}
+
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  if (params.has('wire')) document.documentElement.classList.add('wire');
+
+  drawTabbar();
+  initActs(); initToast(); initSheet(); initAddSheet(); initShellActs();
+  initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
+  subscribe(render);
+
+  const demo = params.has('demo') ? await import('./demo-seed.js') : null;
+  if (demo) demo.seed(params);
+  else {
+    loadCache(); startSync(); registerServiceWorker();
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDayChange(); });
+    setInterval(checkDayChange, 60000);
+  }
+
+  window.addEventListener('hashchange', onHash);
+  onHash();
+  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, go, openCards, openSettingsEditor });
+  else if (needsOnboarding()) openOnboarding();
+}
+
+boot();

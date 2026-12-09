@@ -1,0 +1,16 @@
+{
+  "name": "chi-tieu",
+  "private": true,
+  "type": "module",
+  "description": "Web app ghi chi tiêu cá nhân, lưu vào Google Sheets",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "node tools/dev-server.mjs",
+    "e2e": "node tests/e2e/sync-flow.e2e.mjs && node tests/e2e/ui-flows.e2e.mjs",
+    "e2e:sync": "node tests/e2e/sync-flow.e2e.mjs",
+    "e2e:ui": "node tests/e2e/ui-flows.e2e.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

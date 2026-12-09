@@ -1,0 +1,46 @@
+// Báo cáo cuối tháng (sheet cao): để dành được bao nhiêu so với mục tiêu, tiền đi đâu, nhóm vượt nhiều nhất.
+import { state, view, monthReport, byCategory, fmtShort, fmtVND, fmtMonth } from '../core.js';
+import { esc, readout, money } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { openSheet } from '../ui/sheet.js';
+
+function verdict(r) {
+  if (!r.spent) return 'Chưa có khoản chi nào.';
+  if (r.savingDiff >= 0) return `Hơn mục tiêu ${fmtShort(r.savingDiff)}. Làm tốt lắm.`;
+  if (r.actualSaving > 0) return `Thiếu ${fmtShort(-r.savingDiff)} so với mục tiêu ${fmtShort(r.target)}.`;
+  return `Chi nhiều hơn thu nhập ${fmtShort(-r.actualSaving)}.`;
+}
+
+export function openReport(ym = view.ym) {
+  const r = monthReport(state, ym, state.budgets);
+  const cats = byCategory(state, ym, state.budgets).filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);
+  const max = cats[0]?.spent || 1;
+  const p = r.income ? Math.min(1, r.spent / r.income) : 0;
+  const t = r.income ? Math.max(0, Math.min(1, (r.income - r.target) / r.income)) : 0;
+  const over = r.actualSaving < r.target;
+  const top = r.topOver.length ? `<section class="block"><div class="block-head"><h2>Vượt ngân sách nhiều nhất</h2></div>
+      <div class="rank">${r.topOver.map((c) => `<div class="rank-row"><span>${esc(c.nhom)}<small>${fmtShort(c.spent)} / ${fmtShort(c.budget)}</small></span>
+        <span class="money" style="color:var(--danger)">+${fmtShort(c.spent - c.budget)}</span></div>`).join('')}</div></section>` : '';
+  const owed = r.owedAll > 0
+    ? `<p class="credit-note">${icon('people')}<span>Còn chờ thu <b class="money">${fmtVND(r.owedAll)}</b></span>
+       <a class="btn btn--sm" href="#no" data-act="close-sheet-go" data-to="no">Xem</a></p>` : '';
+
+  openSheet(`<div class="sheet-head"><h2>Báo cáo ${fmtMonth(ym).toLowerCase()}</h2>
+      <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
+    <section class="report-hero">
+      <p class="eyebrow">${r.actualSaving >= 0 ? 'Để dành được' : 'Chi vượt thu nhập'}</p>
+      <p class="hero-num${r.actualSaving < 0 ? ' is-over' : ''}">${readout(Math.abs(r.actualSaving))}</p>
+      <p class="hero-sub">${verdict(r)}</p>
+      <div class="report-split" role="img" aria-label="Đã chi ${fmtShort(r.spent)} trên thu nhập ${fmtShort(r.income)}; mốc để dành ${fmtShort(r.target)}">
+        <i class="${over ? 'is-over' : ''}" style="--p:${p}"></i><b style="--t:${t}"></b></div>
+      <div class="report-legend"><span>Đã chi <b>${fmtShort(r.spent)}</b></span><span>Mốc để dành <b>${fmtShort(r.target)}</b></span><span>Thu nhập <b>${fmtShort(r.income)}</b></span></div>
+    </section>
+    ${owed}${top}
+    <section class="block"><div class="block-head"><h2>Tiền đi đâu</h2><span class="small">${cats.length} nhóm</span></div>
+      <div class="rank">${cats.map((c) => `<div class="rank-row">
+        <span>${esc(c.nhom)}<small>${Math.round((c.spent / (r.spent || 1)) * 100)}%</small></span>${money(c.spent)}
+        <div class="bud-bar" style="--p:${c.spent / max}" aria-hidden="true"><i></i></div></div>`).join('')}</div></section>
+    <div class="sheet-foot"><button class="btn" type="button" data-act="export-csv">${icon('download')}Xuất CSV</button>
+      <button class="btn btn--primary" type="button" data-act="close-sheet">Xong</button></div>`,
+  { size: 'tall', label: `Báo cáo ${fmtMonth(ym)}` });
+}

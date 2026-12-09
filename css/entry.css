@@ -1,0 +1,114 @@
+/* Sheet ghi chi tiêu: lưới 1 chạm, ô gõ nhanh, gợi ý số tiền, ô số tiền lớn, chia bill. */
+.entry { display: flex; flex-direction: column; gap: var(--s3); }
+
+/* Lưới 1 chạm: 4 cột, mỗi nút ≥ 64px cao */
+.qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.qbtn {
+  position: relative; display: grid; align-content: space-between; gap: 4px; min-height: 62px; padding: 9px 10px 8px;
+  text-align: left; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--bevel);
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-state);
+  touch-action: manipulation;
+}
+.qbtn:active { transform: scale(.94); background: var(--surface-2); }
+.qbtn-name { font-size: 14px; font-weight: 500; line-height: 1.2; color: var(--ink-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.qbtn-amt { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+.qbtn.is-saved { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.qbtn.is-saved .qbtn-name { color: inherit; }
+
+.entry-chips { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+.entry-chips::-webkit-scrollbar { display: none; }
+.entry-chips .chip { flex: none; }
+.entry-chips .chip-v { max-width: 150px; }
+/* Bàn phím mở: giấu dòng phụ để lưới, xem trước, gợi ý và ô gõ vẫn nằm gọn trên bàn phím */
+.has-kb .entry-foot { display: none; }
+
+/* Xem trước kết quả hiểu câu gõ */
+.preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 26px; font-size: 15px; color: var(--muted); }
+.preview b { font-size: 19px; font-weight: 650; color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.preview .is-guess { color: var(--ink-2); }
+.preview .is-missing { color: var(--accent-text); font-weight: 500; }
+
+/* Gợi ý số tiền */
+.suggest { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; min-height: var(--tap); }
+.suggest::-webkit-scrollbar { display: none; }
+.suggest:empty { display: none; }
+.sug {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: var(--tap); padding: 0 14px;
+  border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: transparent;
+  font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-state);
+}
+.sug:active { transform: scale(.94); }
+.sug.is-primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.sug.is-learned::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+.sug-hint { align-self: center; flex: none; font-size: var(--fs-small); color: var(--muted); padding-right: 4px; }
+
+/* Ô gõ nhanh: neo dưới đáy sheet, sát bàn phím */
+.composer { display: flex; gap: var(--s2); align-items: stretch; }
+.composer .input { flex: 1; min-height: 54px; font-size: 18px; border-radius: var(--r-md); background: var(--surface); }
+.composer .btn { min-height: 54px; min-width: 76px; border-radius: var(--r-md); }
+.composer.is-shake { animation: shake 280ms var(--ease-out); }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.entry-foot { display: flex; justify-content: space-between; align-items: center; margin-top: -4px; }
+
+/* Ô số tiền lớn: "35" + phần đuôi ".000đ" mờ (gõ đủ "200000" thì đuôi là "đ") */
+.amt { display: grid; gap: 4px; }
+.amt-box {
+  position: relative; display: flex; align-items: baseline; min-height: 72px; padding: 0 var(--s4);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: text;
+}
+.amt-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+.amt-box input {
+  width: var(--w, 2ch); min-width: 24px; max-width: 100%; padding: 0; border: 0; outline: 0; background: none;
+  line-height: 70px;
+}
+/* Bản sao ẩn để đo bề rộng chữ: phải cùng font với ô */
+.amt-box input, .amt-mirror { font-size: 40px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.amt-mirror { position: absolute; left: 0; top: 0; visibility: hidden; white-space: pre; pointer-events: none; }
+.amt-box input::placeholder { color: var(--line-strong); }
+.amt-unit { font-size: 40px; font-weight: 400; letter-spacing: -.03em; color: var(--muted); line-height: 70px; }
+.amt-out { font-size: var(--fs-small); color: var(--muted); min-height: 18px; font-variant-numeric: tabular-nums; }
+
+.form-grid { display: grid; gap: var(--s3); }
+
+/* Chia bill */
+.people { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.people .chip svg { width: 14px; height: 14px; }
+.add-person { display: flex; gap: var(--s2); }
+.add-person .input { flex: 1; }
+.split {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); overflow: hidden;
+}
+.split > div { padding: var(--s3); }
+.split > div:nth-child(odd) { border-right: 1px solid var(--line); }
+.split > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+.split .eyebrow { display: block; }
+.split b { font-size: 21px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.split-note { font-size: var(--fs-small); color: var(--muted); }
+
+/* Lưới trống: một ô mời tạo thẻ */
+.qbtn--add { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: var(--s2); border-style: dashed; box-shadow: none; background: none; font-weight: 600; }
+.qbtn--add svg { width: 20px; height: 20px; }
+
+/* Quản lý thẻ ghi nhanh */
+.card-count { margin-left: 6px; font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cards { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s1) 0 var(--s4); }
+.card-row, .card-undo { display: flex; align-items: center; gap: var(--s1); min-height: 60px; }
+.card-row + .card-row, .card-row + .card-undo, .card-undo + .card-row { border-top: 1px solid var(--line); }
+.card-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); min-height: 60px; padding: 0;
+  border: 0; background: none; text-align: left; color: inherit;
+}
+.card-txt { flex: 1; min-width: 0; display: grid; }
+.card-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-sub { font-size: var(--fs-small); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-main .money { font-size: 17px; font-weight: 650; }
+.card-row .icon-btn { color: var(--muted); }
+.card-undo { justify-content: space-between; padding-right: var(--s3); color: var(--ink-2); }
+.cards-empty { padding: var(--s6) 0; text-align: center; color: var(--muted); }
+.card-sugs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+.card-sugs .eyebrow { width: 100%; }
+.card-sugs .sug svg { width: 16px; height: 16px; }
+.form-msg { color: var(--accent-text); }
+.cards-full { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: var(--muted); font-weight: 500; }

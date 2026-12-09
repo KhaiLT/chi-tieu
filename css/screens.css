@@ -1,0 +1,83 @@
+/* Cài đặt, báo cáo cuối tháng, onboarding, chế độ wireframe. */
+
+/* Cài đặt: nhóm kiểu iOS */
+.group { margin-top: var(--s6); }
+.group > h2 { padding: 0 2px var(--s2); font-size: 15px; font-weight: 600; color: var(--muted); }
+.group-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
+.group-note { padding: var(--s2) 2px 0; font-size: var(--fs-small); color: var(--muted); line-height: 1.4; }
+.set-row { display: flex; align-items: center; gap: var(--s3); min-height: 56px; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row > label, .set-row > span:first-child { flex: 1; min-width: 0; font-weight: 500; }
+.set-row .input { width: 148px; min-height: 40px; text-align: right; font-variant-numeric: tabular-nums; background: var(--bg); }
+.set-row .input--wide { width: 100%; text-align: left; }
+.set-row .icon-btn { margin-right: -10px; color: var(--muted); }
+.set-row--stack { display: grid; gap: var(--s2); padding: var(--s3) 0; }
+.set-row--fixed { display: grid; grid-template-columns: 1fr 112px 32px; gap: var(--s2); padding: var(--s3) 0; align-items: center; }
+.set-row--fixed .input { width: 100%; }
+.set-row--fixed .sub { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.set-row--fixed select.input { min-height: 36px; padding: 0 2px; border: 0; background: none; text-align: left; font-size: 16px; color: var(--muted); }
+.set-total { display: flex; justify-content: space-between; padding: var(--s3) 2px; font-weight: 600; }
+/* Dòng tóm tắt: biểu tượng · tên · giá trị · mũi tên; chạm mở sheet sửa */
+.set-link {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: 0;
+  border: 0; background: none; color: inherit; text-align: left;
+}
+.set-link + .set-link { border-top: 1px solid var(--line); }
+.set-link > svg:first-child { flex: none; width: 22px; height: 22px; color: var(--ink-2); }
+.set-link-k { flex: 1; min-width: 0; font-weight: 500; }
+.set-link-v { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.set-link-v .is-over { color: var(--danger); font-weight: 600; }
+.set-chev { flex: none; width: 18px; height: 18px; margin-right: -4px; color: var(--line-strong); }
+.set-link:active { background: var(--surface-2); }
+.sheet .group-box { margin-bottom: var(--s2); }
+.set-total.is-over { color: var(--danger); }
+
+/* Báo cáo cuối tháng */
+.report-hero { padding: var(--s2) 0 var(--s4); }
+.report-hero .hero-num { font-size: var(--fs-display); }
+.report-split { position: relative; display: flex; height: 22px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: var(--s4) 0 var(--s2); }
+.report-split > i { width: calc(var(--p) * 100%); background: var(--ink); }
+.report-split > i.is-over { background: var(--danger); }
+.report-split > b { position: absolute; top: -2px; bottom: -2px; left: calc(var(--t) * 100%); width: 2px; background: var(--accent); }
+.report-legend { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); }
+.report-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rank { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
+.rank-row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s3); padding: var(--s3) 0; }
+.rank-row + .rank-row { border-top: 1px solid var(--line); }
+.rank-row .bud-bar { grid-column: 1 / -1; height: 6px; }
+.rank-row .money { font-weight: 600; }
+.rank-row small { display: block; color: var(--muted); font-size: var(--fs-small); }
+
+/* Onboarding */
+.onboard {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg);
+  padding: calc(var(--safe-t) + var(--s4)) calc(var(--gutter) + var(--safe-r)) calc(var(--safe-b) + var(--s4)) calc(var(--gutter) + var(--safe-l));
+  overflow-y: auto;
+}
+.onboard-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: var(--s2); }
+.onboard-steps i { height: 4px; border-radius: 2px; background: var(--line); }
+.onboard-steps i.is-done { background: var(--ink); }
+.onboard-top { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); }
+.onboard-main { flex: 1; display: flex; flex-direction: column; gap: var(--s4); padding-top: 9vh; }
+.onboard-main h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.03em; max-width: 16ch; }
+.onboard-main > p { color: var(--ink-2); font-size: 17px; max-width: 34ch; }
+.onboard-calc { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+.onboard-calc b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.onboard-foot { display: grid; gap: var(--s2); padding-top: var(--s4); }
+.fixed-pick { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
+.fixed-pick label { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--s3); min-height: 56px; }
+.fixed-pick label + label { border-top: 1px solid var(--line); }
+.fixed-pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.fixed-pick .money { font-weight: 600; }
+
+/* Wireframe: cùng bố cục, bỏ màu và chữ để xem cấu trúc */
+.wire, .wire body { background: #f1f1f1 !important; color-scheme: light; }
+.wire body * { color: transparent !important; text-shadow: none !important; box-shadow: none !important; background-image: none !important; border-color: #b9b9b9 !important; }
+.wire body :is(h1, h2, h3, p, b, small, .money, .chip-v, .chip-k, .qbtn-name, .tx-title, .tx-meta, .eyebrow, .readout-v, .ro-main, .ro-tail, .tab span, .btn span, .sug, .tag, label > span) {
+  background-color: #d2d2d2 !important; border-radius: 3px;
+}
+.wire body svg { color: #9a9a9a !important; stroke: #9a9a9a !important; }
+.wire body :is(.btn--primary, .tab-add, .gauge-fill, .bud-bar > i, .gauge-needle) { background-color: #8c8c8c !important; }
+.wire body :is(.tabbar, .sheet, .readouts, .rows, .debtor, .buds, .srcs, .group-box, .qbtn, .amt-box, .input, .chip) { background-color: #fff !important; }
+
+/* Thanh lưu chỉ thuộc màn Cài đặt */
