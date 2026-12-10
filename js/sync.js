@@ -63,6 +63,9 @@ async function call(method, body) {
   } finally { clearTimeout(timer); }
 }
 
+/** Gọi một thao tác riêng của Web App (không qua hàng đợi), ví dụ đồng bộ Google Lịch. */
+export const callApi = (body) => call('POST', body);
+
 function handleError(e) {
   if (e.code === 'unauthorized') authBlocked = true;
   lastError = e.code === 'unauthorized' ? 'Sai token' : e.message;

@@ -18,6 +18,7 @@ import { initCreditSheet, openCreditSheet } from './sheets/credit-cards-sheet.js
 import { initCardForm } from './sheets/credit-card-form.js';
 import { initReminders } from './sheets/reminders-sheet.js';
 import { checkReminders } from './card-reminders.js';
+import { syncCalendar } from './card-calendar.js';
 import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
 
 const ROUTES = {
@@ -156,11 +157,12 @@ async function boot() {
   else {
     loadCache(); startSync(); registerServiceWorker();
     window.addEventListener('pagehide', saveNow);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDayChange(); checkReminders(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDayChange(); checkReminders(); syncCalendar(); } });
     setInterval(checkDayChange, 60000);
     // Nhắc hạn thẻ: kiểm tra khi mở app và sau mỗi lần dữ liệu đổi (đồng bộ xong, vừa tất toán…)
     let remindTimer = 0;
-    subscribe(() => { clearTimeout(remindTimer); remindTimer = setTimeout(checkReminders, 1500); });
+    // Ghi chi / tất toán / sửa thẻ: cập nhật nhắc trên máy và Google Lịch (chỉ gửi khi danh sách hạn đổi)
+    subscribe(() => { clearTimeout(remindTimer); remindTimer = setTimeout(() => { checkReminders(); syncCalendar(); }, 1500); });
   }
 
   window.addEventListener('hashchange', onHash);

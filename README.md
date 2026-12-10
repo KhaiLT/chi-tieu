@@ -166,6 +166,22 @@ Khi dùng:
 - **Luôn có trong app:** ô Thẻ tín dụng ở Tổng quan đếm ngược khi còn ≤ 5 ngày tới hạn.
 - **Gửi thử:** dùng nút **Gửi thử** để xem thông báo hiện ra thế nào.
 
+**Nhắc qua Google Lịch** (đúng giờ kể cả khi không mở app; cần đã kết nối Google Sheet):
+- **Có gì trong lịch:** lịch riêng **Hạn thẻ tín dụng** trong Google Lịch của tài khoản sở hữu Sheet, mỗi thẻ có:
+  - ngày chốt sao kê lúc 9:00, nhắc trước 2 ngày;
+  - hạn tất toán của kỳ đã chốt, lúc 8:30, kèm số tiền; nhắc 9:00 ba ngày trước và 8:30 đúng ngày;
+  - hạn của kỳ đang tích lũy với số **tạm tính** (tự sửa thành số chính xác khi kỳ chốt và bạn mở app).
+- **Cài đặt một lần:**
+  1. Dán `Code.gs` mới vào Apps Script.
+  2. Chọn hàm **`setupCalendar`** ở thanh trên → **Run** → đồng ý quyền **Google Lịch**. Hàm này tạo lịch riêng.
+  3. Làm bước 7 (New version).
+  4. Trong app: **Cài đặt → Nhắc hạn thẻ → Thêm vào Google Lịch**.
+- **Tự cập nhật:** mỗi lần ghi chi bằng thẻ, tất toán, sửa thẻ, app gửi lại danh sách hạn (chỉ khi có đổi).
+  Đã tất toán thì sự kiện hạn đó tự biến mất. Sự kiện đã qua được giữ lại làm lịch sử.
+- **Trên iPhone:** dùng app Google Lịch, hoặc thêm tài khoản Google ở **Cài đặt → Lịch → Tài khoản** rồi bật lịch
+  "Hạn thẻ tín dụng" trong app Lịch.
+- **Tắt:** bấm **Gỡ khỏi lịch** để xoá các hạn sắp tới. Muốn bỏ hẳn, xoá lịch "Hạn thẻ tín dụng" trong Google Lịch.
+
 ### Chia bill / cho vay / nhắc nợ
 - **Chia bill**: nhập tổng hoá đơn, chọn người ăn cùng. Chia đều, làm tròn đến nghìn, phần lẻ tính vào phần của bạn.
   Phần của bạn là chi tiêu, phần người khác vào tab **Nợ**. Hoàn tác bill xoá cả phần chi tiêu lẫn các khoản nợ.
@@ -201,6 +217,8 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 | **Không kết nối được Web App** | Kiểm tra URL kết thúc bằng `/exec`, và bước 4 đã chọn *Who has access: Anyone*. |
 | **Thiếu sheet … hãy chạy setup()** | Chạy lại `setup()` (bước 2). |
 | Thêm thẻ / tất toán trên máy này nhưng máy khác không thấy, hoặc báo "Sheet từ chối…" | Apps Script còn bản cũ: dán lại `Code.gs` rồi làm bước 7. |
+| **Apps Script chưa được cấp quyền Google Lịch** | Chạy hàm `setupCalendar` trong Apps Script, đồng ý quyền, rồi làm bước 7. |
+| Google Lịch báo **Apps Script cần cập nhật Code.gs** | Dán `Code.gs` mới, chạy `setupCalendar`, làm bước 7. |
 | Không có nút **Cho phép nhắc hạn thẻ** | Mở app từ biểu tượng ở Màn hình chính (không phải từ Safari), iOS 16.4 trở lên. |
 | Sửa `Code.gs` nhưng không thấy thay đổi | Làm bước 7 (New version). |
 | Nhãn trên cùng báo "… chờ đồng bộ" | Đang mất mạng hoặc Apps Script chậm; app tự gửi lại, không cần làm gì. |
@@ -229,17 +247,18 @@ js/store.js · sync.js              dữ liệu + cache · hàng đợi offline,
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
 js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá, ngân sách, nút mặc định
 js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày,
-                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, số dư & tiền khả dụng)
+                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện Google Lịch, số dư & tiền khả dụng)
 js/quick-cards.js                  thẻ ghi nhanh tự quản
 js/credit-cards.js                 thẻ tín dụng: thêm/sửa/xoá, tất toán, số dư tài khoản
 js/card-reminders.js               thông báo nhắc hạn thẻ (quyền, kiểm tra mốc khi mở app, gửi thử)
+js/card-calendar.js                gửi hạn thẻ lên Google Lịch qua Apps Script (chỉ khi danh sách đổi)
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
 js/sheets/                         sheet Ghi: 1 chạm / gõ nhanh / chi tiết / chia bill / cho vay / quản lý thẻ;
                                    thẻ tín dụng (chi tiết, tất toán, form thẻ), nhắc hạn
 js/screens/                        Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo, Hướng dẫn lần đầu
 js/demo-seed.js                    dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
-apps-script/Code.gs                backend (doGet/doPost/setup)
+apps-script/Code.gs                backend (doGet/doPost/setup, setupCalendar + đồng bộ lịch hạn thẻ)
 tools/                             máy chủ thử nghiệm + Apps Script giả + vẽ icon
 tests/                             kiểm thử đơn vị và đầu-cuối
 ```
@@ -255,6 +274,7 @@ Khoá `localStorage`:
 | `ct.ui.quick-cards` | thẻ ghi nhanh khi chưa kết nối Sheet |
 | `ct.remind.on` | đã bật nhắc hạn thẻ trên máy này |
 | `ct.remind.sent` | mốc nhắc đã gửi (để không nhắc lặp) |
+| `ct.cal` | Google Lịch: bật trên máy này, dấu của lần gửi thành công / lỗi gần nhất |
 
 Cần Node.js ≥ 20.
 

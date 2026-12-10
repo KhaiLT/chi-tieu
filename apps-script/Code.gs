@@ -5,6 +5,8 @@
  *
  * GET  ?action=all|ping&token=…        → { ok, data: { tx, debts, payments, settings, budgets } }
  * POST (text/plain) { token, ops: [...] } → { ok, applied, skipped }
+ * POST { token, action:'calendar', events:[{ key, title, start, end, desc, rem }] } → { ok, calendar, created, updated, deleted }
+ *   Đồng bộ hạn thẻ vào lịch riêng "Hạn thẻ tín dụng" (chạy setupCalendar() một lần để cấp quyền Google Lịch).
  *   op: { op:'upsert', sheet:'tx'|'debt'|'pay', row } | { op:'delete', sheet, id }
  *       { op:'settings', data:{…} } | { op:'budgets', data:[{ nhom, ngan_sach_thang }] }
  * Mọi thao tác đều lặp lại được an toàn (gửi lại sau khi mất mạng không tạo dòng trùng).
@@ -33,7 +35,7 @@ var NUMBER_SETTINGS = { thu_nhap: true, tiet_kiem: true };
 // the_tin_dung: thẻ tín dụng, mỗi dòng "id | tên | ngày tất toán | miễn lãi | ngày chốt | hạn mức | màu | viết tắt | bắt đầu | tên cũ"
 // so_du: số dư tài khoản nhập tay, mỗi dòng "Nguồn | số dư | lúc cập nhật"
 /** Tăng khi thêm bảng/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
-var API_VERSION = 2;
+var API_VERSION = 3;
 var SETTING_KEYS = ['thu_nhap', 'tiet_kiem', 'danh_sach_nguon', 'khoan_co_dinh', 'the_nhanh', 'the_tin_dung', 'so_du'];
 var MAX_SETTING_LEN = 5000; // danh sách nhiều dòng (khoản cố định, thẻ ghi nhanh) dài hơn hẳn một ô giao dịch
 var MAX_OPS = 100;
@@ -77,17 +79,21 @@ function doPost(e) {
       throw apiError_('bad_request', 'Dữ liệu gửi lên không hợp lệ');
     }
     checkToken_(body && body.token);
+    if (body.action === 'calendar') return withLock_(function () { return syncCalendar_(body.events); });
     var ops = body.ops;
     if (!Array.isArray(ops) || ops.length > MAX_OPS) throw apiError_('bad_request', 'Danh sách thao tác không hợp lệ');
-    var lock = LockService.getScriptLock();
-    lock.waitLock(20000); // tránh 2 lần ghi chồng nhau
-    try {
+    return withLock_(function () {
       var skipped = applyOps_(ops);
       return { ok: true, applied: ops.length - skipped.length, skipped: skipped };
-    } finally {
-      lock.releaseLock();
-    }
+    });
   });
+}
+
+/** Tránh 2 lần ghi chồng nhau (2 máy gửi cùng lúc). */
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 function respond_(fn) {
@@ -428,4 +434,94 @@ function toSemicolonSeparators_(formula) {
 function taoTokenNgauNhien() {
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   Logger.log('Token của bạn (chép vào Script Properties → SECRET_TOKEN): ' + token);
+}
+
+/* ───────────── Google Lịch: hạn thẻ tín dụng ───────────── */
+
+var CAL_NAME = 'Hạn thẻ tín dụng';
+var CAL_PROP = 'CALENDAR_ID';
+var MAX_EVENTS = 60;
+var MAX_REMINDER_MIN = 40320; // Google Lịch cho nhắc trước tối đa 4 tuần
+
+/** Chạy một lần trong trình soạn Apps Script: cấp quyền Google Lịch và tạo lịch riêng. */
+function setupCalendar() {
+  Logger.log('Lịch "' + cardCalendar_().getName() + '" đã sẵn sàng. Nhớ Deploy → Manage deployments → New version.');
+}
+
+/** Lịch riêng cho hạn thẻ: tắt/ẩn/xoá được mà không đụng lịch chính. Bị xoá tay thì tạo lại. */
+function cardCalendar_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var id = props.getProperty(CAL_PROP);
+    var cal = id ? CalendarApp.getCalendarById(id) : null;
+    if (!cal) {
+      cal = CalendarApp.createCalendar(CAL_NAME, { color: '#F4511E', selected: true });
+      props.setProperty(CAL_PROP, cal.getId());
+    }
+    return cal;
+  } catch (err) {
+    if (/permission|authori[sz]|scope|quyền/i.test(String((err && err.message) || err))) {
+      throw apiError_('calendar_auth', 'Apps Script chưa được cấp quyền Google Lịch');
+    }
+    throw err;
+  }
+}
+
+function calEvent_(e) {
+  if (!e || typeof e !== 'object') throw apiError_('bad_request', 'Sự kiện không hợp lệ');
+  var key = String(e.key || '');
+  var start = Number(e.start);
+  var end = Number(e.end);
+  var now = Date.now();
+  if (!/^[\w.:-]{1,120}$/.test(key)) throw apiError_('bad_request', 'Khoá sự kiện không hợp lệ');
+  if (!isFinite(start) || !isFinite(end) || end <= start || end - start > 864e5
+    || start < now - 2 * 864e5 || start > now + 400 * 864e5) throw apiError_('bad_request', 'Giờ sự kiện không hợp lệ');
+  var rem = Array.isArray(e.rem) ? e.rem.slice(0, 5).map(Number) : [];
+  if (rem.some(function (m) { return !isFinite(m) || m < 0 || m > MAX_REMINDER_MIN; })) throw apiError_('bad_request', 'Nhắc không hợp lệ');
+  return {
+    key: key, title: String(e.title || '').slice(0, 200), desc: String(e.desc || '').slice(0, 2000),
+    start: new Date(start), end: new Date(end), rem: rem.map(Math.round),
+  };
+}
+
+/**
+ * Đưa lịch về đúng danh sách máy gửi lên: tạo sự kiện mới, sửa sự kiện đổi nội dung, xoá sự kiện sắp tới
+ * không còn trong danh sách (đã tất toán, đổi ngày, xoá thẻ). Sự kiện đã qua giữ lại làm lịch sử;
+ * sự kiện người dùng tự thêm vào lịch này (không có thẻ ct_key) không bị đụng tới.
+ */
+function syncCalendar_(events) {
+  if (!Array.isArray(events) || events.length > MAX_EVENTS) throw apiError_('bad_request', 'Danh sách sự kiện không hợp lệ');
+  var list = events.map(calEvent_);
+  var cal = cardCalendar_();
+  var now = new Date();
+  var n = { created: 0, updated: 0, deleted: 0 };
+  var found = {};
+  cal.getEvents(new Date(now.getTime() - 2 * 864e5), new Date(now.getTime() + 400 * 864e5)).forEach(function (ev) {
+    var k = ev.getTag('ct_key');
+    if (!k) return;
+    if (found[k]) { ev.deleteEvent(); n.deleted++; } else found[k] = ev;
+  });
+  list.forEach(function (e) {
+    var ev = found[e.key];
+    delete found[e.key];
+    var sig = JSON.stringify([e.title, e.desc, e.start.getTime(), e.end.getTime(), e.rem]);
+    if (ev && ev.getTag('ct_sig') === sig) return;
+    if (ev) {
+      ev.setTitle(e.title);
+      ev.setDescription(e.desc);
+      ev.setTime(e.start, e.end);
+      ev.removeAllReminders();
+      n.updated++;
+    } else {
+      ev = cal.createEvent(e.title, e.start, e.end, { description: e.desc });
+      ev.setTag('ct_key', e.key);
+      n.created++;
+    }
+    e.rem.forEach(function (m) { ev.addPopupReminder(m); });
+    ev.setTag('ct_sig', sig);
+  });
+  Object.keys(found).forEach(function (k) {
+    if (found[k].getEndTime() > now) { found[k].deleteEvent(); n.deleted++; }
+  });
+  return { ok: true, calendar: cal.getName(), total: list.length, created: n.created, updated: n.updated, deleted: n.deleted };
 }

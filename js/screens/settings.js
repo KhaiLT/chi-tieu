@@ -14,6 +14,14 @@ import {
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
 import { reminderLabel } from '../card-reminders.js';
+import { calendarState } from '../card-calendar.js';
+
+/** "Đang bật" / "Google Lịch" / "Bật · Google Lịch" / "Tắt" */
+function remindLabel() {
+  const n = reminderLabel();
+  if (!calendarState().on) return n;
+  return n === 'Đang bật' ? 'Bật · Google Lịch' : 'Google Lịch';
+}
 
 const EDITORS = {
   plan: { title: 'Kế hoạch tháng', body: planBody },
@@ -41,7 +49,7 @@ export function renderSettings(root) {
   const allowed = d.thu_nhap - d.tiet_kiem;
   root.innerHTML = `<header class="vhead"><h1>Cài đặt</h1>${syncPill()}</header>${summaryHTML({
     allowed, cards: cardsCount(), budgets: d.budgets.length, sources: d.sources.length,
-    credit: creditCards().length, remind: reminderLabel(),
+    credit: creditCards().length, remind: remindLabel(),
     unassigned: allowed - d.budgets.reduce((a, b) => a + b.ngan_sach_thang, 0),
     fixedTotal: d.fixed.reduce((a, f) => a + f.so_tien, 0),
   })}`;

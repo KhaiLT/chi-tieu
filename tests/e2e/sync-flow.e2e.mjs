@@ -172,6 +172,57 @@ await step('lưu Kế hoạch chỉ gửi phần đổi: không đè nhóm và t
   assert.equal(settings.the_nhanh, otherCards, 'thẻ ghi nhanh sửa ở nơi khác không bị đè');
 });
 
+/** Nút sát thanh tab / thanh nút ghim ở đáy sheet: cuộn ra giữa trước khi chạm (như người dùng cuộn tới). */
+async function tapCentered(sel) {
+  await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
+  await pause(150);
+  await page.click(sel);
+}
+/** Dòng "Nhắc hạn thẻ" nằm sát thanh tab: cuộn ra giữa trước khi chạm. */
+async function openReminders() {
+  await page.$eval('[data-act=open-reminders]', (el) => el.scrollIntoView({ block: 'center' }));
+  await openSheetBy(page, '[data-act=open-reminders]');
+}
+const calendar = async (q = '') => (await fetch(`${BASE}/__calendar${q}`)).json();
+await step('Google Lịch: chưa cấp quyền thì chỉ cách sửa; cấp xong đồng bộ; quẹt thêm tự cập nhật; gỡ thì xoá', async () => {
+  await calendar('?auth=0');
+  await go(page, 'cai-dat');
+  await openReminders();
+  await tapCentered('[data-act=cal-on]');
+  await page.waitForSelector('.cal-fix', { timeout: 8000 }).catch(async (e) => { throw new Error(`${e.message} | ${await text(page, '#sheet-body').catch(() => '-')} | ${await page.evaluate(() => localStorage.getItem('ct.cal'))}`); });
+  assert.match(await text(page, '.cal-box'), /chưa được cấp quyền Google Lịch.*setupCalendar/);
+
+  await calendar('?auth=1');
+  await tapCentered('[data-act=cal-sync]');
+  await page.waitForFunction(() => /sự kiện sắp tới/.test(document.querySelector('.cal-status')?.textContent || ''), { timeout: 8000 })
+    .catch(async (e) => { throw new Error(`${e.message} | ${await text(page, '.cal-box').catch(() => '-')}`); });
+  const first = await calendar();
+  assert.ok(first.length >= 1, 'có sự kiện trong lịch');
+  assert.ok(first.every((e) => e.calendar === 'Hạn thẻ tín dụng' && e.key.startsWith('c_thetindung:')));
+  const due = first.find((e) => e.key.includes(':due:'));
+  assert.match(due.title, /^Tất toán Thẻ tín dụng: /);
+  assert.deepEqual(due.reminders, [0, 4290]);
+  await page.keyboard.press('Escape');
+  await pause(400);
+
+  await openSheetBy(page, '.tab-add');
+  await page.type('#q', 'an trua 120 thẻ');
+  await page.keyboard.press('Enter');
+  await waitSent(page);
+  const fresh = async () => (await calendar()).find((e) => e.key === due.key)?.title;
+  for (let i = 0; i < 40 && (await fresh()) === due.title; i++) await pause(250); // chờ hết 1,5 giây gom thay đổi
+  assert.notEqual(await fresh(), due.title, 'số tiền trong sự kiện đổi theo khoản vừa quẹt');
+  assert.equal((await calendar()).length, first.length, 'sửa tại chỗ, không tạo trùng');
+
+  await go(page, 'cai-dat');
+  await openReminders();
+  await tapCentered('[data-act=cal-off]');
+  await page.waitForSelector('[data-act=cal-on]', { timeout: 8000 }).catch(async (e) => { throw new Error(`off: ${e.message} | ${await text(page, '#sheet-body').catch(() => '-')}`); });
+  assert.deepEqual(await calendar(), [], 'gỡ hết hạn sắp tới');
+  await page.keyboard.press('Escape');
+  await pause(400);
+});
+
 await step('mất mạng: xếp hàng đợi, có mạng lại thì gửi', async () => {
   await go(page, 'tong-quan');
   await setOffline(true);

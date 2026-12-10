@@ -91,6 +91,38 @@ class FakeSpreadsheet {
   deleteSheet(s) { this.sheets = this.sheets.filter((x) => x !== s); }
 }
 
+/** Google Lịch giả: đủ các hàm Code.gs dùng; calendarAuth=false giả lập chưa cấp quyền. */
+class FakeEvent {
+  constructor(cal, title, start, end, opt = {}) {
+    Object.assign(this, { cal, title, start, end, desc: opt.description || '', tags: {}, reminders: [] });
+  }
+  getTag(k) { return this.tags[k] ?? null; }
+  setTag(k, v) { this.tags[k] = String(v); return this; }
+  setTitle(t) { this.title = t; return this; }
+  setDescription(d) { this.desc = d; return this; }
+  setTime(s, e) { this.start = s; this.end = e; return this; }
+  getEndTime() { return this.end; }
+  removeAllReminders() { this.reminders = []; return this; }
+  addPopupReminder(m) { this.reminders.push(m); return this; }
+  deleteEvent() { this.cal.events = this.cal.events.filter((x) => x !== this); }
+}
+
+class FakeCalendar {
+  constructor(id, name) { Object.assign(this, { id, name, events: [] }); }
+  getId() { return this.id; }
+  getName() { return this.name; }
+  createEvent(title, start, end, opt) { const ev = new FakeEvent(this, title, start, end, opt); this.events.push(ev); return ev; }
+  getEvents(from, to) { return this.events.filter((e) => e.end > from && e.start < to); }
+}
+
+function fakeCalendarApp(state) {
+  const guard = () => { if (!state.calendarAuth) throw new Error('You do not have permission to call CalendarApp.getCalendarById. Required permissions: https://www.googleapis.com/auth/calendar'); };
+  return {
+    getCalendarById(id) { guard(); return state.calendars.find((c) => c.id === id) || null; },
+    createCalendar(name) { guard(); const c = new FakeCalendar(`cal${state.calendars.length + 1}`, name); state.calendars.push(c); return c; },
+  };
+}
+
 const pad = (x) => String(x).padStart(2, '0');
 
 /** Tạo một "dự án Apps Script" giả: trả về các hàm global trong Code.gs + spreadsheet. */
@@ -98,9 +130,11 @@ export function loadAppsScript({ token = 'test-token', separator = ',' } = {}) {
   const ss = new FakeSpreadsheet(separator);
   const props = new Map(token ? [['SECRET_TOKEN', token]] : []);
   const logs = [];
+  const calendar = { calendarAuth: true, calendars: [] };
   const ctx = vm.createContext({
+    CalendarApp: fakeCalendarApp(calendar),
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'application/json' },
@@ -118,5 +152,5 @@ export function loadAppsScript({ token = 'test-token', separator = ',' } = {}) {
   vm.runInContext(fs.readFileSync(CODE_PATH, 'utf8'), ctx, { filename: 'Code.gs' });
   const get = (params) => JSON.parse(ctx.doGet({ parameter: params }).getContent());
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent());
-  return { ctx, ss, props, logs, get, post };
+  return { ctx, ss, props, logs, get, post, calendar };
 }

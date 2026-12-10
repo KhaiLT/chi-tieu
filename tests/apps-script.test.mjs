@@ -38,7 +38,7 @@ test('sai token hoặc chưa đặt token thì từ chối', () => {
   assert.equal(app.get({ action: 'all' }).error, 'unauthorized');
   assert.equal(app.post({ token: 'sai', ops: [] }).error, 'unauthorized');
   assert.equal(app.post('không phải json').error, 'bad_request');
-  assert.deepEqual(app.get({ action: 'ping', token: TOKEN }), { ok: true, v: 2 });
+  assert.deepEqual(app.get({ action: 'ping', token: TOKEN }), { ok: true, v: 3 });
 
   const noSecret = loadAppsScript({ token: null });
   noSecret.ctx.setup();
@@ -202,4 +202,50 @@ test('tất toán thẻ (TatToan): Sheet cũ chưa có sheet thì tự tạo; th
   assert.equal(data.tx.length, 0, 'tất toán không thành khoản chi');
   app.post({ token: TOKEN, ops: [{ op: 'delete', sheet: 'pay', id: 'p1' }] });
   assert.deepEqual(app.get({ action: 'all', token: TOKEN }).data.payments, []);
+});
+
+test('Google Lịch: tạo lịch riêng, tạo/sửa/xoá sự kiện theo khoá; không đụng sự kiện đã qua hay tự thêm', () => {
+  const app = fresh();
+  const day = 864e5;
+  const t0 = Date.now() + 5 * day;
+  const ev = (key, title, start, rem = [0, 4290]) => ({ key, title, start, end: start + 15 * 60e3, desc: 'mô tả', rem });
+  const send = (events) => app.post({ token: TOKEN, action: 'calendar', events });
+
+  let r = send([ev('c_vib:due:a', 'Tất toán VIB: ~1tr (tạm tính)', t0), ev('c_vib:close:b', 'Chốt sao kê VIB', t0 + day, [2880])]);
+  assert.deepEqual([r.ok, r.calendar, r.created, r.updated, r.deleted, r.v], [true, 'Hạn thẻ tín dụng', 2, 0, 0, 3]);
+  const cal = app.calendar.calendars[0];
+  assert.equal(app.props.get('CALENDAR_ID'), cal.id);
+  assert.deepEqual(cal.events.map((e) => e.reminders), [[0, 4290], [2880]]);
+
+  r = send([ev('c_vib:due:a', 'Tất toán VIB: ~1tr (tạm tính)', t0), ev('c_vib:close:b', 'Chốt sao kê VIB', t0 + day, [2880])]);
+  assert.deepEqual([r.created, r.updated, r.deleted], [0, 0, 0], 'gửi lại y hệt: không ghi gì');
+
+  const own = cal.createEvent('Sinh nhật mẹ', new Date(t0), new Date(t0 + 3600e3)); // người dùng tự thêm
+  const past = cal.createEvent('Tất toán cũ', new Date(Date.now() - day), new Date(Date.now() - day + 900e3));
+  past.setTag('ct_key', 'c_vib:due:old');
+  r = send([ev('c_vib:due:a', 'Tất toán VIB: 1,2tr', t0)]);
+  assert.deepEqual([r.created, r.updated, r.deleted], [0, 1, 1], 'số tạm tính thành số chốt; ngày chốt đã bỏ thì xoá');
+  assert.deepEqual(cal.events.map((e) => e.title).sort(), ['Sinh nhật mẹ', 'Tất toán VIB: 1,2tr', 'Tất toán cũ'].sort());
+  assert.deepEqual(cal.events.find((e) => e.title.startsWith('Tất toán VIB')).reminders, [0, 4290], 'nhắc không bị nhân đôi');
+  assert.ok(cal.events.includes(own) && cal.events.includes(past));
+
+  cal.events = []; app.calendar.calendars.length = 0; // người dùng xoá hẳn lịch: tạo lại
+  assert.equal(send([ev('c_vib:due:a', 'x', t0)]).created, 1);
+  assert.equal(app.calendar.calendars.length, 1);
+});
+
+test('Google Lịch: chưa cấp quyền báo calendar_auth; dữ liệu sai bị từ chối', () => {
+  const app = fresh();
+  app.calendar.calendarAuth = false;
+  const start = Date.now() + 864e5;
+  const ok = { key: 'k:due:1', title: 't', start, end: start + 900e3, rem: [0] };
+  assert.equal(app.post({ token: TOKEN, action: 'calendar', events: [ok] }).error, 'calendar_auth');
+  app.calendar.calendarAuth = true;
+  const bad = (e) => app.post({ token: TOKEN, action: 'calendar', events: [{ ...ok, ...e }] }).error;
+  assert.equal(bad({ key: 'có dấu cách' }), 'bad_request');
+  assert.equal(bad({ end: start - 1 }), 'bad_request');
+  assert.equal(bad({ start: 0, end: 900e3 }), 'bad_request');
+  assert.equal(bad({ rem: [99999] }), 'bad_request');
+  assert.equal(app.post({ token: TOKEN, action: 'calendar', events: 'x' }).error, 'bad_request');
+  assert.equal(app.post({ token: 'sai', action: 'calendar', events: [] }).error, 'unauthorized');
 });

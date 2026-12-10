@@ -12,4 +12,5 @@ export * from './quick-parse.js';
 export * from './calc-credit-cards.js';
 export * from './calc-account-balances.js';
 export * from './calc-card-reminders.js';
+export * from './calc-card-calendar.js';
 export * from './credit-cards.js';

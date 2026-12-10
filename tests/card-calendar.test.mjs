@@ -1,0 +1,78 @@
+// Google Lịch: danh sách sự kiện tính trên máy, chỉ gửi khi đổi; lỗi thì không gọi lại liên tục.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const mem = {};
+globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
+mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec', token: 't' });
+
+const calls = [];
+let reply = () => ({ ok: true, v: 3, calendar: 'Hạn thẻ tín dụng', total: 0 });
+globalThis.fetch = async (_url, opts = {}) => {
+  const body = JSON.parse(opts.body || '{}');
+  if (body.action === 'calendar') calls.push(body.events);
+  return { text: async () => JSON.stringify(reply(body)) };
+};
+
+const { calendarEvents, hashEvents, setData, state } = await import('../js/core.js');
+const cal = await import('../js/card-calendar.js');
+
+const VIB = 'c_vib | VIB mùng 5 | 5 | 55 | 10 | | xanh | VIB | 2026-11-11';
+const swipe = (id, ngay, so_tien) => ({ id, ngay, so_tien, nhom: 'Ăn trưa', nguon: 'VIB mùng 5', tao_luc: `${ngay} 12:00:00` });
+
+test('sự kiện: chốt kỳ đang tích lũy, hạn kỳ đã chốt, hạn kỳ sau tạm tính; bỏ sự kiện đã qua', () => {
+  const s = {
+    card: { id: 'c_vib', ten: 'VIB mùng 5' }, pending: 2800000, accumulating: 450000,
+    lastClose: '2026-12-10', currentDue: '2027-01-05', nextClose: '2027-01-10', nextDue: '2027-02-05',
+  };
+  const now = new Date(2026, 11, 20, 10, 0);
+  const ev = calendarEvents([s], now, 'https://app.test/');
+  assert.deepEqual(ev.map((e) => e.key), ['c_vib:due:2027-01-05', 'c_vib:close:2027-01-10', 'c_vib:due:2027-02-05']);
+  const [due, close, next] = ev;
+  assert.equal(due.title, 'Tất toán VIB mùng 5: 2,8tr');
+  assert.equal(new Date(due.start).getHours(), 8);
+  assert.deepEqual(due.rem, [0, 4290], '8:30 hôm đó và 9:00 ba ngày trước');
+  assert.deepEqual(close.rem, [2880]);
+  assert.match(next.title, /~450K \(tạm tính\)/);
+  assert.match(due.desc, /https:\/\/app\.test\/#the-tin-dung\/c_vib\/tra/);
+  // Qua hạn 5/1 thì sự kiện hạn đó không gửi nữa
+  assert.equal(calendarEvents([s], new Date(2027, 0, 5, 9, 0), '').some((e) => e.key === 'c_vib:due:2027-01-05'), false);
+  // Đã tất toán và không quẹt thêm: không có sự kiện nào
+  assert.deepEqual(calendarEvents([{ ...s, pending: 0, accumulating: 0 }], now), []);
+  assert.notEqual(hashEvents(ev), hashEvents(ev.slice(1)));
+});
+
+test('chỉ gửi khi danh sách đổi; lỗi quyền Lịch không gọi lại liên tục; Thử lại thì gửi ngay', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  setData({ tx: [swipe('t1', today, 300000)], debts: [], payments: [], settings: { the_tin_dung: VIB }, budgets: [] });
+  assert.equal(await cal.syncCalendar(), false, 'chưa bật thì không gửi');
+
+  assert.equal(await cal.enableCalendar(), true);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].length >= 1);
+  assert.equal(await cal.syncCalendar(), false, 'không đổi: không gửi');
+  assert.equal(calls.length, 1);
+
+  reply = () => ({ ok: false, error: 'calendar_auth', message: 'Apps Script chưa được cấp quyền Google Lịch' });
+  state.tx.push(swipe('t2', today, 100000));
+  assert.equal(await cal.syncCalendar(), false);
+  assert.equal(calls.length, 2);
+  assert.equal(cal.calendarState().code, 'calendar_auth');
+  await cal.syncCalendar();
+  assert.equal(calls.length, 2, 'cùng danh sách vừa lỗi: chờ, không gọi lại ngay');
+
+  reply = () => ({ ok: true, v: 3, calendar: 'Hạn thẻ tín dụng', total: 2 });
+  assert.equal(await cal.syncCalendar({ force: true }), true);
+  assert.equal(calls.length, 3);
+  assert.equal(cal.calendarState().err, '');
+
+  reply = () => ({ ok: false, error: 'bad_request', message: 'Danh sách thao tác không hợp lệ' }); // Code.gs cũ
+  state.tx.push(swipe('t3', today, 50000));
+  await cal.syncCalendar();
+  assert.equal(cal.calendarState().code, 'outdated');
+
+  reply = () => ({ ok: true, v: 3, calendar: 'Hạn thẻ tín dụng', total: 0 });
+  assert.equal(await cal.disableCalendar(), true);
+  assert.deepEqual(calls.at(-1), [], 'tắt: gửi danh sách rỗng để gỡ các hạn sắp tới');
+  assert.equal(cal.calendarState().on, false);
+});

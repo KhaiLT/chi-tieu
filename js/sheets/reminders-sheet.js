@@ -1,4 +1,5 @@
-// Sheet "Nhắc hạn thẻ": bật quyền thông báo, hướng dẫn thêm ra Màn hình chính, gửi thử, các mốc sắp tới.
+// Sheet "Nhắc hạn thẻ": bật quyền thông báo, hướng dẫn thêm ra Màn hình chính, gửi thử, các mốc sắp tới,
+// và đồng bộ Google Lịch (nhắc đúng giờ kể cả khi không mở app).
 import { fmtDayMonth, isoDate } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -7,6 +8,7 @@ import { toast } from '../ui/toast.js';
 import {
   reminderSupport, enableReminders, disableReminders, testReminder, upcomingMilestones,
 } from '../card-reminders.js';
+import { calendarSectionHTML, initCalendarSection } from './calendar-section.js';
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
@@ -34,8 +36,9 @@ function bodyHTML() {
       <p><b>3 ngày trước hạn tất toán</b>9:00</p>
       <p><b>Đúng ngày tất toán</b>8:30</p>
     </div>
-    <p class="group-note">iPhone không cho web chạy nền: nhắc hiện khi bạn mở app vào hoặc sau giờ hẹn. Tổng quan luôn báo thẻ sắp tới hạn.</p>
+    <p class="group-note">iPhone không cho web chạy nền: nhắc hiện khi bạn mở app vào hoặc sau giờ hẹn. Muốn nhắc đúng giờ, bật thêm Google Lịch bên dưới.</p>
     ${rows ? `<h3 class="rem-h">Mốc gần nhất</h3><ul class="rem-list">${rows}</ul>` : ''}
+    ${calendarSectionHTML()}
     <div class="sheet-foot">
       ${s.on ? '<button class="btn" type="button" data-act="rem-off">Tắt nhắc</button>' : ''}
       ${s.permission === 'granted' ? '<button class="btn" type="button" data-act="rem-test">Gửi thử</button>' : ''}
@@ -43,11 +46,17 @@ function bodyHTML() {
     </div>`;
 }
 
-const redraw = (focusSel) => { sheetBody().innerHTML = bodyHTML(); if (focusSel) $(focusSel)?.focus({ preventScroll: true }); };
+const redraw = (focusSel) => {
+  const y = sheetBody().scrollTop;
+  sheetBody().innerHTML = bodyHTML();
+  sheetBody().scrollTop = y;
+  if (focusSel) $(focusSel)?.focus({ preventScroll: true });
+};
 
-export const openReminders = () => openSheet(bodyHTML(), { size: 'auto', label: 'Nhắc hạn thẻ' });
+export const openReminders = () => openSheet(bodyHTML(), { size: 'tall', label: 'Nhắc hạn thẻ' });
 
 export function initReminders() {
+  initCalendarSection(redraw);
   onAct({
     'open-reminders': openReminders,
     'rem-on': async () => {

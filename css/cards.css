@@ -114,3 +114,14 @@
 .rem-list li + li { border-top: 1px solid var(--line); }
 .rem-when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sheet .credit-note { margin: 0 0 var(--s3); }
+/* Google Lịch trong sheet Nhắc hạn thẻ */
+.cal-box { padding: var(--s3) var(--s4) var(--s4); }
+.cal-lead { font-size: 15px; line-height: 1.45; }
+.cal-status { display: flex; gap: var(--s2); align-items: flex-start; margin-top: var(--s3); font-size: 15px; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-status svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--ok); }
+.cal-box .credit-note { margin: var(--s3) 0 0; }
+.cal-fix { margin-top: var(--s2); padding-left: 1.1em; color: var(--muted); }
+.cal-fix li + li { margin-top: 4px; }
+ol.cal-fix { list-style: decimal; }
+.cal-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.cal-actions .btn { min-height: var(--tap); }

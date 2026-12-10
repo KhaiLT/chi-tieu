@@ -2,7 +2,7 @@
 // bỏ qua khoá cài đặt mới và từ chối bảng TatToan.
 
 /** Phiên bản Code.gs hiểu thẻ tín dụng, số dư và tất toán. */
-export const API_VERSION = 2;
+export const API_VERSION = 2; // bản tối thiểu cho thẻ, số dư, tất toán (Google Lịch cần 3, xem card-calendar.js)
 export const NEW_SETTING_KEYS = ['the_tin_dung', 'so_du'];
 
 /** Thao tác chỉ bản Web App mới lưu được. */

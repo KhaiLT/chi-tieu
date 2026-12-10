@@ -41,6 +41,16 @@ const server = http.createServer(async (req, res) => {
     res.end('reset');
     return;
   }
+  // Google Lịch giả: xem sự kiện, bật/tắt quyền (?auth=0 giả lập chưa chạy setupCalendar)
+  if (url.pathname === '/__calendar') {
+    if (url.searchParams.has('auth')) app.calendar.calendarAuth = url.searchParams.get('auth') === '1';
+    const events = app.calendar.calendars.flatMap((c) => c.events.map((e) => ({
+      calendar: c.name, title: e.title, start: e.start, key: e.getTag('ct_key'), reminders: e.reminders,
+    })));
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(events));
+    return;
+  }
   if (url.pathname === '/__dump') {
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(app.get({ action: 'all', token: TOKEN })));
