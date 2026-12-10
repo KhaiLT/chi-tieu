@@ -1,0 +1,116 @@
+/* Thẻ tín dụng: chip chọn thẻ khi ghi, sheet chi tiết & tất toán, form thẻ, tiền khả dụng, nhắc hạn. */
+[data-c='cam'] { --cc: var(--cc-cam); }
+[data-c='do'] { --cc: var(--cc-do); }
+[data-c='xanh'] { --cc: var(--cc-xanh); }
+[data-c='luc'] { --cc: var(--cc-luc); }
+[data-c='tim'] { --cc: var(--cc-tim); }
+[data-c='xam'] { --cc: var(--cc-xam); }
+
+.cc-badge {
+  flex: none; display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 5px;
+  border-radius: 6px; background: var(--cc, var(--ink)); color: var(--on-cc);
+  font: 700 11.5px/1 var(--mono); letter-spacing: .02em; font-style: normal;
+}
+
+/* Chip chọn thẻ trong sheet Ghi */
+.cc-pick { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.cc-pick::-webkit-scrollbar { display: none; }
+.cc-pick[hidden] { display: none; }
+.cc-chip {
+  flex: none; display: inline-flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 4px var(--s3) 4px 6px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); text-align: left;
+  transition: background-color var(--dur-state), border-color var(--dur-state), transform var(--dur-press) var(--ease-out);
+}
+.cc-chip:active { transform: scale(.96); }
+.cc-chip[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--raised); }
+.cc-chip-t { display: grid; line-height: 1.2; }
+.cc-chip-t b { font-size: 14px; font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-chip-t small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cc-warn {
+  display: flex; gap: 6px; margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-sm);
+  background: var(--accent-soft); color: var(--accent-text); font-size: 14px; font-weight: 500; line-height: 1.35;
+}
+.cc-warn[hidden] { display: none; }
+
+/* Ô Thẻ tín dụng ở Tổng quan: đếm ngược thẻ sắp tới hạn */
+.readout-sub { font-size: 12.5px; color: var(--muted); }
+.readout-due {
+  justify-self: start; display: grid; margin-top: 4px; padding: 3px 6px; border-radius: 6px;
+  background: var(--accent-soft); color: var(--accent-text); font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums;
+}
+.readout-due b { font-weight: 650; }
+.readout-due.is-hot { background: var(--accent); color: var(--on-accent); }
+
+/* Tiền thực sự khả dụng */
+.cash { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--bevel); }
+.cash-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.cash-v { font-size: 22px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cash-v.is-over { color: var(--danger); }
+.cash-eq { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cash-eq b { color: var(--ink-2); font-weight: 600; }
+
+/* Sheet Thẻ tín dụng */
+.cc-sum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-bottom: var(--s3); }
+.cc-sum > div { display: grid; gap: 2px; }
+.cc-sum b { font-size: 22px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cc-setbal { margin-bottom: var(--s2); }
+.cc-list { display: grid; gap: var(--s3); }
+.cc {
+  position: relative; display: grid; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--bevel); overflow: hidden;
+}
+.cc::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--cc, var(--ink)); }
+.cc-head { display: flex; align-items: center; gap: var(--s3); }
+.cc-name { flex: 1; min-width: 0; }
+.cc-name h3 { font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-name p { font-size: 13px; color: var(--muted); }
+.cc-head .icon-btn { margin-right: -10px; color: var(--muted); }
+.cc-rows { display: grid; margin: 0; }
+.cc-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 52px; }
+.cc-row + .cc-row { border-top: 1px solid var(--line); }
+.cc-row dt { display: grid; font-weight: 500; }
+.cc-row dt small { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cc-row dd { margin: 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-row.is-urgent dt small { color: var(--accent-text); font-weight: 600; }
+.cc-row.is-overdue dt small, .cc-row.is-overdue dd { color: var(--danger); }
+.cc-limit { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.cc-limit > i { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--cc, var(--ink)); }
+.cc-limit-t { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -4px; }
+.cc-note { font-size: 13.5px; color: var(--accent-text); line-height: 1.35; }
+.cc-pay { margin-top: var(--s1); }
+.cc-pay b { font-weight: 700; }
+.cc-paybox { scroll-margin-bottom: 96px; display: grid; gap: var(--s2); padding: var(--s3); margin-top: var(--s1); border-radius: var(--r-sm); background: var(--surface-2); }
+.cc-paybox .chip { background: var(--raised); }
+.cc-paybox .chip[aria-pressed='true'] { background: var(--ink); }
+.cc-paybtns { display: grid; grid-template-columns: auto 1fr; gap: var(--s2); }
+.cc-hist > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); font-size: 14px; font-weight: 600; color: var(--muted); list-style: none; cursor: pointer; }
+.cc-hist > summary::-webkit-details-marker { display: none; }
+.cc-hist > summary svg { width: 18px; height: 18px; transition: transform var(--dur-state) var(--ease-out); }
+.cc-hist[open] > summary svg { transform: rotate(180deg); }
+.cc-hist li { display: flex; justify-content: space-between; gap: var(--s2); padding: 6px 0; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* Form thẻ */
+.seg button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1), var(--bevel); }
+.ccf-hint { padding: 0 0 var(--s3); font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.ccf-hint:empty { display: none; }
+.ccf-colors { display: flex; gap: 2px; }
+.ccf-color { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; }
+.ccf-color i { width: 24px; height: 24px; border-radius: 50%; background: var(--cc); transition: transform var(--dur-press) var(--ease-out); }
+.ccf-color[aria-pressed='true'] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--cc); }
+.ccf-color:active i { transform: scale(.9); }
+.ccf-color:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; }
+#ccf .set-row--stack .seg { margin-top: 2px; }
+#ccf .seg button { min-height: var(--tap); }
+#ccf .set-row--stack > .input { width: 120px; }
+#ccf .set-row label small { font-weight: 400; }
+
+/* Nhắc hạn thẻ */
+.rem-steps { padding: var(--s1) var(--s4); }
+.rem-steps p { display: flex; justify-content: space-between; min-height: 44px; align-items: center; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.rem-steps p + p { border-top: 1px solid var(--line); }
+.rem-steps b { font-weight: 500; color: var(--ink); }
+.rem-h { margin: var(--s4) 2px var(--s2); font-size: 15px; font-weight: 600; color: var(--muted); }
+.rem-list li { display: grid; gap: 1px; padding: var(--s2) 2px; font-size: 15px; }
+.rem-list li + li { border-top: 1px solid var(--line); }
+.rem-when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sheet .credit-note { margin: 0 0 var(--s3); }

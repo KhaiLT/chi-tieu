@@ -70,6 +70,3 @@ export const SOURCE_RULES = [
   ['Tiền mặt', ['tiền mặt', 'cash']],
   ['Tài khoản chính', ['chuyển khoản', 'ck', 'tài khoản']],
 ];
-
-/** Nguồn có phải thẻ tín dụng không (dùng cho ô "Quẹt thẻ tín dụng"). */
-export const isCreditSource = (name) => /tín dụng|credit/i.test(String(name || ''));

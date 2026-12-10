@@ -1,7 +1,7 @@
 // Màn Cài đặt: danh sách tóm tắt; chạm một dòng mở sheet sửa riêng phần đó (bản nháp + nút Lưu, lưu xong có hoàn tác).
 import {
   state, categories, sources, fixedItems, saveSettings, setConfig, getConfig, testConnection, refresh, flush,
-  fmtVND,
+  fmtVND, creditCards, cardUndoDefaults,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -10,13 +10,15 @@ import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { cardsCount } from '../sheets/quick-cards-sheet.js';
 import {
-  dots, undots, summaryHTML, planBody, budgetsBody, sourcesBody, fixedBody, syncBody,
+  dots, undots, summaryHTML, planBody, budgetsBody, fixedBody, syncBody,
 } from './settings-sections.js';
+import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
+import { reminderLabel } from '../card-reminders.js';
 
 const EDITORS = {
   plan: { title: 'Kế hoạch tháng', body: planBody },
   budgets: { title: 'Ngân sách nhóm', body: budgetsBody },
-  sources: { title: 'Nguồn tiền', body: sourcesBody },
+  sources: { title: 'Tài khoản & số dư', body: sourcesBody },
   fixed: { title: 'Khoản cố định', body: (d) => fixedBody(d, categories()) },
   sync: { title: 'Google Sheet', body: syncBody, foot: 'sync' },
 };
@@ -28,7 +30,8 @@ function freshDraft() {
   return {
     thu_nhap: state.settings.thu_nhap, tiet_kiem: state.settings.tiet_kiem,
     budgets: state.budgets.map((b) => ({ ...b })),
-    sources: sources(),
+    ...sourcesDraft(),
+    allSources: sources(), // khoản cố định có thể trả bằng thẻ
     fixed: fixedItems().map((f) => ({ ...f })),
   };
 }
@@ -38,6 +41,7 @@ export function renderSettings(root) {
   const allowed = d.thu_nhap - d.tiet_kiem;
   root.innerHTML = `<header class="vhead"><h1>Cài đặt</h1>${syncPill()}</header>${summaryHTML({
     allowed, cards: cardsCount(), budgets: d.budgets.length, sources: d.sources.length,
+    credit: creditCards().length, remind: reminderLabel(),
     unassigned: allowed - d.budgets.reduce((a, b) => a + b.ngan_sach_thang, 0),
     fixedTotal: d.fixed.reduce((a, f) => a + f.so_tien, 0),
   })}`;
@@ -108,6 +112,7 @@ function onInput(e) {
     if (t.dataset.field) draft[t.dataset.field] = v;
     if (t.dataset.bud) draft.budgets[Number(t.dataset.bud)].ngan_sach_thang = v;
     if (t.dataset.fx) draft.fixed[Number(t.dataset.fx)].so_tien = v;
+    if (t.dataset.bal) { draft.bal[t.dataset.bal] = v; draft.balTouched.add(t.dataset.bal); }
   } else if (t.dataset.fx) {
     if (t.dataset.k === 'ten' && t.value.includes('|')) t.value = t.value.replace(/\|/g, ' '); // "|" ngăn cách các cột khi lưu
     draft.fixed[Number(t.dataset.fx)][t.dataset.k] = t.value;
@@ -126,9 +131,7 @@ function patchFor(k) {
   const now = freshDraft();
   if (k === 'plan') return [{ thu_nhap: draft.thu_nhap, tiet_kiem: draft.tiet_kiem }, []];
   if (k === 'budgets') return [{}, draft.budgets];
-  if (k === 'sources') {
-    return [draft.sources.join('|') === now.sources.join('|') ? {} : { danh_sach_nguon: draft.sources.join(', ') }, []];
-  }
+  if (k === 'sources') return [sourcesPatch(draft), []];
   const lines = fixedLines(draft.fixed);
   return [lines === fixedLines(now.fixed) ? {} : { khoan_co_dinh: lines }, []];
 }
@@ -136,7 +139,7 @@ function patchFor(k) {
 function save() {
   if (!draft) return;
   const [settings, budgets] = patchFor(kind);
-  const undo = saveSettings(settings, budgets);
+  const undo = saveSettings(settings, budgets, cardUndoDefaults());
   closeSheet();
   toast(undo ? `Đã lưu ${EDITORS[kind].title.toLowerCase()}` : 'Không có gì thay đổi', { undo });
 }
@@ -145,7 +148,7 @@ function addSource() {
   const input = $('#s-new-src');
   const name = input.value.replace(/[|,]/g, ' ').trim().replace(/\s+/g, ' '); // "|" và "," là ký tự phân cách khi lưu
   if (!name) { input.focus(); return; }
-  if (draft.sources.some((s) => s.toLowerCase() === name.toLowerCase())) {
+  if (sourceTaken(draft, name)) {
     input.select(); toast(`"${esc(name)}" đã có rồi`, { ms: 2000 }); return;
   }
   draft.sources.push(name);
@@ -177,7 +180,7 @@ export function initSettings() {
       focusAfterDelete('set-fx-del', i, null, '[data-act=set-fx-add]');
     },
     'set-fx-add': () => {
-      draft.fixed.push({ ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.sources[0] });
+      draft.fixed.push({ ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.allSources[0] });
       drawEditor(`s-fx-name-${draft.fixed.length - 1}`);
     },
     'sync-test': async () => {

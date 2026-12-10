@@ -61,8 +61,8 @@ await step('1 chạm: lưu ngay, số còn được tiêu giảm, Hoàn tác tr�
   assert.deepEqual(p.errors, []);
 });
 
-await step('Gõ 1 dòng: "cafe 35 thẻ" → xem trước đúng nhóm, nguồn; Enter để lưu', async () => {
-  const p = await open();
+await step('Gõ 1 dòng (dữ liệu cũ, một nguồn "Thẻ tín dụng"): "cafe 35 thẻ" → xem trước đúng nhóm, nguồn; Enter để lưu', async () => {
+  const p = await open('demo&legacy');
   await openSheetBy(p, '.tab-add');
   await p.type('#q', 'cafe 35 thẻ');
   const prev = await text(p, '#q-preview');
@@ -166,10 +166,10 @@ await step('Cài đặt: thêm/bỏ nguồn trong sheet không mất bản nháp
   await p.click('[data-act=set-src-del][data-i="0"]');
   await pause(200);
   const rows = await p.$$eval('.sheet .set-row > span', (els) => els.map((e) => e.textContent));
-  assert.deepEqual(rows, ['Thẻ tín dụng', 'Tiền mặt', 'Ví điện tử', 'Thẻ VIB']);
+  assert.deepEqual(rows, ['Tiền mặt', 'Ví điện tử', 'Thẻ VIB']);
   await p.click('[data-act=set-save]');
   await pause(600);
-  assert.match(await text(p, '[data-kind=sources]'), /4 nguồn/);
+  assert.match(await text(p, '[data-kind=sources]'), /3 tài khoản/);
 });
 
 await step('Thẻ ghi nhanh: xoá + hoàn tác, sửa, thêm; lưới dùng đúng thẻ', async () => {
@@ -239,6 +239,101 @@ await step('Chuyển tháng và phím tắt #ghi', async () => {
   await p.evaluate(() => { location.hash = '#ghi'; });
   await pause(500);
   assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true);
+});
+
+await step('Thẻ tín dụng: tất toán trừ số dư tài khoản, không cộng trùng chi tiêu tháng; hoàn tác', async () => {
+  const p = await open();
+  const hero = await text(p, '#hero-num');
+  assert.match(await text(p, '.readout-due'), /^Mùng 10: 1,4tr/);
+  const cashBefore = await text(p, '.cash-v');
+  const balBefore = await p.evaluate(() => import('./js/core.js').then((m) => m.balances()[0].current));
+  await openSheetBy(p, '[data-act=open-credit]');
+  const tcb = '#cc-c_tcb';
+  assert.match(await text(p, `${tcb} .cc-row`), /^Chờ tất toán .*1\.350\.000đ$/);
+  await p.click(`${tcb} [data-act=cc-pay-open]`);
+  await pause(150);
+  assert.match(await text(p, '.cc-paybox [aria-pressed=true]'), /Tài khoản chính/);
+  await p.click('[data-act=cc-pay-ok]');
+  await pause(600);
+  assert.match(await text(p, '#toast-msg'), /Đã tất toán Techcombank mùng 10 · 1,4tr từ Tài khoản chính/);
+  assert.equal(await text(p, '#hero-num'), hero, 'tất toán không làm đổi số còn được tiêu');
+  assert.equal(await p.$('.readout-due'), null, 'hết đếm ngược hạn trả');
+  await p.click('#toast-undo');
+  await pause(600);
+  assert.match(await text(p, '.readout-due'), /^Mùng 10: 1,4tr/, 'hoàn tác: kỳ lại chờ tất toán');
+  // Tất toán lại từ link thông báo (mở sẵn phần xác nhận), rồi xem chi tiết thẻ và số dư
+  await p.evaluate(() => { location.hash = '#the-tin-dung/c_tcb/tra'; });
+  await pause(600);
+  await p.click('[data-act=cc-pay-ok]');
+  await pause(600);
+  await openSheetBy(p, '[data-act=open-credit]');
+  assert.match(await text(p, `${tcb} .cc-row`), /0đ$/);
+  assert.equal(await p.$(`${tcb} [data-act=cc-pay-open]`), null);
+  const balAfter = await p.evaluate(() => import('./js/core.js').then((m) => m.balances()[0].current));
+  assert.equal(balBefore - balAfter, 1350000, 'số dư Tài khoản chính bị trừ khoản trả thẻ');
+  assert.equal(await text(p, '.sheet .cash-v'), cashBefore, 'tiền khả dụng không đổi: tiền ra khỏi tài khoản, dư nợ thẻ giảm bằng đó');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Thêm thẻ: ngày chốt tự gợi ý, sửa tay thì giữ; thẻ mới dùng được khi gõ nhanh', async () => {
+  const p = await open();
+  await openSheetBy(p, '[data-act=open-credit]');
+  await p.click('[data-act=cc-add]');
+  await pause(450);
+  await p.type('#ccf-ten', 'HSBC Visa');
+  await p.$eval('#ccf-han', (el) => { el.value = ''; });
+  await p.type('#ccf-han', '10');
+  await p.click('[data-act=ccf-grace][data-g="45"]');
+  await pause(100);
+  assert.equal(await p.$eval('#ccf-chot', (el) => el.value), '25', 'tất toán mùng 10 + 45 ngày → chốt 25');
+  await p.$eval('#ccf-chot', (el) => { el.value = ''; });
+  await p.type('#ccf-chot', '24');
+  await p.$eval('#ccf-han', (el) => { el.value = ''; });
+  await p.type('#ccf-han', '11');
+  assert.equal(await p.$eval('#ccf-chot', (el) => el.value), '24', 'đã sửa tay thì không tự đổi');
+  assert.match(await text(p, '#ccf-hint'), /Gợi ý chốt ngày 26 \(đang sửa tay\)/);
+  await p.click('#ccf [type=submit]');
+  await pause(600);
+  assert.match(await text(p, '#cc-c_hsbcvisa .cc-name'), /HSBC Visa Ngày 11 · chốt ngày 24 · 45 ngày/);
+  await p.click('[data-act=close-sheet]');
+  await pause(400);
+  await openSheetBy(p, '.tab-add');
+  await p.type('#q', 'cafe 35 hsbc');
+  await pause(100);
+  assert.match(await text(p, '#q-preview'), /HSBC Visa/, 'viết tắt tự đặt (HSBC) chọn đúng thẻ');
+  assert.equal(await p.$eval('#q-cc', (el) => el.hidden), false);
+  assert.equal(await p.$$eval('#q-cc .cc-chip', (els) => els.length), 3);
+});
+
+await step('Ghi bằng thẻ: chip hiện số ngày miễn lãi, chạm chip đổi thẻ, khoản lưu đúng thẻ', async () => {
+  const p = await open();
+  await openSheetBy(p, '.tab-add');
+  await p.type('#q', 'cafe 35 thẻ');
+  await pause(100);
+  const chips = await p.$$eval('#q-cc .cc-chip', (els) => els.map((e) => [e.dataset.card, e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ')]));
+  assert.equal(chips.length, 2);
+  chips.forEach(([, , t]) => assert.match(t, /Miễn lãi \d+ ngày/));
+  const days = (t) => Number(t.match(/Miễn lãi (\d+)/)[1]);
+  const best = chips.reduce((b, c) => (days(c[2]) > days(b[2]) ? c : b));
+  assert.equal(best[1], 'true', '"thẻ" chung chung chọn thẻ miễn lãi lâu nhất');
+  const other = chips.find((c) => c !== best);
+  await p.click(`#q-cc .cc-chip[data-card="${other[0]}"]`);
+  await pause(100);
+  assert.match(await text(p, '#q-preview'), new RegExp(other[0]));
+  await p.click('#q-save');
+  await pause(500);
+  const saved = await p.evaluate(() => import('./js/core.js').then((m) => m.state.tx.at(-1)));
+  assert.equal(saved.nguon, other[0]);
+  assert.equal(saved.so_tien, 35000);
+});
+
+await step('Link từ thông báo #the-tin-dung/<thẻ>/tra mở sẵn phần xác nhận tất toán', async () => {
+  const p = await open();
+  await p.evaluate(() => { location.hash = '#the-tin-dung/c_tcb/tra'; });
+  await pause(600);
+  assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true);
+  assert.ok(await p.$('#cc-c_tcb .cc-paybox'));
+  assert.equal(await p.evaluate(() => location.hash), '#tong-quan');
 });
 
 await browser.close();

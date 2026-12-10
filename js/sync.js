@@ -1,6 +1,7 @@
 // Đồng bộ với Apps Script: hàng đợi offline, gửi nền, tải mới dữ liệu.
 import { state, setData, applyOp, commit, notify, readJSON, writeJSON } from './store.js';
 import { uid } from './format.js';
+import { API_VERSION, needsNewApi, splitForOldApi } from './sync-api-compat.js';
 
 const CONFIG_KEY = 'ct.config';
 const QUEUE_KEY = 'ct.queue';
@@ -16,6 +17,10 @@ let lastError = '';
 let authBlocked = false;
 let retryIdx = 0;
 let flushTimer = 0;
+// Phiên bản Web App: 0 = chưa biết. Với bản cũ, thao tác thẻ/số dư/tất toán nằm lại trong hàng đợi
+// (vẫn áp lên máy sau mỗi lần tải) tới khi Code.gs được cập nhật.
+const OUTDATED = 'Apps Script cần cập nhật Code.gs';
+let backendVersion = 0;
 
 class ApiError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -50,6 +55,7 @@ async function call(method, body) {
       throw new ApiError('bad_response', 'URL Web App không đúng');
     }
     if (!json.ok) throw new ApiError(json.error || 'error', json.message || 'Máy chủ báo lỗi');
+    backendVersion = Number(json.v) || 1;
     return json;
   } catch (e) {
     if (e instanceof ApiError) throw e;
@@ -73,14 +79,25 @@ export function flushSoon(delay = 400) {
   flushTimer = setTimeout(flush, delay);
 }
 
+/** Thao tác gửi được ngay; với bản Web App cũ thì chừa lại thao tác cần bản mới. */
+async function sendable() {
+  if (!queue.some(needsNewApi)) return queue;
+  if (!backendVersion) await call('GET', { action: 'ping' });
+  if (backendVersion >= API_VERSION) return queue;
+  queue = queue.flatMap((o) => splitForOldApi(o, () => uid('op')));
+  persistQueue();
+  return queue.filter((o) => !needsNewApi(o));
+}
+
 /** Gửi các thao tác đang chờ lên Sheet theo lô. */
 export async function flush() {
   if (flushing || !queue.length || !isConfigured() || authBlocked || !online()) { notify(); return; }
   flushing = true; notify();
   try {
     let rejected = 0;
-    while (queue.length) {
-      const batch = queue.slice(0, BATCH);
+    let ready = await sendable();
+    while (ready.length) {
+      const batch = ready.slice(0, BATCH);
       const res = await call('POST', { ops: batch.map(({ uid: _u, seq: _s, ...op }) => op) });
       // Sheet chỉ từ chối thao tác có dữ liệu sai; gửi lại cũng vô ích nên bỏ khỏi hàng đợi và báo lỗi.
       if (res.skipped?.length) {
@@ -89,9 +106,11 @@ export async function flush() {
       }
       const done = new Set(batch.map((o) => o.uid));
       queue = queue.filter((o) => !done.has(o.uid));
+      ready = ready.filter((o) => !done.has(o.uid));
       persistQueue();
     }
-    lastError = rejected ? `Sheet từ chối ${rejected} thao tác` : '';
+    const held = queue.length > 0 && backendVersion < API_VERSION;
+    lastError = rejected ? `Sheet từ chối ${rejected} thao tác` : held ? OUTDATED : '';
     retryIdx = 0;
   } catch (e) {
     handleError(e);
@@ -123,6 +142,7 @@ export async function refresh() {
   try {
     const res = await call('GET', { action: 'all' });
     setData(res.data);
+    if (backendVersion >= API_VERSION && queue.some(needsNewApi)) flushSoon(); // Code.gs vừa được cập nhật
     const seen = new Set();
     [...pendingAtStart, ...queue, ...recent.filter((o) => o.seq > startSeq)]
       .sort((a, b) => a.seq - b.seq)
@@ -130,6 +150,7 @@ export async function refresh() {
     commit();
     // Lỗi mạng cũ hết hiệu lực; riêng thông báo bị từ chối giữ lại để người dùng thấy.
     if (!queue.length && !lastError.startsWith('Sheet từ chối')) lastError = '';
+    if (lastError === OUTDATED && backendVersion >= API_VERSION) lastError = '';
     return true;
   } catch (e) {
     handleError(e);

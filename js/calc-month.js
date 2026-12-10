@@ -1,6 +1,6 @@
 // Tính toán số liệu theo tháng (hàm thuần, không đụng DOM).
 import { monthOf, daysInMonth, todayISO } from './format.js';
-import { isCreditSource } from './defaults.js';
+import { creditMatcher } from './calc-credit-cards.js';
 
 export const sumAmount = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
 const inMonth = (rows, ym) => rows.filter((r) => monthOf(r.ngay) === ym);
@@ -17,6 +17,7 @@ export function monthStats({ tx, debts, settings }, ym, today = todayISO()) {
   const allowed = (Number(settings.thu_nhap) || 0) - (Number(settings.tiet_kiem) || 0);
   const used = spent + unpaidMonth;
   const remaining = allowed - used;
+  const isCredit = creditMatcher(settings);
 
   const dim = daysInMonth(ym);
   const curYm = monthOf(today);
@@ -31,9 +32,9 @@ export function monthStats({ tx, debts, settings }, ym, today = todayISO()) {
     pace: used - expected, // > 0: chi nhanh hơn kế hoạch
     perDay: daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0,
     owedAll: sumAmount(debts.filter((d) => !d.da_tra)),
-    credit: sumAmount(txs.filter((r) => isCreditSource(r.nguon)))
-      + sumAmount(debtsMonth.filter((d) => isCreditSource(d.nguon))),
-    creditForOthers: sumAmount(debtsMonth.filter((d) => isCreditSource(d.nguon))),
+    credit: sumAmount(txs.filter((r) => isCredit(r.nguon)))
+      + sumAmount(debtsMonth.filter((d) => isCredit(d.nguon))),
+    creditForOthers: sumAmount(debtsMonth.filter((d) => isCredit(d.nguon))),
   };
 }
 
@@ -57,14 +58,15 @@ export function byCategory({ tx }, ym, budgets) {
     .map((r) => ({ ...r, level: budgetLevel(r.spent, r.budget), left: r.budget - r.spent }));
 }
 
-export function bySource({ tx }, ym, sources) {
+export function bySource({ tx, settings = {} }, ym, sources) {
+  const isCredit = creditMatcher(settings);
   const txs = inMonth(tx, ym);
   const total = sumAmount(txs);
   const names = [...sources];
   txs.forEach((r) => { if (r.nguon && !names.includes(r.nguon)) names.push(r.nguon); });
   return names.map((nguon) => {
     const t = sumAmount(txs.filter((r) => r.nguon === nguon));
-    return { nguon, total: t, pct: total ? t / total : 0, credit: isCreditSource(nguon) };
+    return { nguon, total: t, pct: total ? t / total : 0, credit: isCredit(nguon) };
   });
 }
 

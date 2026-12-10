@@ -1,9 +1,10 @@
 // Màn Tổng quan: "Còn được tiêu" là nhân vật chính, rồi ô Hôm nay, thanh đo, dải chỉ số, nhắc việc, ngân sách, nguồn tiền.
 import {
   state, view, monthStats, streakInfo, fixedStatus, fixedItems, debtorGroups, isLoading,
-  fmtShort, monthOf, sumAmount,
+  fmtShort, monthOf, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel,
 } from '../core.js';
-import { $, countTo, readout, renderKeepingOpen } from '../ui/dom.js';
+import { cashHTML } from '../sheets/credit-cards-sheet.js';
+import { $, esc, countTo, readout, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { syncPill, monthSwitch, statusBanner, getStatus } from '../ui/parts.js';
 import { budgetsHTML, sourcesHTML } from './overview-sections.js';
@@ -52,14 +53,36 @@ export function gaugeHTML(s, over) {
   </figure>`;
 }
 
+const countdown = (x) => (x.overdue ? `quá hạn ${-x.daysToDue} ngày` : x.daysToDue === 0 ? 'hạn hôm nay' : `còn ${x.daysToDue} ngày`);
+
+/**
+ * Ô thẻ tín dụng. Tháng hiện tại: góc nhìn dòng tiền (tổng phải trả kỳ tới, đếm ngược thẻ sắp tới hạn).
+ * Tháng khác: góc nhìn ngân sách (đã quẹt thẻ bao nhiêu trong tháng đó).
+ */
+function creditReadout(s, cards) {
+  if (s.phase !== 'current' || !cards.length) {
+    const forOthers = s.creditForOthers ? `, gồm ${fmtShort(s.creditForOthers)} quẹt hộ người khác` : '';
+    return `<button class="readout" type="button" data-act="open-credit" aria-label="Quẹt thẻ tín dụng tháng này ${fmtShort(s.credit)}${forOthers}">
+      <span class="eyebrow">Thẻ tín dụng</span><span class="readout-v">${fmtShort(s.credit)}</span></button>`;
+  }
+  const pending = cards.reduce((a, x) => a + x.pending, 0);
+  const value = pending || cards.reduce((a, x) => a + x.accumulating, 0);
+  const soon = dueSoon(cards)[0];
+  const badge = soon
+    ? `<span class="readout-due${soon.overdue || soon.daysToDue <= 1 ? ' is-hot' : ''}"><b>${dueLabel(soon.card.han)}: ${fmtShort(soon.pending)}</b> ${countdown(soon)}</span>`
+    : `<span class="readout-sub">${pending ? 'chờ tất toán' : 'đang tích lũy'}</span>`;
+  const say = `Thẻ tín dụng: ${pending ? `phải trả kỳ tới ${fmtShort(pending)}` : `đang tích lũy ${fmtShort(value)}`}`
+    + (soon ? `. ${soon.card.ten} ${fmtShort(soon.pending)}, ${countdown(soon)}` : '');
+  return `<button class="readout" type="button" data-act="open-credit" data-id="${soon ? esc(soon.card.id) : ''}" aria-label="${esc(say)}">
+    <span class="eyebrow">Thẻ tín dụng</span><span class="readout-v">${fmtShort(value)}</span>${badge}</button>`;
+}
+
 /** Chỉ nhãn + số; chi tiết dành cho VoiceOver và màn đích khi chạm. */
-function readoutsHTML(s) {
+function readoutsHTML(s, cards) {
   const st = streakInfo(state);
   const people = debtorGroups(state.debts).length;
-  const forOthers = s.creditForOthers ? `, gồm ${fmtShort(s.creditForOthers)} quẹt hộ người khác` : '';
   return `<div class="readouts">
-    <a class="readout" href="#nguon" data-act="scroll-to" data-target="nguon" aria-label="Thẻ tín dụng tháng này ${fmtShort(s.credit)}${forOthers}">
-      <span class="eyebrow">Thẻ tín dụng</span><span class="readout-v">${fmtShort(s.credit)}</span></a>
+    ${creditReadout(s, cards)}
     <a class="readout" href="#no" aria-label="${people} người đang nợ bạn, tổng ${fmtShort(s.owedAll)}">
       <span class="eyebrow">Đang chờ thu</span><span class="readout-v">${fmtShort(s.owedAll)}</span></a>
     <div class="readout" aria-label="Chuỗi ghi ${st.count} ngày${st.loggedToday ? ', hôm nay đã ghi' : ''}">
@@ -67,8 +90,14 @@ function readoutsHTML(s) {
   </div>`;
 }
 
-function nudgesHTML(s) {
+function nudgesHTML(s, cards = []) {
   const out = [];
+  // Thẻ chuyển từ nguồn "Thẻ tín dụng" kiểu cũ đang dùng lịch mặc định: nhắc đặt đúng ngày của ngân hàng
+  const legacy = cards.find((x) => x.card.legacy);
+  if (legacy) {
+    out.push(`<div class="nudge"><p><b>${esc(legacy.card.ten)}</b>: đặt ngày tất toán, ngày chốt</p>
+      <button class="btn btn--sm" data-act="cc-edit" data-id="${esc(legacy.card.id)}">${icon('card')}Đặt</button></div>`);
+  }
   const missing = s.phase === 'future' ? [] : fixedStatus(state, view.ym, fixedItems()).filter((f) => !f.added);
   if (missing.length) {
     const total = missing.reduce((a, f) => a + f.so_tien, 0);
@@ -100,6 +129,8 @@ export function renderOverview(root) {
   const s = monthStats(state, view.ym);
   const day = s.phase === 'current' ? todayStats() : null;
   const h = heroText(s, Boolean(day?.exhausted));
+  const cards = s.phase === 'current' ? cardStatuses() : [];
+  const cash = s.phase === 'current' ? cashHTML(cashPosition(cards)) : '';
   const isEmpty = !s.txs.length && s.phase === 'current' && !state.debts.some((d) => monthOf(d.ngay) === view.ym);
   renderKeepingOpen(root, `${head}
     <section class="hero" aria-labelledby="hero-label">
@@ -109,8 +140,9 @@ export function renderOverview(root) {
     </section>
     ${day && !day.exhausted ? todayHTML(day) : ''}
     ${gaugeHTML(s, h.over)}
-    ${readoutsHTML(s)}
-    ${nudgesHTML(s)}
+    ${readoutsHTML(s, cards)}
+    ${cash}
+    ${nudgesHTML(s, cards)}
     ${isEmpty ? emptyHTML() : budgetsHTML(s) + sourcesHTML(s)}`);
   countTo($('#hero-num', root), h.value, `hero:${h.label}`);
   if (day && !day.exhausted && day.leftToday >= 0) countTo($('#today-num', root), day.leftToday, 'today', fmtShort);

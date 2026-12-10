@@ -9,6 +9,7 @@ import { openSheet, closeSheet, isSheetOpen } from '../ui/sheet.js';
 import { savedToast, toast } from '../ui/toast.js';
 import { pick, resetPick, chipsHTML, bindChips } from './spend-quick.js';
 import { showChipGuess } from '../ui/parts.js';
+import { cardPickHTML, updateCardPick, bindCardPick } from '../ui/card-pick.js';
 
 let editing = null; // giao dịch đang sửa (null = thêm mới)
 
@@ -19,6 +20,7 @@ export function detailPaneHTML(tx = null) {
   return `<form class="entry" id="d-form" autocomplete="off" novalidate>
     ${amountFieldHTML({ id: 'd-amt', value: tx?.so_tien || 0 })}
     ${chipsHTML('d')}
+    ${cardPickHTML('d-cc')}
     <p class="small" id="d-msg" role="alert" hidden></p>
     <label class="field"><span>Ghi chú</span>
       <input class="input" id="d-note" type="text" placeholder="Tuỳ chọn, ví dụ: Cơm gà Hải Nam" value="${esc(tx?.ghi_chu || '')}"></label>
@@ -46,8 +48,13 @@ function showMsg(text) {
 
 export function bindDetailPane({ focus = true } = {}) {
   const field = bindAmountField('d-amt', { getNhom: () => pick.nhom, onChange: setSaveLabel });
-  const showSource = () => showChipGuess('d-nguon', pick.nguon || lastSourceFor(state, pick.nhom, sources()), pick.nguon);
+  const showSource = () => {
+    const nguon = pick.nguon || lastSourceFor(state, pick.nhom, sources());
+    showChipGuess('d-nguon', nguon, pick.nguon);
+    updateCardPick('d-cc', nguon, pick.ngay);
+  };
   bindChips('d', () => { field.refresh(); showMsg(''); showSource(); });
+  bindCardPick('d-cc', 'd-nguon', (name) => { pick.nguon = name; showSource(); });
   showSource();
   $('#d-form').addEventListener('submit', (e) => {
     e.preventDefault();

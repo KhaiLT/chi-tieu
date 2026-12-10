@@ -31,6 +31,15 @@
   /* "Sắp hết" không dùng màu riêng: vạch chéo màu mực, giữ cam/đỏ cho đúng nghĩa */
   --hatch: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px);
 
+  /* Màu nhận diện thẻ tín dụng (người dùng chọn); chữ trên nền màu đạt ≥ 4.5:1 ở cả hai chế độ */
+  --cc-cam: light-dark(#c43c00, #ff7a3d);
+  --cc-do: light-dark(#a3123a, #ff6f92);
+  --cc-xanh: light-dark(#1d5fd1, #7aabff);
+  --cc-luc: light-dark(#0f7a52, #4fd39b);
+  --cc-tim: light-dark(#6b3fc9, #b096ff);
+  --cc-xam: light-dark(#4b5057, #b4b8be);
+  --on-cc: light-dark(#ffffff, #111214);
+
   /* Chữ */
   --font: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;

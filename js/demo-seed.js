@@ -16,6 +16,11 @@ const debt = (ngay, nguoi, so_tien, loai, ghi_chu, nguon, nhom_bill = '', paidOn
 });
 const ago = (d) => addDays(T, -d);
 const TK = 'Tài khoản chính'; const CC = 'Thẻ tín dụng'; const CASH = 'Tiền mặt'; const VI = 'Ví điện tử';
+const TCB = 'Techcombank mùng 10';
+// Hai thẻ: VIB (tên cũ "Thẻ tín dụng" — dữ liệu từ trước khi có nhiều thẻ) và Techcombank. Ngày bắt đầu để trống: tự tính theo hôm nay.
+const CREDIT = ['c_vib | VIB mùng 5 | 5 | 55 | 10 | 30000000 | xanh | VIB |  | Thẻ tín dụng',
+  'c_tcb | Techcombank mùng 10 | 10 | 45 | 25 | 20000000 | do | TCB |  | '].join('\n');
+const BALANCES = [`${TK} | 24500000 | ${addDays(T, -1)} 07:00:00`, `${CASH} | 1200000 | ${addDays(T, -1)} 07:00:00`].join('\n');
 
 function fixed(month, names) {
   const all = [['Tiền nhà, điện nước', 2900000, 'Nhà, điện nước'], ['Netflix', 65000, 'Dịch vụ, đăng ký'],
@@ -33,7 +38,7 @@ function thisMonth() {
     [5, 90000, 'Ăn trưa', TK, 'Cơm trưa'], [5, 189000, 'Mua online (Shopee/TikTok)', CC, 'Shopee ốp lưng', '23:02'], [5, 35000, 'Cà phê, nước uống', VI, 'Cà phê', '08:31'],
     [4, 45000, 'Cà phê, nước uống', VI, 'Cà phê', '08:50'],
     [3, 450000, 'Ăn với bạn gái', CC, 'Ăn với bạn gái', '20:40'], [3, 65000, 'Mèo', VI, 'Cát mèo', '10:12'], [3, 35000, 'Cà phê, nước uống', VI, 'Cà phê', '16:02'],
-    [2, 214000, 'Ăn tối, đi chợ', CASH, 'Đi chợ', '18:25'], [2, 45000, 'Cà phê, nước uống', VI, 'Cà phê', '09:15'], [2, 540000, 'Mua online (Shopee/TikTok)', CC, 'TikTok áo khoác', '21:48'],
+    [2, 214000, 'Ăn tối, đi chợ', CASH, 'Đi chợ', '18:25'], [2, 45000, 'Cà phê, nước uống', VI, 'Cà phê', '09:15'], [2, 540000, 'Mua online (Shopee/TikTok)', TCB, 'TikTok áo khoác', '21:48'],
     [1, 90000, 'Ăn trưa', TK, 'Cơm trưa'], [1, 100000, 'Cầu lông', CC, 'Cầu lông', '20:10'], [1, 40000, 'Cà phê, nước uống', CASH, 'Nước uống', '17:44'], [1, 45000, 'Cà phê, nước uống', VI, 'Cà phê', '08:47'],
     [0, 45000, 'Cà phê, nước uống', VI, 'Cà phê', '08:52'], [0, 90000, 'Ăn trưa', TK, 'Cơm trưa', '12:20'],
   ];
@@ -55,7 +60,7 @@ function lastMonth() {
     rows.push(tx(pad(d), d % 3 ? 45000 : 35000, 'Cà phê, nước uống', VI, 'Cà phê', '08:45'));
     if (d % 2) rows.push(tx(pad(d), d % 4 === 1 ? 214000 : 80000, 'Ăn tối, đi chợ', CASH, d % 4 === 1 ? 'Đi chợ' : 'Ăn tối', '19:20'));
     if (wd === 2 || wd === 5) rows.push(tx(pad(d), 100000, 'Cầu lông', CC, 'Cầu lông', '20:00'));
-    if (wd === 6) rows.push(tx(pad(d), 450000, 'Ăn với bạn gái', CC, 'Ăn với bạn gái', '20:30'));
+    if (wd === 6) rows.push(tx(pad(d), 450000, 'Ăn với bạn gái', TCB, 'Ăn với bạn gái', '20:30'));
     if (d % 6 === 0) rows.push(tx(pad(d), 80000, 'Xăng xe', CASH, 'Đổ xăng', '18:00'));
   }
   rows.push(tx(pad(9), 1500000, 'Phát sinh (quà, đám cưới…)', TK, 'Quà cưới Hùng', '10:00'),
@@ -96,7 +101,8 @@ export function seed(params) {
   setStatusOverride(STATUS[params.get('sync')] || STATUS[kind] || STATUS.ok);
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
-  const base = { settings: { ...DEFAULT_SETTINGS }, budgets: DEFAULT_BUDGETS };
+  const settings = { ...DEFAULT_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
+  const base = { settings: params.has('legacy') ? { ...DEFAULT_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEFAULT_BUDGETS };
   if (kind === 'empty') { setData({ ...base, tx: lastMonth(), debts: [] }); return; }
   const extra = kind === 'over' ? overspend() : [];
   setData({ ...base, tx: [...lastMonth(), ...thisMonth(), ...extra], debts: debts() });
@@ -144,6 +150,10 @@ export function show(params, api) {
   if (screen === 'edit') setTimeout(() => $('#v-lich-su [data-act=edit-tx]')?.click(), 60);
   if (screen === 'report') { view.ym = addMonths(ym, -1); api.go('tong-quan'); api.openReport(view.ym); }
   if (screen === 'cards') api.openCards({ from: 'entry' });
+  if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
+  if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }
+  if (screen === 'credit-new') { api.openCreditSheet(); $('[data-act=cc-add]')?.click(); }
+  if (screen === 'reminders') { location.hash = '#cai-dat'; setTimeout(() => $('[data-act=open-reminders]')?.click(), 60); }
   if (screen === 'card-edit') { api.openCards({ from: 'entry' }); $('[data-act=card-edit]').click(); }
   if (screen.startsWith('set-')) { location.hash = '#cai-dat'; setTimeout(() => api.openSettingsEditor(screen.slice(4)), 60); }
   if (params.has('kb')) fakeKeyboard();

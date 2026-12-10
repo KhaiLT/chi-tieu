@@ -1,6 +1,7 @@
 // Trạng thái dữ liệu trong bộ nhớ + cache localStorage + thông báo vẽ lại.
 import { DEFAULT_SETTINGS, DEFAULT_BUDGETS, OTHER_CATEGORY } from './defaults.js';
 import { todayISO, monthOf } from './format.js';
+import { parseCreditCards, cardNames } from './calc-credit-cards.js';
 
 const CACHE_KEY = 'ct.cache.v1';
 
@@ -18,6 +19,7 @@ export function writeJSON(key, value) {
 export const state = {
   tx: [],
   debts: [],
+  payments: [], // lần tất toán thẻ tín dụng (sheet TatToan)
   settings: { ...DEFAULT_SETTINGS },
   budgets: DEFAULT_BUDGETS.map((b) => ({ ...b })),
   hasData: false, // đã có dữ liệu (từ cache hoặc từ Sheet)
@@ -29,7 +31,7 @@ export const view = { ym: monthOf(todayISO()), editingId: null };
 
 const listeners = new Set();
 let frame = 0;
-export function subscribe(fn) { listeners.add(fn); }
+export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function notify() {
   if (frame) return;
   const run = () => { frame = 0; listeners.forEach((fn) => fn(state)); };
@@ -41,7 +43,7 @@ function writeCache() {
   clearTimeout(saveTimer);
   saveTimer = 0;
   writeJSON(CACHE_KEY, {
-    tx: state.tx, debts: state.debts, settings: state.settings,
+    tx: state.tx, debts: state.debts, payments: state.payments, settings: state.settings,
     budgets: state.budgets, fetchedAt: state.fetchedAt,
   });
 }
@@ -56,6 +58,8 @@ export function saveNow() { if (saveTimer) writeCache(); }
 const toBool = (v) => v === true || v === 'TRUE' || v === 'true';
 const normTx = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, co_dinh: toBool(r.co_dinh) });
 const normDebt = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, da_tra: toBool(r.da_tra) });
+const normPay = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0 });
+const LISTS = { tx: ['tx', normTx], debt: ['debts', normDebt], pay: ['payments', normPay] };
 
 export function loadCache() {
   const c = readJSON(CACHE_KEY, null);
@@ -68,6 +72,7 @@ export function loadCache() {
 export function setData(data, fetchedAt = Date.now()) {
   state.tx = (data.tx || []).map(normTx);
   state.debts = (data.debts || []).map(normDebt);
+  state.payments = (data.payments || []).map(normPay);
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
   state.settings.thu_nhap = Number(state.settings.thu_nhap) || 0;
   state.settings.tiet_kiem = Number(state.settings.tiet_kiem) || 0;
@@ -82,9 +87,9 @@ export function setData(data, fetchedAt = Date.now()) {
 
 /** Áp 1 thao tác lên dữ liệu cục bộ (cùng định dạng gửi lên Apps Script). */
 export function applyOp(op, { silent = false } = {}) {
-  const list = op.sheet === 'debt' ? 'debts' : 'tx';
+  const [list, norm] = LISTS[op.sheet] || LISTS.tx;
   if (op.op === 'upsert') {
-    const row = op.sheet === 'debt' ? normDebt(op.row) : normTx(op.row);
+    const row = norm(op.row);
     const i = state[list].findIndex((r) => r.id === row.id);
     if (i >= 0) state[list][i] = row; else state[list].push(row);
   } else if (op.op === 'delete') {
@@ -110,8 +115,22 @@ export function categories() {
   return names;
 }
 
+/** Thẻ tín dụng đã cấu hình (hoặc thẻ tạm chuyển từ nguồn "Thẻ tín dụng" kiểu cũ). */
+export const creditCards = () => parseCreditCards(state.settings);
+
+/**
+ * Tài khoản / tiền mặt / ví: các nguồn không phải thẻ tín dụng.
+ * Dữ liệu dạng cũ: nguồn "Thẻ tín dụng" đã thành thẻ tạm nên tự bị loại (trùng tên thẻ).
+ */
+export function accounts() {
+  const cardSet = new Set(creditCards().flatMap(cardNames));
+  return String(state.settings.danh_sach_nguon || '').split(',').map((s) => s.trim())
+    .filter((s) => s && !cardSet.has(s));
+}
+
+/** Mọi nguồn chọn được khi ghi: tài khoản trước, rồi từng thẻ tín dụng. */
 export function sources() {
-  const list = String(state.settings.danh_sach_nguon || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const list = [...accounts(), ...creditCards().map((c) => c.ten)];
   return list.length ? list : ['Tài khoản chính'];
 }
 

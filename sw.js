@@ -1,22 +1,24 @@
 // Service worker: cache giao diện để mở app tức thì và dùng được khi mất mạng.
 // MỖI LẦN SỬA GIAO DIỆN, TĂNG VERSION (v1 → v2…). Mỗi phiên bản được cache trọn bộ cùng lúc,
 // nên app không bao giờ chạy lẫn file cũ với file mới; trang tự tải lại khi bản mới sẵn sàng.
-const VERSION = 'chi-tieu-v2';
+const VERSION = 'chi-tieu-v3';
 const FONT_CACHE = 'chi-tieu-fonts';
 // demo-seed.js chỉ dùng cho bản thiết kế (?demo) nên không cache.
 const SHELL = [
   './', 'index.html', 'manifest.json', 'css/tokens.css', 'css/base.css', 'css/shell.css', 'css/overview.css',
-  'css/entry.css', 'css/lists.css', 'css/screens.css', 'js/actions.js', 'js/calc-amount-suggest.js',
-  'js/calc-daily-budget.js', 'js/calc-debt.js', 'js/calc-habits.js', 'js/calc-month.js', 'js/core.js',
-  'js/defaults.js', 'js/format.js', 'js/main.js', 'js/quick-cards.js', 'js/quick-parse.js',
-  'js/screens/debts.js', 'js/screens/history.js', 'js/screens/onboarding.js',
-  'js/screens/overview-sections.js', 'js/screens/overview-today.js', 'js/screens/overview.js',
-  'js/screens/report.js', 'js/screens/settings-sections.js', 'js/screens/settings.js',
-  'js/sheets/add-sheet.js', 'js/sheets/debt-forms.js', 'js/sheets/quick-cards-sheet.js',
-  'js/sheets/spend-detail.js', 'js/sheets/spend-quick.js', 'js/store.js', 'js/sync.js',
-  'js/ui/amount-field.js', 'js/ui/dom.js', 'js/ui/icons.js', 'js/ui/parts.js', 'js/ui/sheet.js',
-  'js/ui/swipe.js', 'js/ui/toast.js', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  'icons/favicon-32.png',
+  'css/entry.css', 'css/lists.css', 'css/screens.css', 'css/cards.css', 'js/actions.js', 'js/calc-account-balances.js',
+  'js/calc-amount-suggest.js', 'js/calc-card-reminders.js', 'js/calc-credit-cards.js',
+  'js/calc-daily-budget.js', 'js/calc-debt.js', 'js/calc-habits.js', 'js/calc-month.js',
+  'js/card-reminders.js', 'js/core.js', 'js/credit-cards.js', 'js/defaults.js', 'js/format.js', 'js/main.js',
+  'js/quick-cards.js', 'js/quick-parse.js', 'js/screens/debts.js', 'js/screens/history.js',
+  'js/screens/onboarding.js', 'js/screens/overview-sections.js', 'js/screens/overview-today.js',
+  'js/screens/overview.js', 'js/screens/report.js', 'js/screens/settings-sections.js',
+  'js/screens/settings-sources.js', 'js/screens/settings.js', 'js/sheets/add-sheet.js',
+  'js/sheets/credit-card-form.js', 'js/sheets/credit-cards-sheet.js', 'js/sheets/debt-forms.js',
+  'js/sheets/quick-cards-sheet.js', 'js/sheets/reminders-sheet.js', 'js/sheets/spend-detail.js',
+  'js/sheets/spend-quick.js', 'js/store.js', 'js/sync-api-compat.js', 'js/sync.js', 'js/ui/amount-field.js', 'js/ui/card-pick.js',
+  'js/ui/dom.js', 'js/ui/icons.js', 'js/ui/parts.js', 'js/ui/sheet.js', 'js/ui/swipe.js', 'js/ui/toast.js',
+  'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/favicon-32.png',
 ];
 
 self.addEventListener('install', (ev) => {
@@ -62,4 +64,21 @@ self.addEventListener('fetch', (ev) => {
   if (url.origin === self.location.origin && !url.pathname.endsWith('/exec')) ev.respondWith(fromShell(req, url));
   else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) ev.respondWith(fromFontCache(req));
   // Apps Script (script.google.com) luôn đi thẳng ra mạng, không cache.
+});
+
+// Chạm thông báo nhắc hạn thẻ: đưa app lên và mở đúng thẻ (link nằm trong data.hash, dạng #the-tin-dung/<id>).
+self.addEventListener('notificationclick', (ev) => {
+  ev.notification.close();
+  const hash = String(ev.notification.data?.hash || '');
+  const scope = self.registration.scope;
+  ev.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = wins.find((w) => w.url.startsWith(scope));
+    if (win) {
+      await win.focus();
+      win.postMessage({ type: 'open', hash });
+      return;
+    }
+    await self.clients.openWindow(scope + hash);
+  })());
 });

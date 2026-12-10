@@ -3,9 +3,9 @@
  * Dán toàn bộ file này vào Tiện ích mở rộng → Apps Script của Google Sheet, chạy setup() một lần,
  * đặt SECRET_TOKEN trong Script Properties rồi Deploy dạng Web App.
  *
- * GET  ?action=all|ping&token=…        → { ok, data: { tx, debts, settings, budgets } }
+ * GET  ?action=all|ping&token=…        → { ok, data: { tx, debts, payments, settings, budgets } }
  * POST (text/plain) { token, ops: [...] } → { ok, applied, skipped }
- *   op: { op:'upsert', sheet:'tx'|'debt', row } | { op:'delete', sheet, id }
+ *   op: { op:'upsert', sheet:'tx'|'debt'|'pay', row } | { op:'delete', sheet, id }
  *       { op:'settings', data:{…} } | { op:'budgets', data:[{ nhom, ngan_sach_thang }] }
  * Mọi thao tác đều lặp lại được an toàn (gửi lại sau khi mất mạng không tạo dòng trùng).
  */
@@ -19,11 +19,22 @@ var SHEETS = {
     name: 'CongNo',
     headers: ['id', 'nhom_bill', 'nguoi', 'so_tien', 'ghi_chu', 'ngay', 'loai', 'nguon', 'da_tra', 'ngay_tra', 'tao_luc'],
   },
+  // Lần tất toán thẻ tín dụng: không phải khoản chi (đã tính lúc quẹt thẻ), chỉ trừ số dư tài khoản trả.
+  // ky = ngày chốt sao kê đã trả xong. Sheet tự tạo khi ghi lần đầu, Sheet cũ không cần chạy lại setup().
+  pay: {
+    name: 'TatToan',
+    headers: ['id', 'the', 'ten_the', 'ky', 'so_tien', 'nguon', 'ngay', 'tao_luc'],
+    optional: true,
+  },
 };
 var BOOL_FIELDS = { co_dinh: true, da_tra: true };
 var NUMBER_SETTINGS = { thu_nhap: true, tiet_kiem: true };
 // the_nhanh: thẻ ghi nhanh người dùng tự sửa, mỗi dòng "Tên | số tiền | nhóm | nguồn" (không có dòng = lưới tự học)
-var SETTING_KEYS = ['thu_nhap', 'tiet_kiem', 'danh_sach_nguon', 'khoan_co_dinh', 'the_nhanh'];
+// the_tin_dung: thẻ tín dụng, mỗi dòng "id | tên | ngày tất toán | miễn lãi | ngày chốt | hạn mức | màu | viết tắt | bắt đầu | tên cũ"
+// so_du: số dư tài khoản nhập tay, mỗi dòng "Nguồn | số dư | lúc cập nhật"
+/** Tăng khi thêm bảng/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
+var API_VERSION = 2;
+var SETTING_KEYS = ['thu_nhap', 'tiet_kiem', 'danh_sach_nguon', 'khoan_co_dinh', 'the_nhanh', 'the_tin_dung', 'so_du'];
 var MAX_SETTING_LEN = 5000; // danh sách nhiều dòng (khoản cố định, thẻ ghi nhanh) dài hơn hẳn một ô giao dịch
 var MAX_OPS = 100;
 
@@ -81,7 +92,7 @@ function doPost(e) {
 
 function respond_(fn) {
   var out;
-  try { out = fn(); } catch (err) {
+  try { out = fn(); out.v = API_VERSION; } catch (err) {
     out = { ok: false, error: err.code || 'server', message: String((err && err.message) || err) };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -149,7 +160,7 @@ function columnFormat_(h) {
 
 function openTable_(ss, key) {
   var cfg = SHEETS[key];
-  var sh = sheetOrThrow_(ss, cfg.name);
+  var sh = cfg.optional && !ss.getSheetByName(cfg.name) ? createTable_(ss, cfg) : sheetOrThrow_(ss, cfg.name);
   var last = sh.getLastRow();
   var ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
   var formats = cfg.headers.map(columnFormat_);
@@ -172,6 +183,14 @@ function openTable_(ss, key) {
       ids.splice(idx, 1);
     },
   };
+}
+
+function createTable_(ss, cfg) {
+  var sh = ensureSheet_(ss, cfg.name, cfg.headers);
+  cfg.headers.forEach(function (h, i) {
+    sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat(columnFormat_(h));
+  });
+  return sh;
 }
 
 function validId_(id) {
@@ -234,7 +253,10 @@ function writeBudgets_(ss, list) {
 
 function readAll_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  return { tx: readTable_(ss, 'tx'), debts: readTable_(ss, 'debt'), settings: readSettings_(ss), budgets: readBudgets_(ss) };
+  return {
+    tx: readTable_(ss, 'tx'), debts: readTable_(ss, 'debt'), payments: readTable_(ss, 'pay'),
+    settings: readSettings_(ss), budgets: readBudgets_(ss),
+  };
 }
 
 function fromCell_(h, v) {
@@ -249,6 +271,7 @@ function fromCell_(h, v) {
 
 function readTable_(ss, key) {
   var cfg = SHEETS[key];
+  if (cfg.optional && !ss.getSheetByName(cfg.name)) return [];
   var values = sheetOrThrow_(ss, cfg.name).getDataRange().getValues();
   return values.slice(1).filter(function (r) { return String(r[0]) !== ''; }).map(function (r) {
     var o = {};
@@ -279,13 +302,7 @@ function readBudgets_(ss) {
  */
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  Object.keys(SHEETS).forEach(function (key) {
-    var cfg = SHEETS[key];
-    var sh = ensureSheet_(ss, cfg.name, cfg.headers);
-    cfg.headers.forEach(function (h, i) {
-      sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat(columnFormat_(h));
-    });
-  });
+  Object.keys(SHEETS).forEach(function (key) { createTable_(ss, SHEETS[key]); });
 
   var cd = ensureSheet_(ss, 'CaiDat', ['khoa', 'gia_tri']);
   var existing = cd.getDataRange().getValues().map(function (r) { return String(r[0]); });

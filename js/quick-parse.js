@@ -49,9 +49,22 @@ function matchRules(words, rules) {
   return null;
 }
 
+/** Như matchRules nhưng lấy cụm khớp dài nhất ("thẻ vib online" thắng "vib"): dùng cho từ khoá riêng của từng thẻ. */
+function longestMatch(words, rules) {
+  let best = null;
+  for (const [name, keywords] of rules) {
+    for (const kw of keywords) {
+      const pos = findPhrase(words, kw);
+      if (pos && (!best || pos[1] > best.pos[1])) best = { name, pos };
+    }
+  }
+  return best;
+}
+
 /**
  * @param {string} text  câu người dùng gõ
- * @param {{categories:string[], sources:string[]}} ctx  danh sách hiện có
+ * @param {{categories:string[], sources:string[], cardRules?:Array, creditFallback?:string}} ctx  danh sách hiện có;
+ *   cardRules: từ khoá riêng của từng thẻ tín dụng; creditFallback: thẻ dùng khi chỉ gõ "thẻ" chung chung
  */
 export function parseQuick(text, ctx = {}) {
   const raw = String(text || '').normalize('NFC').trim().replace(UNIT_JOIN, '$1$2');
@@ -68,9 +81,11 @@ export function parseQuick(text, ctx = {}) {
 
   // 2) Nguồn tiền (bỏ khỏi ghi chú, kèm từ nối "bằng"/"qua" đứng ngay trước).
   let nguon = null;
-  const src = matchRules(words, SOURCE_RULES);
-  if (src && (!ctx.sources || ctx.sources.includes(src.name))) {
-    nguon = src.name;
+  const src = longestMatch(words, ctx.cardRules || []) || matchRules(words, SOURCE_RULES);
+  const generic = src && src.name === 'Thẻ tín dụng' && ctx.sources && !ctx.sources.includes(src.name);
+  const srcName = generic ? ctx.creditFallback : src?.name;
+  if (src && srcName && (!ctx.sources || ctx.sources.includes(srcName))) {
+    nguon = srcName;
     const [p, len] = src.pos;
     for (let k = p; k < p + len; k++) { used[k] = true; words[k] = null; }
     if (p > 0 && words[p - 1] && FILLERS.has(words[p - 1])) { used[p - 1] = true; words[p - 1] = null; }

@@ -17,7 +17,7 @@ function fresh() {
 test('setup tạo đủ sheet, tiêu đề, dữ liệu mặc định; chạy lại không mất dữ liệu', () => {
   const app = fresh();
   const names = app.ss.getSheets().map((s) => s.getName());
-  assert.deepEqual(names, ['GiaoDich', 'CongNo', 'CaiDat', 'NganSach', 'TongHop'], 'Sheet1 trống bị xoá');
+  assert.deepEqual(names, ['GiaoDich', 'CongNo', 'TatToan', 'CaiDat', 'NganSach', 'TongHop'], 'Sheet1 trống bị xoá');
   assert.deepEqual(app.ss.getSheetByName('GiaoDich').getRange(1, 1, 1, 9).getValues()[0],
     ['id', 'ngay', 'so_tien', 'nhom', 'nguon', 'ghi_chu', 'co_dinh', 'nhom_bill', 'tao_luc']);
   const data = app.get({ action: 'all', token: TOKEN }).data;
@@ -38,7 +38,7 @@ test('sai token hoặc chưa đặt token thì từ chối', () => {
   assert.equal(app.get({ action: 'all' }).error, 'unauthorized');
   assert.equal(app.post({ token: 'sai', ops: [] }).error, 'unauthorized');
   assert.equal(app.post('không phải json').error, 'bad_request');
-  assert.deepEqual(app.get({ action: 'ping', token: TOKEN }), { ok: true });
+  assert.deepEqual(app.get({ action: 'ping', token: TOKEN }), { ok: true, v: 2 });
 
   const noSecret = loadAppsScript({ token: null });
   noSecret.ctx.setup();
@@ -183,4 +183,23 @@ test('TongHop tự ghi công thức bằng dấu ; khi Sheet ở khu vực Việ
     if (sh.getRange(i + 1, j + 1).getDisplayValue() === '#ERROR!') errors.push(`${i + 1}:${j + 1}`);
   }));
   assert.deepEqual(errors, []);
+});
+
+test('tất toán thẻ (TatToan): Sheet cũ chưa có sheet thì tự tạo; thẻ tín dụng và số dư lưu trong CaiDat', () => {
+  const app = fresh();
+  app.ss.sheets = app.ss.sheets.filter((s) => s.name !== 'TatToan'); // Sheet tạo trước khi có tính năng thẻ
+  assert.deepEqual(app.get({ action: 'all', token: TOKEN }).data.payments, []);
+  const pay = { id: 'p1', the: 'c_vib', ten_the: 'VIB', ky: '2026-12-10', so_tien: 2850000, nguon: 'VCB', ngay: '2027-01-04', tao_luc: '2027-01-04 08:31:00' };
+  const res = app.post({ token: TOKEN, ops: [
+    { op: 'upsert', sheet: 'pay', row: pay },
+    { op: 'settings', data: { the_tin_dung: 'c_vib | VIB | 5 | 55 | 10 | 0 | cam | VIB | 2026-11-11 | ', so_du: 'VCB | 25000000 | 2026-12-10 08:00:00' } },
+  ] });
+  assert.equal(res.applied, 2);
+  const data = app.get({ action: 'all', token: TOKEN }).data;
+  assert.deepEqual(data.payments, [pay]);
+  assert.equal(data.settings.the_tin_dung, 'c_vib | VIB | 5 | 55 | 10 | 0 | cam | VIB | 2026-11-11 | ');
+  assert.equal(data.settings.so_du, 'VCB | 25000000 | 2026-12-10 08:00:00');
+  assert.equal(data.tx.length, 0, 'tất toán không thành khoản chi');
+  app.post({ token: TOKEN, ops: [{ op: 'delete', sheet: 'pay', id: 'p1' }] });
+  assert.deepEqual(app.get({ action: 'all', token: TOKEN }).data.payments, []);
 });

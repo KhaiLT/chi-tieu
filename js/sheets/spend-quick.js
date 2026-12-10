@@ -11,6 +11,7 @@ import { selectChip, dateChip, bindChip, showChipGuess } from '../ui/parts.js';
 import { suggestHTML, fmtAmount } from '../ui/amount-field.js';
 import { closeSheet, isSheetOpen } from '../ui/sheet.js';
 import { savedToast } from '../ui/toast.js';
+import { cardPickHTML, updateCardPick, bindCardPick, cardParseCtx } from '../ui/card-pick.js';
 
 /** Lựa chọn tay của người dùng trong lần mở sheet này (null = để app tự đoán). */
 export const pick = { nhom: null, nguon: null, ngay: todayISO() };
@@ -48,6 +49,7 @@ export function quickPaneHTML() {
   return `<div class="entry">
     <div class="qgrid" role="group" aria-label="Ghi nhanh 1 chạm">${quickGridHTML()}</div>
     ${chipsHTML('q')}
+    ${cardPickHTML('q-cc')}
     <p class="preview" id="q-preview" aria-live="polite"></p>
     <div class="suggest" id="q-sug" role="group" aria-label="Gợi ý số tiền"></div>
     <form class="composer" id="q-form" autocomplete="off">
@@ -62,7 +64,7 @@ export function quickPaneHTML() {
   </div>`;
 }
 
-const parsed = () => parseQuick($('#q').value, { categories: categories(), sources: sources() });
+const parsed = () => parseQuick($('#q').value, { categories: categories(), sources: sources(), ...cardParseCtx(pick.ngay) });
 
 /** Kết quả cuối cùng sẽ lưu: lựa chọn tay > từ khoá trong câu > mặc định. */
 function resolve(p) {
@@ -76,6 +78,7 @@ function refresh() {
   const r = resolve(p);
   showChipGuess('q-nhom', pick.nhom || p.nhom || 'Nhóm: tự nhận', pick.nhom);
   showChipGuess('q-nguon', r.nguon, pick.nguon);
+  updateCardPick('q-cc', r.nguon, pick.ngay);
   const prev = $('#q-preview');
   if (!text) prev.innerHTML = '';
   else if (!p.so_tien) prev.innerHTML = '<span class="is-missing">Thêm số tiền, ví dụ: cafe 35</span>';
@@ -114,6 +117,7 @@ export function bindQuickPane() {
   const input = $('#q');
   input.addEventListener('input', refresh);
   bindChips('q', refresh);
+  bindCardPick('q-cc', 'q-nguon', (name) => { pick.nguon = name; refresh(); });
   $('#q-sug').addEventListener('pointerdown', (e) => { if (e.target.closest('.sug')) e.preventDefault(); });
   $('#q-sug').addEventListener('click', (e) => {
     const b = e.target.closest('.sug');

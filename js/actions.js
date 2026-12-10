@@ -110,9 +110,11 @@ export function deleteDebt(id) {
 
 /**
  * Chỉ gửi những gì thật sự đổi, để không ghi đè cài đặt/nhóm vừa sửa trực tiếp trên Sheet.
+ * Sheet không xoá được khoá: khoá chưa từng có mà hoàn tác thì ghi giá trị trong `undoDefaults` (mặc định chuỗi rỗng),
+ * nếu không bản hoàn tác chỉ nằm trên máy và lần tải lại sau sẽ đưa giá trị mới về.
  * @returns {(() => void)|null} hàm hoàn tác, hoặc null nếu không có gì thay đổi
  */
-export function saveSettings(settings, budgets) {
+export function saveSettings(settings, budgets, undoDefaults = {}) {
   const keys = Object.keys(settings).filter((k) => settings[k] !== state.settings[k]);
   const changedB = budgets.filter((b) => {
     const cur = state.budgets.find((x) => x.nhom === b.nhom);
@@ -120,7 +122,7 @@ export function saveSettings(settings, budgets) {
   });
   if (!keys.length && !changedB.length) return null;
   const pick = (src) => Object.fromEntries(keys.map((k) => [k, src[k]]));
-  const oldS = pick(state.settings);
+  const oldS = Object.fromEntries(keys.map((k) => [k, state.settings[k] ?? undoDefaults[k] ?? '']));
   const oldB = changedB.map((b) => ({ ...state.budgets.find((x) => x.nhom === b.nhom) }));
   const ops = (s, b) => [
     ...(keys.length ? [{ op: 'settings', data: s }] : []),

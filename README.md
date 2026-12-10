@@ -27,7 +27,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 2. Google hỏi quyền truy cập → **Xem xét quyền** → chọn tài khoản của bạn.
 3. Nếu thấy "Google chưa xác minh ứng dụng này": bấm **Nâng cao → Đi tới … (không an toàn)** → **Cho phép**.
    (Đây là mã do chính bạn dán vào, chỉ truy cập Sheet của bạn.)
-4. Quay lại Google Sheet: sẽ có các trang **GiaoDich, CongNo, CaiDat, NganSach, TongHop** với dữ liệu mặc định.
+4. Quay lại Google Sheet: sẽ có các trang **GiaoDich, CongNo, TatToan, CaiDat, NganSach, TongHop** với dữ liệu mặc định.
 
 Chạy lại `setup()` bao nhiêu lần cũng được, không mất dữ liệu.
 
@@ -131,6 +131,41 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 3 tab: **Chi tiêu · Chia b
 - Tiêu ít hơn thì phần dư được chia vào các ngày sau; tiêu quá thì các ngày sau bớt lại. Dòng **Mai** cho biết mức của ngày mai.
 - Khoản cố định trừ thẳng vào cả tháng; khoản cố định chưa thêm cũng được giữ chỗ trước.
 
+### Thẻ tín dụng
+Mỗi khoản quẹt thẻ được nhìn theo hai cách:
+- **Ngân sách tháng:** trừ ngay vào số còn được tiêu của tháng quẹt, không chờ tới lúc trả thẻ.
+- **Dòng tiền:** gom theo kỳ sao kê của từng thẻ, để biết ngày nào cần chuẩn bị bao nhiêu tiền.
+
+Thêm thẻ ở **Cài đặt → Nguồn tiền → Thẻ tín dụng** (hoặc chạm ô **Thẻ tín dụng** ở Tổng quan). Mỗi thẻ cần:
+- **Ngày tất toán** và **số ngày miễn lãi** (45, 55 hoặc tự nhập).
+- **Ngày chốt sao kê:** app tự gợi ý = ngày tất toán − (miễn lãi − 30). Ví dụ mùng 5 + 55 ngày → chốt ngày 10. Ngân hàng lệch thì sửa tay.
+- **Tuỳ chọn:** hạn mức (hiện % đã dùng), màu, chữ viết tắt.
+
+Khi dùng:
+- Mỗi thẻ hiện riêng hai số:
+  - **Chờ tất toán:** khoản đã chốt sao kê, kèm hạn trả.
+  - **Đang tích lũy:** khoản quẹt sau ngày chốt, sẽ trả ở kỳ sau.
+- Khi ghi một khoản bằng thẻ, sheet Ghi hiện hàng chip các thẻ kèm **số ngày miễn lãi** nếu quẹt hôm đó. Thẻ sắp chốt sao kê (còn ≤ 2 ngày) có cảnh báo cam.
+- Gõ nhanh:
+  - Gõ "thẻ" mà không nói thẻ nào: app chọn thẻ được miễn lãi lâu nhất.
+  - Gõ chữ viết tắt (`cafe 35 vib`): app chọn đúng thẻ đó.
+- **Đã tất toán kỳ này:** chọn tài khoản trả. Số dư tài khoản đó bị trừ, phần đã chốt về 0đ.
+  Lần trả này không tính thêm vào chi tiêu tháng, vì khoản quẹt đã được tính lúc quẹt.
+- **Tiền khả dụng** = số dư tài khoản − dư nợ mọi thẻ − tiền để dành.
+  - Nhập số dư ở **Cài đặt → Tài khoản & số dư**.
+  - Khoản chi ghi sau lúc nhập tự trừ. Khi có tiền vào (lương…), nhập lại số dư.
+- **Dữ liệu cũ:** nguồn "Thẻ tín dụng" tự thành một thẻ, và Tổng quan nhắc bạn đặt ngày tất toán cho thẻ đó.
+  Đổi tên thẻ thì các khoản đã ghi bằng tên cũ vẫn thuộc thẻ.
+
+**Nhắc hạn thẻ** (**Cài đặt → Nhắc hạn thẻ**, cần iOS 16.4+ và app đã thêm ra Màn hình chính):
+- **Ba mốc nhắc:**
+  - 2 ngày trước ngày chốt (9:00).
+  - 3 ngày trước hạn tất toán (9:00).
+  - Đúng ngày tất toán (8:30). Chạm vào thông báo này sẽ mở sẵn phần xác nhận đã trả.
+- **Giới hạn:** iPhone không cho web chạy nền. Nhắc chỉ hiện khi bạn mở app vào hoặc sau giờ hẹn, nếu app đang mở thì hiện đúng giờ. Mỗi mốc chỉ nhắc một lần.
+- **Luôn có trong app:** ô Thẻ tín dụng ở Tổng quan đếm ngược khi còn ≤ 5 ngày tới hạn.
+- **Gửi thử:** dùng nút **Gửi thử** để xem thông báo hiện ra thế nào.
+
 ### Chia bill / cho vay / nhắc nợ
 - **Chia bill**: nhập tổng hoá đơn, chọn người ăn cùng. Chia đều, làm tròn đến nghìn, phần lẻ tính vào phần của bạn.
   Phần của bạn là chi tiêu, phần người khác vào tab **Nợ**. Hoàn tác bill xoá cả phần chi tiêu lẫn các khoản nợ.
@@ -139,9 +174,15 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 3 tab: **Chi tiêu · Chia b
   - **Nhắc nợ** chép sẵn tin nhắn lịch sự để dán vào Zalo hoặc Messenger.
 
 ### Sửa trực tiếp trên Google Sheet
-- **CaiDat**: `thu_nhap`, `tiet_kiem`, `danh_sach_nguon` (cách nhau bằng dấu phẩy),
-  `khoan_co_dinh` và `the_nhanh` (thẻ ghi nhanh), mỗi dòng `Tên | số tiền | nhóm | nguồn`.
-  Cũng sửa được trong màn Cài đặt của app. Dòng `the_nhanh` xuất hiện sau lần đầu bạn sửa thẻ trong app.
+- **CaiDat**: các khoá cài đặt, cũng sửa được trong màn Cài đặt của app:
+  - `thu_nhap`, `tiet_kiem`.
+  - `danh_sach_nguon`: các tài khoản, cách nhau bằng dấu phẩy; thẻ tín dụng nằm ở khoá riêng.
+  - `khoan_co_dinh` và `the_nhanh` (thẻ ghi nhanh): mỗi dòng `Tên | số tiền | nhóm | nguồn`.
+  - `the_tin_dung`: mỗi dòng `id | tên | ngày tất toán | miễn lãi | ngày chốt | hạn mức | màu | viết tắt | bắt đầu theo dõi | tên cũ`.
+  - `so_du`: mỗi dòng `Nguồn | số dư | lúc cập nhật`.
+
+  Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
+- **TatToan**: các lần tất toán thẻ (tự tạo khi bạn tất toán lần đầu). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
 - **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
   ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
 - **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người;
@@ -159,6 +200,8 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 | **Chưa đặt SECRET_TOKEN…** | Làm lại bước 3. |
 | **Không kết nối được Web App** | Kiểm tra URL kết thúc bằng `/exec`, và bước 4 đã chọn *Who has access: Anyone*. |
 | **Thiếu sheet … hãy chạy setup()** | Chạy lại `setup()` (bước 2). |
+| Thêm thẻ / tất toán trên máy này nhưng máy khác không thấy, hoặc báo "Sheet từ chối…" | Apps Script còn bản cũ: dán lại `Code.gs` rồi làm bước 7. |
+| Không có nút **Cho phép nhắc hạn thẻ** | Mở app từ biểu tượng ở Màn hình chính (không phải từ Safari), iOS 16.4 trở lên. |
 | Sửa `Code.gs` nhưng không thấy thay đổi | Làm bước 7 (New version). |
 | Nhãn trên cùng báo "… chờ đồng bộ" | Đang mất mạng hoặc Apps Script chậm; app tự gửi lại, không cần làm gì. |
 
@@ -179,16 +222,20 @@ Có thể tạo phím tắt bằng app **Phím tắt (Shortcuts)** → hành đ�
 ```
 index.html, manifest.json, sw.js   khung app (4 tab + nút +, sheet, toast), PWA, cache offline
 css/tokens.css                     design token sáng/tối, mọi màu khai báo một lần
-css/{base,shell,overview,entry,lists,screens}.css
+css/{base,shell,overview,entry,lists,screens,cards}.css
 js/main.js                         khởi động, điều hướng #tong-quan #no #lich-su #cai-dat #ghi
 js/core.js                         cổng duy nhất giao diện dùng để gọi dữ liệu và logic
 js/store.js · sync.js              dữ liệu + cache · hàng đợi offline, đồng bộ Apps Script
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
 js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá, ngân sách, nút mặc định
-js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày)
+js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày,
+                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, số dư & tiền khả dụng)
 js/quick-cards.js                  thẻ ghi nhanh tự quản
+js/credit-cards.js                 thẻ tín dụng: thêm/sửa/xoá, tất toán, số dư tài khoản
+js/card-reminders.js               thông báo nhắc hạn thẻ (quyền, kiểm tra mốc khi mở app, gửi thử)
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
-js/sheets/                         sheet Ghi: 1 chạm / gõ nhanh / chi tiết / chia bill / cho vay / quản lý thẻ
+js/sheets/                         sheet Ghi: 1 chạm / gõ nhanh / chi tiết / chia bill / cho vay / quản lý thẻ;
+                                   thẻ tín dụng (chi tiết, tất toán, form thẻ), nhắc hạn
 js/screens/                        Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo, Hướng dẫn lần đầu
 js/demo-seed.js                    dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
@@ -206,6 +253,8 @@ Khoá `localStorage`:
 | `ct.config` | URL Web App và token |
 | `ct.ui.onboarded` | đã xem hướng dẫn lần đầu |
 | `ct.ui.quick-cards` | thẻ ghi nhanh khi chưa kết nối Sheet |
+| `ct.remind.on` | đã bật nhắc hạn thẻ trên máy này |
+| `ct.remind.sent` | mốc nhắc đã gửi (để không nhắc lặp) |
 
 Cần Node.js ≥ 20.
 
@@ -224,6 +273,6 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | Tham số | Giá trị |
 |---|---|
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `set-sync` · `toast` |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `set-sync` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` |
 | `theme` | `light` · `dark` |
-| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..2` bước onboarding |
+| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..2` bước onboarding · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ |

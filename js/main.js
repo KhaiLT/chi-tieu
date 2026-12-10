@@ -14,6 +14,10 @@ import { renderDebts, initDebts } from './screens/debts.js';
 import { renderHistory, initHistory } from './screens/history.js';
 import { renderSettings, initSettings, openSettingsEditor } from './screens/settings.js';
 import { openReport } from './screens/report.js';
+import { initCreditSheet, openCreditSheet } from './sheets/credit-cards-sheet.js';
+import { initCardForm } from './sheets/credit-card-form.js';
+import { initReminders } from './sheets/reminders-sheet.js';
+import { checkReminders } from './card-reminders.js';
 import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
 
 const ROUTES = {
@@ -70,6 +74,14 @@ function onHash() {
     openAdd('chi', { focus: true });
     return;
   }
+  if (h.startsWith('the-tin-dung')) {
+    // Chạm thông báo nhắc hạn: #the-tin-dung/<id thẻ>[/tra] mở sheet thẻ (mở sẵn phần xác nhận tất toán)
+    const [, cardId = '', act = ''] = h.split('/');
+    history.replaceState(null, '', `#${current}`);
+    go(current);
+    openCreditSheet({ cardId, pay: act === 'tra' });
+    return;
+  }
   closeSheet();
   go(h || 'tong-quan');
 }
@@ -120,6 +132,10 @@ function registerServiceWorker() {
     saveNow();
     location.reload();
   });
+  // Chạm thông báo khi app đang mở: service worker gửi link (#the-tin-dung/…) sang trang
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'open' && String(e.data.hash).startsWith('#')) location.hash = e.data.hash;
+  });
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Không đăng ký được service worker', e));
 }
 
@@ -132,6 +148,7 @@ async function boot() {
   drawTabbar();
   initActs(); initToast(); initSheet(); initAddSheet(); initShellActs();
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
+  initCreditSheet(); initCardForm(); initReminders();
   subscribe(render);
 
   const demo = params.has('demo') ? await import('./demo-seed.js') : null;
@@ -139,13 +156,16 @@ async function boot() {
   else {
     loadCache(); startSync(); registerServiceWorker();
     window.addEventListener('pagehide', saveNow);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDayChange(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDayChange(); checkReminders(); } });
     setInterval(checkDayChange, 60000);
+    // Nhắc hạn thẻ: kiểm tra khi mở app và sau mỗi lần dữ liệu đổi (đồng bộ xong, vừa tất toán…)
+    let remindTimer = 0;
+    subscribe(() => { clearTimeout(remindTimer); remindTimer = setTimeout(checkReminders, 1500); });
   }
 
   window.addEventListener('hashchange', onHash);
   onHash();
-  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, go, openCards, openSettingsEditor });
+  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, go, openCards, openSettingsEditor, openCreditSheet });
   else if (needsOnboarding()) openOnboarding();
 }
 

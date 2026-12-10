@@ -16,7 +16,7 @@ const delBtn = (act, i, label) => `<button class="icon-btn" type="button" data-a
 const linkRow = (act, ic, label, value, extra = '') => `<button class="set-link" type="button" data-act="${act}" ${extra}>
     ${icon(ic)}<span class="set-link-k">${label}</span><span class="set-link-v">${value}</span>${icon('chev-r', 'set-chev')}</button>`;
 
-/** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number}} v */
+/** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number, credit:number, remind:string}} v */
 export function summaryHTML(v) {
   const bud = v.unassigned < 0 ? `<span class="is-over">vượt ${fmtShort(-v.unassigned)}</span>` : `${v.budgets} nhóm`;
   return `<section class="group"><div class="group-box">
@@ -25,8 +25,12 @@ export function summaryHTML(v) {
     <section class="group" aria-labelledby="g-spend"><h2 id="g-spend">Chi tiêu</h2><div class="group-box">
       ${linkRow('open-cards', 'tally', 'Thẻ ghi nhanh', `${v.cards} thẻ`, 'data-from="settings"')}
       ${linkRow('set-open', 'tag', 'Ngân sách nhóm', bud, 'data-kind="budgets"')}
-      ${linkRow('set-open', 'wallet', 'Nguồn tiền', `${v.sources} nguồn`, 'data-kind="sources"')}
       ${linkRow('set-open', 'repeat', 'Khoản cố định', fmtShort(v.fixedTotal), 'data-kind="fixed"')}
+    </div></section>
+    <section class="group" aria-labelledby="g-src"><h2 id="g-src">Nguồn tiền</h2><div class="group-box">
+      ${linkRow('set-open', 'wallet', 'Tài khoản & số dư', `${v.sources} tài khoản`, 'data-kind="sources"')}
+      ${linkRow('open-credit', 'card', 'Thẻ tín dụng', v.credit ? `${v.credit} thẻ` : 'Chưa có')}
+      ${linkRow('open-reminders', 'bell', 'Nhắc hạn thẻ', v.remind)}
     </div></section>
     <section class="group" aria-labelledby="g-data"><h2 id="g-data">Dữ liệu</h2><div class="group-box">
       ${linkRow('set-open', 'sync', 'Google Sheet', isConfigured() ? 'Đã kết nối' : 'Chưa kết nối', 'data-kind="sync"')}
@@ -51,15 +55,6 @@ export function budgetsBody(d) {
   return `<div class="group-box">${rows}</div><div class="set-total" id="s-bud-total" aria-live="polite"></div>`;
 }
 
-export function sourcesBody(d) {
-  const rows = d.sources.map((s, i) => `<div class="set-row"><span>${esc(s)}</span>${d.sources.length > 1 ? delBtn('set-src-del', i, `Bỏ nguồn ${s}`) : ''}</div>`).join('');
-  return `<div class="group-box">${rows}
-      <div class="set-row"><label class="sr-only" for="s-new-src">Tên nguồn mới</label>
-        <input class="input input--wide" id="s-new-src" placeholder="Nguồn mới" enterkeyhint="done">
-        <button class="btn btn--sm" type="button" data-act="set-src-add">Thêm</button></div>
-    </div>`;
-}
-
 const pickOptions = (list, value) => (value && !list.includes(value)
   ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : '') + selectOptions(list, value);
 
@@ -71,7 +66,7 @@ export function fixedBody(d, cats) {
       ${delBtn('set-fx-del', i, `Bỏ khoản ${f.ten}`)}
       <div class="sub">
         <select class="input" data-fx="${i}" data-k="nhom" aria-label="Nhóm của ${esc(f.ten)}">${pickOptions(cats, f.nhom)}</select>
-        <select class="input" data-fx="${i}" data-k="nguon" aria-label="Nguồn của ${esc(f.ten)}">${pickOptions(d.sources, f.nguon)}</select>
+        <select class="input" data-fx="${i}" data-k="nguon" aria-label="Nguồn của ${esc(f.ten)}">${pickOptions(d.allSources, f.nguon)}</select>
       </div></div>`).join('');
   return `<div class="group-box">${rows}
       <div class="set-row"><button class="btn btn--ghost" type="button" data-act="set-fx-add">${icon('plus')}Thêm khoản</button></div>
