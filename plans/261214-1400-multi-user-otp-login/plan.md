@@ -1,6 +1,6 @@
 # Nhiều người dùng · Đăng nhập OTP · Thiết lập ban đầu theo kiểu sống
 
-Ngày: 2026-12-14 · Trạng thái: **Đang làm** (kế hoạch đã duyệt 2026-12-14; backup: tag `backup-truoc-nhieu-nguoi-dung`, `.backup/truoc-nhieu-nguoi-dung-2026-12-14.tar.gz`)
+Ngày: 2026-12-14 · Trạng thái: **Xong, chờ deploy và thử iPhone thật** (kế hoạch đã duyệt 2026-12-14; backup: tag `backup-truoc-nhieu-nguoi-dung`, `.backup/truoc-nhieu-nguoi-dung-2026-12-14.tar.gz`)
 
 ## Quyết định đã chốt với người dùng
 | # | Quyết định | Nguồn |
@@ -29,7 +29,7 @@ Sheet đang bound (hiện tại) = Sheet của admin + chứa 2 bảng quản tr
 | [02](phase-02-frontend-login-session-storage.md) | App: màn đăng nhập, đăng xuất, tách localStorage theo người, bỏ URL+token | ✅ Xong (98 test + e2e 15/15, đã review + sửa 6 điểm) |
 | [03](phase-03-onboarding-lifestyle-presets.md) | Thiết lập ban đầu theo kiểu sống, bỏ dữ liệu cá nhân khỏi mặc định | ✅ Xong |
 | [04](phase-04-calendar-per-user.md) | Nhắc hạn thẻ trên lịch cho từng người (admin giữ Google Lịch; người khác: thử ICS) | ✅ Xong (chờ thử iPhone) |
-| [05](phase-05-admin-screen-docs-release.md) | Màn admin (khoá/mở người dùng), README, sw.js, hướng dẫn nâng cấp | Chờ |
+| [05](phase-05-admin-screen-docs-release.md) | Màn admin (khoá/mở người dùng), README, sw.js, hướng dẫn nâng cấp | Xong |
 
 Thứ tự bắt buộc: 01 → 02 → 03; 04, 05 sau 02.
 

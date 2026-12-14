@@ -1,7 +1,7 @@
 // Service worker: cache giao diện để mở app tức thì và dùng được khi mất mạng.
 // MỖI LẦN SỬA GIAO DIỆN, TĂNG VERSION (v1 → v2…). Mỗi phiên bản được cache trọn bộ cùng lúc,
 // nên app không bao giờ chạy lẫn file cũ với file mới; trang tự tải lại khi bản mới sẵn sàng.
-const VERSION = 'chi-tieu-v8';
+const VERSION = 'chi-tieu-v9';
 const FONT_CACHE = 'chi-tieu-fonts';
 // demo-seed.js chỉ dùng cho bản thiết kế (?demo) nên không cache.
 const SHELL = [
@@ -13,7 +13,7 @@ const SHELL = [
   'js/quick-cards.js', 'js/quick-parse.js', 'js/screens/debts.js', 'js/screens/history.js',
   'js/screens/login.js', 'js/screens/onboarding.js', 'js/screens/onboarding-steps.js', 'js/screens/overview-sections.js', 'js/screens/overview-today.js',
   'js/screens/overview.js', 'js/screens/report.js', 'js/screens/settings-sections.js',
-  'js/screens/settings-sources.js', 'js/screens/settings.js', 'js/sheets/add-sheet.js',
+  'js/screens/settings-sources.js', 'js/screens/settings.js', 'js/sheets/add-sheet.js', 'js/sheets/admin-users-sheet.js',
   'js/sheets/calendar-section.js', 'js/sheets/credit-card-form.js', 'js/sheets/credit-cards-sheet.js', 'js/sheets/debt-forms.js',
   'js/sheets/quick-cards-sheet.js', 'js/sheets/reminders-sheet.js', 'js/sheets/spend-detail.js',
   'js/sheets/spend-quick.js', 'js/store.js', 'js/sync.js', 'js/ui/amount-field.js', 'js/ui/card-pick.js',

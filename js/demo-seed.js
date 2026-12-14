@@ -101,7 +101,8 @@ export function seed(params) {
   const kind = params.get('demo') || 'default';
   setStatusOverride(STATUS[params.get('sync')] || STATUS[kind] || STATUS.ok);
   // Tài khoản mẫu không có token: app không gọi máy chủ trong bản thiết kế
-  writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role: 'user', ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
+  const role = params.has('admin') || params.get('screen') === 'admin-users' ? 'admin' : 'user';
+  writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role, ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
   const settings = { ...DEMO_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
@@ -166,6 +167,18 @@ export function show(params, api) {
   if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
   if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }
   if (screen === 'credit-new') { api.openCreditSheet(); $('[data-act=cc-add]')?.click(); }
+  if (screen === 'admin-users') {
+    location.hash = '#cai-dat';
+    const u = (email, ten, created, lastLogin, extra = {}) => ({ email, ten, role: 'user', status: 'active', onboarded: true, created, lastLogin, sheetUrl: 'https://docs.google.com/spreadsheets/d/demo/edit', ...extra });
+    setTimeout(() => api.openAdminUsers({ max: 30, users: [
+      u('minh.an@gmail.com', 'Minh An', '2026-12-01 08:00:00', addDays(T, -0) + ' 08:00:00', { role: 'admin' }),
+      u('lan.tran@gmail.com', 'Lan', addDays(T, -6) + ' 20:11:00', addDays(T, -1) + ' 07:42:00'),
+      u('hoang.sv@gmail.com', '', addDays(T, -2) + ' 09:30:00', addDays(T, -2) + ' 09:30:00', { onboarded: false }),
+      u('spam123@mailinator.com', '', addDays(T, -1) + ' 03:14:00', '', { status: 'locked', onboarded: false }),
+    ] }), 60);
+    if (params.has('confirm')) setTimeout(() => $('[data-act=adm-ask][data-email="lan.tran@gmail.com"]')?.click(), 160);
+    return;
+  }
   if (screen === 'reminders') { location.hash = '#cai-dat'; setTimeout(() => $('[data-act=open-reminders]')?.click(), 60); }
   if (screen === 'card-edit') { api.openCards({ from: 'entry' }); $('[data-act=card-edit]').click(); }
   if (screen.startsWith('set-')) { location.hash = '#cai-dat'; setTimeout(() => api.openSettingsEditor(screen.slice(4)), 60); }

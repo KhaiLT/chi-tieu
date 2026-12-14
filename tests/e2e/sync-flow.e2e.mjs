@@ -389,6 +389,42 @@ await step('người không phải quản trị viên: link lịch đăng ký ri
   await ctx.close();
 });
 
+await step('quản trị viên khoá tài khoản: người đó bị đăng xuất ở lần gọi tiếp theo; mở khoá thì dùng lại được', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p6 = await newPhone(ctx);
+  await p6.goto(BASE, { waitUntil: 'networkidle0' });
+  await login(p6, 'khoa@example.com');
+  await p6.waitForSelector('#onboard:not([hidden])', { timeout: 10000 });
+  await p6.click('[data-act=ob-skip]');
+  await waitSynced(p6);
+
+  await go(page, 'cai-dat');
+  await page.$eval('[data-act=open-admin-users]', (el) => el.scrollIntoView({ block: 'center' }));
+  await openSheetBy(page, '[data-act=open-admin-users]');
+  await page.waitForSelector('.adm-list', { timeout: 8000 });
+  assert.match(await text(page, '.adm-count'), /\d+ \/ 30 tài khoản/);
+  await page.click('[data-act=adm-ask][data-email="khoa@example.com"]');
+  await page.click('[data-act=adm-set][data-email="khoa@example.com"][data-status=locked]');
+  await page.waitForSelector('[data-act=adm-set][data-email="khoa@example.com"][data-status=active]', { timeout: 8000 });
+
+  await openSheetBy(p6, '.tab-add');
+  await p6.type('#q', 'cafe 30');
+  await p6.keyboard.press('Enter');
+  await p6.waitForSelector('#login:not([hidden])', { timeout: 10000 });
+  assert.match(await text(p6, '.login-note'), /khoá/i);
+  await p6.click('[data-act=lg-later]');
+
+  await page.click('[data-act=adm-set][data-email="khoa@example.com"][data-status=active]');
+  await page.waitForSelector('[data-act=adm-ask][data-email="khoa@example.com"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await pause(400);
+  await p6.click('.view:not([hidden]) .sync');
+  await login(p6, 'khoa@example.com');
+  await waitSynced(p6);
+  assert.ok((await dump('khoa@example.com')).tx.some((r) => r.so_tien === 30000), 'mở khoá: khoản chờ được gửi');
+  await ctx.close();
+});
+
 await step('đăng xuất: xác nhận, xoá dữ liệu trên máy, về màn đăng nhập', async () => {
   await go(page, 'cai-dat');
   await page.$eval('[data-act=logout]', (el) => el.scrollIntoView({ block: 'center' }));

@@ -2,7 +2,7 @@
  * Chi tiêu — backend Google Apps Script cho nhiều người dùng.
  * Dự án gồm nhiều file .gs (dán đủ tất cả vào Tiện ích mở rộng → Apps Script của Google Sheet chính):
  *   Code.gs (điều phối) · auth-otp-sessions.gs · users-registry.gs · data-tables.gs · setup-summary.gs · calendar-sync.gs
- *   · calendar-ics.gs
+ *   · calendar-ics.gs · admin-users.gs
  * Script Properties: ADMIN_EMAIL (bắt buộc, email quản trị viên), MAX_USERS (tuỳ chọn, mặc định 30).
  * Chạy setup() một lần rồi Deploy dạng Web App (Execute as: Me · Who has access: Anyone).
  *
@@ -17,13 +17,15 @@
  *         { op:'profile', data:{ ten, onboarded } }
  *   { action:'calendar', session, events:[…], off? } → quản trị viên: { ok, calendar, created, updated, deleted } (Google Lịch)
  *                                                      người khác: { ok, mode:'ics', total, key } (link lịch đăng ký)
+ *   { action:'admin_users', session }                → { ok, users:[…], max } (chỉ quản trị viên)
+ *   { action:'admin_set', session, email, status }   → { ok } status 'locked' | 'active'; khoá thì đăng xuất người đó
  *   GET ?action=ics&k=<khoá>                         → text/calendar (lịch đăng ký của người có khoá)
  * Mỗi người dùng có một Google Sheet riêng; Sheet chính (gắn với dự án) là Sheet của quản trị viên.
  * Mọi thao tác ghi đều lặp lại được an toàn (gửi lại sau khi mất mạng không tạo dòng trùng).
  */
 
 /** Tăng khi thêm thao tác/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
-var API_VERSION = 5;
+var API_VERSION = 6;
 
 function doGet(e) {
   var q = (e && e.parameter) || {};
@@ -60,6 +62,8 @@ function route_(body) {
       return u.vai_tro === 'admin' ? syncCalendar_(body.events) : syncIcs_(u, body.events, body.off === true);
     });
   }
+  if (action === 'admin_users') return withLock_(function () { requireAdmin_(body.session); return adminUsers_(); });
+  if (action === 'admin_set') return withLock_(function () { requireAdmin_(body.session); return adminSet_(body); });
   if (action) throw apiError_('bad_request', 'Thao tác không hỗ trợ');
   var ops = body.ops;
   if (!Array.isArray(ops) || ops.length > MAX_OPS) throw apiError_('bad_request', 'Danh sách thao tác không hợp lệ');

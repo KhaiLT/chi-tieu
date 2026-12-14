@@ -17,6 +17,7 @@ import { openReport } from './screens/report.js';
 import { initCreditSheet, openCreditSheet } from './sheets/credit-cards-sheet.js';
 import { initCardForm } from './sheets/credit-card-form.js';
 import { initReminders } from './sheets/reminders-sheet.js';
+import { initAdminUsers, openAdminUsers } from './sheets/admin-users-sheet.js';
 import { checkReminders } from './card-reminders.js';
 import { syncCalendar } from './card-calendar.js';
 import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
@@ -159,7 +160,7 @@ async function boot() {
   drawTabbar();
   initActs(); initToast(); initSheet(); initAddSheet(); initShellActs();
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
-  initCreditSheet(); initCardForm(); initReminders(); initLogin();
+  initCreditSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);
 
   const demo = params.has('demo') ? await import('./demo-seed.js') : null;
@@ -180,7 +181,7 @@ async function boot() {
 
   window.addEventListener('hashchange', onHash);
   onHash();
-  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, openLogin, go, openCards, openSettingsEditor, openCreditSheet });
+  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, openLogin, go, openCards, openSettingsEditor, openCreditSheet, openAdminUsers });
   else if (!loggedIn) openLogin();
   else if (needsOnboarding()) openOnboarding();
 }

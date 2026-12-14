@@ -24,6 +24,7 @@ function accountHTML(user) {
       <div class="set-link set-account">${icon('mail')}<span class="set-link-k">${esc(name)}</span><span class="set-link-v">${esc(sub)}</span></div>
       ${/^https:\/\/docs\.google\.com\//.test(user.sheetUrl || '') ? `<a class="set-link" href="${esc(user.sheetUrl)}" target="_blank" rel="noopener">${icon('external')}<span class="set-link-k">Mở Google Sheet của tôi</span></a>` : ''}
       <button class="set-link" type="button" data-act="sync-reload">${icon('download')}<span class="set-link-k">Tải lại từ Sheet</span></button>
+      ${user.role === 'admin' ? `<button class="set-link" type="button" data-act="open-admin-users">${icon('people')}<span class="set-link-k">Người dùng</span>${icon('chev-r', 'set-chev')}</button>` : ''}
       <button class="set-link" type="button" data-act="onboard-again">${icon('info')}<span class="set-link-k">Xem lại hướng dẫn</span></button>
     </div></section>
     <section class="group"><div class="group-box">

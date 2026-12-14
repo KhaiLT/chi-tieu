@@ -115,6 +115,21 @@
 .fixed-pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
 .fixed-pick .money { font-weight: 600; }
 
+/* Người dùng (quản trị viên) */
+.adm-count { font-size: 15px; color: var(--ink-2); }
+.adm-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.adm-list { list-style: none; margin: 0; padding: 0 var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.adm-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 64px; padding: var(--s3) 0; }
+.adm-row + .adm-row { border-top: 1px solid var(--line); }
+.adm-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.adm-main b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-main .tag { justify-self: start; }
+.adm-main small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.adm-row .btn--sm { min-height: var(--tap); }
+.adm-row.is-locked .adm-main b { color: var(--muted); }
+.adm-confirm { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); justify-content: flex-end; font-size: 14px; color: var(--ink-2); }
+.adm-confirm span { flex: 1 1 12em; }
+
 /* Wireframe: cùng bố cục, bỏ màu và chữ để xem cấu trúc */
 .wire, .wire body { background: #f1f1f1 !important; color-scheme: light; }
 .wire body * { color: transparent !important; text-shadow: none !important; box-shadow: none !important; background-image: none !important; border-color: #b9b9b9 !important; }
