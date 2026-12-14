@@ -1,6 +1,8 @@
 # Phase 01 — Backend nhiều người dùng + đăng nhập OTP
 
-**Ưu tiên:** cao · **Trạng thái:** chờ · **Phụ thuộc:** không
+**Ưu tiên:** cao · **Trạng thái:** ✅ xong 2026-12-14 · **Phụ thuộc:** không
+
+> Sau review: quota Gmail chừa cho người đã có tài khoản + tối đa 10 mã/giờ cho email lạ; ghi dấu chờ trước khi gửi thư; đổi ADMIN_EMAIL hạ quyền + khoá quản trị viên cũ, không trỏ email đã có Sheet riêng sang Sheet chính; chống công thức mỗi lần ghi bảng người dùng.
 
 ## Bối cảnh
 - `apps-script/Code.gs` (527 dòng) dùng `getActiveSpreadsheet()` ở mọi nơi, 1 `SECRET_TOKEN`.
@@ -57,12 +59,12 @@ Loader giả và README đổi theo: đọc mọi `apps-script/*.gs`.
 5. `node --test` xanh.
 
 ## Danh sách việc
-- [ ] Fake env mở rộng
-- [ ] Tách file .gs (mỗi file < 200 dòng)
-- [ ] OTP + rate limit + phiên + logout
-- [ ] Bảng người dùng, admin từ Sheet hiện tại, tạo Sheet người mới, MAX_USERS, khoá
-- [ ] Op `profile`; `all` trả `user`
-- [ ] Test: OTP đúng/sai/hết hạn/5 lần sai, rate limit, không lộ email, 2 người không thấy dữ liệu nhau, khoá tài khoản, đủ MAX_USERS, admin giữ dữ liệu cũ, logout vô hiệu phiên
+- [x] Fake env mở rộng
+- [x] Tách file .gs (mỗi file < 200 dòng)
+- [x] OTP + rate limit + phiên + logout
+- [x] Bảng người dùng, admin từ Sheet hiện tại, tạo Sheet người mới, MAX_USERS, khoá
+- [x] Op `profile`; `all` trả `user`
+- [x] Test: OTP đúng/sai/hết hạn/5 lần sai, rate limit, không lộ email, 2 người không thấy dữ liệu nhau, khoá tài khoản, đủ MAX_USERS, admin giữ dữ liệu cũ, logout vô hiệu phiên
 
 ## Tiêu chí xong
 Toàn bộ test cũ (đã chuyển sang phiên) + test mới xanh; người A không đọc/ghi được Sheet người B qua bất kỳ action nào.

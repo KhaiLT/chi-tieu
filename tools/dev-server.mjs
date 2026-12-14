@@ -1,6 +1,7 @@
 // Máy chủ thử nghiệm cục bộ: phục vụ giao diện + giả lập Web App Apps Script tại /exec
 // (chạy chính Code.gs trên một Google Sheet giả trong bộ nhớ).
-// Chạy: npm run dev  → mở http://localhost:8787, Cài đặt: URL http://localhost:8787/exec, token dev-token
+// Chạy: npm run dev  → mở http://localhost:8787, đăng nhập bằng ADMIN_EMAIL (mặc định dev@example.com);
+// mã OTP không gửi thư thật: xem ở http://localhost:8787/__otp?email=… hoặc trong log máy chủ.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,15 +10,21 @@ import { loadAppsScript } from './fake-apps-script.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 8787;
-const TOKEN = process.env.TOKEN || 'dev-token';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'dev@example.com';
 const DELAY = Number(process.env.DELAY_MS ?? 600); // Apps Script thật chậm 1–2 giây
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml',
 };
 
-let app = loadAppsScript({ token: TOKEN });
-app.ctx.setup();
+const boot = () => {
+  const a = loadAppsScript({ adminEmail: ADMIN_EMAIL, maxUsers: process.env.MAX_USERS || null });
+  a.ctx.setup();
+  const send = a.ctx.MailApp.sendEmail;
+  a.ctx.MailApp.sendEmail = (o) => { send(o); console.log(`[thư] ${o.to}: ${o.subject}`); };
+  return a;
+};
+let app = boot();
 let offline = false; // bật/tắt qua /__offline?on=1 để thử mất kết nối tới Web App
 
 function readBody(req) {
@@ -36,8 +43,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (url.pathname === '/__reset') {
-    app = loadAppsScript({ token: TOKEN });
-    app.ctx.setup();
+    app = boot();
     res.end('reset');
     return;
   }
@@ -51,9 +57,17 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(events));
     return;
   }
+  // Dữ liệu trong Sheet của một người (mặc định quản trị viên): ?email=…
   if (url.pathname === '/__dump') {
+    const email = url.searchParams.get('email') || ADMIN_EMAIL;
+    const user = app.ctx.findUser_(email);
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(app.get({ action: 'all', token: TOKEN })));
+    res.end(JSON.stringify(user ? { ok: true, data: app.ctx.readAll_(app.ctx.userSpreadsheet_(user)) } : { ok: false }));
+    return;
+  }
+  // Mã OTP gần nhất gửi tới email (thay cho hộp thư khi thử nghiệm)
+  if (url.pathname === '/__otp') {
+    res.end(app.lastCode(String(url.searchParams.get('email') || '').trim().toLowerCase()) || '');
     return;
   }
   if (url.pathname === '/exec') {
@@ -78,5 +92,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Chi tiêu (thử nghiệm): http://localhost:${PORT}`);
-  console.log(`Cài đặt → URL Web App: http://localhost:${PORT}/exec · Token: ${TOKEN}`);
+  console.log(`Đăng nhập: ${ADMIN_EMAIL} · mã OTP: http://localhost:${PORT}/__otp?email=${ADMIN_EMAIL}`);
 });

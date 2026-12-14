@@ -1,6 +1,6 @@
 # Nhiều người dùng · Đăng nhập OTP · Thiết lập ban đầu theo kiểu sống
 
-Ngày: 2026-12-14 · Trạng thái: **Chờ duyệt kế hoạch**
+Ngày: 2026-12-14 · Trạng thái: **Đang làm** (kế hoạch đã duyệt 2026-12-14; backup: tag `backup-truoc-nhieu-nguoi-dung`, `.backup/truoc-nhieu-nguoi-dung-2026-12-14.tar.gz`)
 
 ## Quyết định đã chốt với người dùng
 | # | Quyết định | Nguồn |
@@ -25,7 +25,7 @@ Sheet đang bound (hiện tại) = Sheet của admin + chứa 2 bảng quản tr
 ## Các giai đoạn
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
-| [01](phase-01-backend-multi-user-auth.md) | Backend: OTP, phiên, bảng người dùng, mỗi người 1 Sheet, tách Code.gs | Chờ |
+| [01](phase-01-backend-multi-user-auth.md) | Backend: OTP, phiên, bảng người dùng, mỗi người 1 Sheet, tách Code.gs | ✅ Xong (91 test, đã review + sửa 4 điểm) |
 | [02](phase-02-frontend-login-session-storage.md) | App: màn đăng nhập, đăng xuất, tách localStorage theo người, bỏ URL+token | Chờ |
 | [03](phase-03-onboarding-lifestyle-presets.md) | Thiết lập ban đầu theo kiểu sống, bỏ dữ liệu cá nhân khỏi mặc định | Chờ |
 | [04](phase-04-calendar-per-user.md) | Nhắc hạn thẻ trên lịch cho từng người (admin giữ Google Lịch; người khác: thử ICS) | Chờ |
