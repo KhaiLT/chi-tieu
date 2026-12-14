@@ -1,6 +1,6 @@
 # Phase 03 — Thiết lập ban đầu theo kiểu sống
 
-**Ưu tiên:** cao · **Trạng thái:** chờ · **Phụ thuộc:** phase 02
+**Ưu tiên:** cao · **Trạng thái:** ✅ xong · **Phụ thuộc:** phase 02
 
 ## Bối cảnh
 - `js/screens/onboarding.js`: 3 bước (thu nhập, để dành, khoản cố định) dựa trên mặc định cá nhân.
@@ -40,10 +40,20 @@
 - Test: `tests/onboarding-presets.test.mjs` (chia ngân sách, chọn sẵn theo kiểu, quy tắc từ khoá theo nhóm hiện có), cập nhật test quick-parse
 
 ## Danh sách việc
-- [ ] Catalog + kiểu sống + budgetSplit (+ test)
-- [ ] 6 bước onboarding, 44px chạm, nút chính ở đáy, aria-live cho số tính
-- [ ] Mặc định chung, quick/rules theo nhóm người dùng
-- [ ] Bản thiết kế `?demo` có màn mới
+- [x] Catalog + kiểu sống + budgetSplit (+ test)
+- [x] 6 bước onboarding, 44px chạm, nút chính ở đáy, aria-live cho số tính
+- [x] Mặc định chung, quick/rules theo nhóm người dùng
+- [x] Bản thiết kế `?demo` có màn mới
 
 ## Tiêu chí xong
 Người mới đi hết 6 bước < 1 phút; admin không bị đổi dữ liệu; gõ nhanh "cafe 35" vẫn đúng nhóm với cả bộ nhóm cũ lẫn mới.
+
+## Ghi chú sau khi làm
+- Từ khoá gom vào một danh sách `CATEGORY_RULES` (defaults.js), chỉ dò nhóm người dùng đang có; catalog chỉ giữ tên + thẻ gợi ý.
+- Gõ không dấu khớp từ có dấu ("cho"→"chợ", "qua"→"quà"): bỏ từ khoá trần dễ trùng ("chợ", "chó", "trọ", "rau", "thịt") khỏi nhóm mới.
+- Gửi kết quả so với ảnh chụp lúc mở màn (không so dữ liệu hiện tại) + tự đóng nếu máy khác đã thiết lập xong → bản nháp cũ không đè dữ liệu máy khác.
+- Chạy lại trên Sheet đang dùng: nhóm cũ khoá, ngân sách cũ giữ trừ khi bật "Chia lại"; không đổi gì thì không gửi gì (có test).
+- Lỗi kiểm tra hiện ngay trong màn (toast nằm dưới lớp phủ). Sửa luôn nút "Xem lại hướng dẫn" ở Cài đặt (tên thao tác lệch, trước đây không mở được).
+- Chỉ bước 1 có "Để sau"; các bước còn lại vốn không bắt buộc nhập (nguồn/số dư/khoản cố định để trống được).
+- Còn lại (thấp): nhóm mới của người mới đứng sau "Khác" trong danh sách (máy chủ thêm dòng cuối sau "Khác" có sẵn).
+- Kiểm thử: npm test 113/113, e2e sync 16/16 (có luồng 6 bước), e2e ui 14/16 (2 lỗi thẻ tín dụng có sẵn từ main).

@@ -1,115 +1,199 @@
-// Lần đầu mở: 3 bước — thu nhập, để dành, khoản cố định. Nút chính luôn ở đáy (vùng ngón cái).
+// Lần đầu mở: 6 bước — tên + kiểu sống, thu nhập, nhóm chi, nguồn tiền, khoản cố định, tóm tắt.
+// Nút chính luôn ở đáy (vùng ngón cái). Kết quả gửi qua hàng đợi nên mất mạng vẫn xong được.
 import {
-  state, fixedItems, saveSettings, readJSON, writeJSON, fmtVND, fmtShort, getSession, updateUser, enqueue,
+  state, fixedItems, categories, readJSON, writeJSON, fmtShort, getSession, updateUser, enqueue, subscribe,
 } from '../core.js';
-import { $, esc, onAct } from '../ui/dom.js';
+import { $, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { amountFieldHTML, bindAmountField, readAmount } from '../ui/amount-field.js';
+import { bindAmountField, readAmount } from '../ui/amount-field.js';
 import { toast } from '../ui/toast.js';
+import { presetCategories, SUGGESTED_FIXED } from '../onboarding-presets.js';
+import { isFreshBook, onboardingOps, spendable, snapshot } from '../onboarding-result.js';
+import { sourcesDraft, sourceTaken } from './settings-sources.js';
+import { undots, dots } from './settings-sections.js';
+import { STEP_COUNT, stepHTML, incomeCalc, fixedCalc } from './onboarding-steps.js';
 
 const FLAG = 'ct.ui.onboarded';
-let step = 0;
-let lastNext = 0;
-const data = { thu_nhap: 0, tiet_kiem: 0, fixed: [] };
+const LAST = STEP_COUNT - 1;
+let step = 0; let drawnStep = -1; let lastNext = 0;
+let d = null;
 
 /** Người mới (máy chủ báo chưa thiết lập). Cờ trên máy chặn mở lại khi thao tác "đã xong" còn nằm trong hàng đợi. */
 export const needsOnboarding = () => getSession()?.onboarded === false && !readJSON(FLAG, false);
 
-/** Đánh dấu xong trên máy chủ (qua hàng đợi, mất mạng vẫn được) để máy khác của người này không hỏi lại. */
+/** Đánh dấu xong trên máy chủ (qua hàng đợi) để máy khác của người này không hỏi lại. */
 function markDone() {
   writeJSON(FLAG, true);
+  if (getSession()?.onboarded !== false) return;
   enqueue([{ op: 'profile', data: { onboarded: true } }]);
   updateUser({ onboarded: true });
 }
 
-function stepHTML() {
-  if (step === 0) {
-    return `<h1>Mỗi tháng bạn nhận về bao nhiêu?</h1><p>Gõ 21 là 21 triệu.</p>
-      ${amountFieldHTML({ id: 'ob-amt', value: data.thu_nhap, label: 'Thu nhập mỗi tháng', unit: 1e6 })}`;
-  }
-  if (step === 1) {
-    return `<h1>Muốn để dành bao nhiêu?</h1><p>Cất riêng từ đầu tháng, chỉ tiêu phần còn lại.</p>
-      ${amountFieldHTML({ id: 'ob-amt', value: data.tiet_kiem, label: 'Để dành mỗi tháng', unit: 1e6 })}
-      <p class="onboard-calc" id="ob-calc" aria-live="polite"></p>`;
-  }
-  const rows = data.fixed.map((f, i) => `<label><input type="checkbox" data-i="${i}" ${f.on ? 'checked' : ''}>
-      <span>${esc(f.ten)}</span><span class="money">${fmtShort(f.so_tien)}</span></label>`).join('');
-  return `<h1>Khoản nào tháng nào cũng phải trả?</h1><p>Đầu tháng thêm tất cả bằng một nút.</p>
-    <div class="fixed-pick" id="ob-fixed">${rows}</div><p class="onboard-calc" id="ob-calc" aria-live="polite"></p>`;
-}
-
-function updateCalc() {
-  const calc = $('#ob-calc');
-  if (!calc) return;
-  if (step === 1) {
-    const save = readAmount('ob-amt', 1e6);
-    const left = data.thu_nhap - save;
-    calc.innerHTML = left > 0
-      ? `Còn được tiêu <b>${fmtVND(left)}</b> mỗi tháng, khoảng <b>${fmtShort(left / 30)}</b> mỗi ngày.`
-      : 'Số để dành đang lớn hơn thu nhập.';
-  } else {
-    const on = data.fixed.filter((f) => f.on);
-    calc.innerHTML = `${on.length} khoản · <b>${fmtVND(on.reduce((a, f) => a + f.so_tien, 0))}</b> mỗi tháng`;
-  }
+function draft() {
+  const fresh = isFreshBook();
+  const current = fixedItems().map((f) => ({ ...f, on: true }));
+  const have = new Set(current.map((f) => f.ten.toLowerCase()));
+  const src = sourcesDraft();
+  const d0 = {
+    fresh, resplit: fresh, lifestyle: null, ten: getSession()?.ten || '', newUser: getSession()?.onboarded === false,
+    thu_nhap: state.settings.thu_nhap, tiet_kiem: state.settings.tiet_kiem,
+    locked: fresh ? [] : categories(),
+    cats: fresh ? presetCategories(null) : categories(),
+    src, allSources: [...src.sources],
+    fixed: [...current, ...SUGGESTED_FIXED.filter((f) => !have.has(f.ten.toLowerCase())).map((f) => ({ ...f, nguon: '', on: false }))],
+  };
+  return { ...d0, src: { ...src, sources: [...src.sources] }, base: snapshot(d0) };
 }
 
 function draw() {
   const el = $('#onboard');
-  const last = step === 2;
-  el.innerHTML = `<div class="onboard-top"><span class="eyebrow">Bước ${step + 1}/3</span>
+  el.innerHTML = `<div class="onboard-top"><span class="eyebrow">Bước ${step + 1}/${STEP_COUNT}</span>
       ${step ? `<button class="link-btn" type="button" data-act="ob-back">${icon('chev-l')}Quay lại</button>` : '<span></span>'}</div>
-    <div class="onboard-steps" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'is-done' : ''}"></i>`).join('')}</div>
-    <main class="onboard-main">${stepHTML()}</main>
+    <div class="onboard-steps" style="--n:${STEP_COUNT}" aria-hidden="true">${Array.from({ length: STEP_COUNT }, (_, i) => `<i class="${i <= step ? 'is-done' : ''}"></i>`).join('')}</div>
+    <main class="onboard-main">${stepHTML(step, d)}<p class="ob-err" id="ob-err" role="alert"></p></main>
     <div class="onboard-foot">
-      <button class="btn btn--primary btn--lg btn--block" type="button" data-act="ob-next">${last ? 'Bắt đầu ghi chi tiêu' : 'Tiếp tục'}</button>
+      <button class="btn btn--primary btn--lg btn--block" type="button" data-act="ob-next">${step === LAST ? 'Bắt đầu ghi chi tiêu' : 'Tiếp tục'}</button>
       ${step === 0 ? '<button class="btn btn--ghost" type="button" data-act="ob-skip">Để sau, tự cài trong Cài đặt</button>' : ''}
     </div>`;
-  if (step < 2) {
-    bindAmountField('ob-amt', { unit: 1e6, empty: 'Ví dụ: 21 là 21.000.000đ', onChange: updateCalc });
-    $('#ob-amt').focus({ preventScroll: true });
-  } else {
-    $('#ob-fixed').addEventListener('change', (e) => { data.fixed[Number(e.target.dataset.i)].on = e.target.checked; updateCalc(); });
+  const h1 = el.querySelector('h1');
+  h1.tabIndex = -1;
+  if (drawnStep !== step) { el.scrollTop = 0; h1.focus({ preventScroll: true }); }
+  drawnStep = step; // vẽ lại trong cùng bước (chạm chip) thì giữ chỗ đang cuộn
+  if (step === 1) {
+    const calc = () => { $('#ob-calc').innerHTML = incomeCalc(readAmount('ob-inc', 1e6), readAmount('ob-save', 1e6)); };
+    bindAmountField('ob-inc', { unit: 1e6, empty: 'Ví dụ: 21 là 21.000.000đ', onChange: calc });
+    bindAmountField('ob-save', { unit: 1e6, empty: 'Không để dành thì để trống', onChange: calc });
+    calc();
   }
-  updateCalc();
+}
+
+/** Báo lỗi ngay trong màn (toast nằm dưới lớp phủ này nên không thấy được). */
+const showErr = (msg) => { $('#ob-err').textContent = msg; };
+
+/** Vẽ lại sau khi chạm chip, trả lại tiêu điểm đúng chip đó cho người dùng bàn phím. */
+function redrawKeep(act, n) {
+  draw();
+  $(`#onboard [data-act="${act}"][data-n="${CSS.escape(n)}"]`)?.focus();
+}
+
+/** Đọc ô của bước đang mở vào bản nháp; false nếu còn thiếu thông tin bắt buộc. */
+function collect() {
+  if (step === 0) {
+    d.ten = $('#ob-ten').value.trim();
+    if (!d.lifestyle) { showErr('Chọn một kiểu sống gần với bạn nhất.'); return false; }
+  } else if (step === 1) {
+    const inc = readAmount('ob-inc', 1e6);
+    if (!inc) { showErr('Nhập thu nhập mỗi tháng để chia ngân sách.'); $('#ob-inc').focus(); return false; }
+    d.thu_nhap = inc;
+    d.tiet_kiem = Math.min(readAmount('ob-save', 1e6), inc);
+  }
+  return true;
+}
+
+function pickLifestyle(id) {
+  d.ten = $('#ob-ten')?.value.trim() ?? d.ten;
+  if (d.fresh && d.lifestyle !== id) d.cats = presetCategories(id);
+  d.lifestyle = id; step = 1; draw();
+}
+
+function addName(list, input) {
+  const name = input.value.replace(/[|,\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!name) { input.focus(); return false; }
+  if (!list.some((n) => n.toLowerCase() === name.toLowerCase())) list.push(name);
+  return name;
 }
 
 function finish() {
-  const lines = data.fixed.filter((f) => f.on).map((f) => [f.ten, f.so_tien, f.nhom, f.nguon].join(' | ')).join('\n');
-  saveSettings({ thu_nhap: data.thu_nhap, tiet_kiem: data.tiet_kiem, khoan_co_dinh: lines }, state.budgets);
-  if (getSession()?.onboarded === false) markDone(); else writeJSON(FLAG, true);
+  const ops = onboardingOps(d);
+  writeJSON(FLAG, true);
+  if (ops.length) enqueue(ops);
+  ops.filter((o) => o.op === 'profile').forEach((o) => updateUser(o.data));
   close();
-  toast(`Sẵn sàng. Tháng này được tiêu <b>${fmtShort(data.thu_nhap - data.tiet_kiem)}</b>.`);
+  toast(`Sẵn sàng. Tháng này được tiêu <b>${fmtShort(spendable(d))}</b>.`);
 }
 
 const BEHIND = '.app-main, .tabbar, .toast';
-function close() { $('#onboard').hidden = true; document.querySelectorAll(BEHIND).forEach((el) => el.removeAttribute('inert')); }
+const close = () => { $('#onboard').hidden = true; document.querySelectorAll(BEHIND).forEach((el) => el.removeAttribute('inert')); };
 
 export function openOnboarding() {
-  step = 0;
-  Object.assign(data, {
-    thu_nhap: state.settings.thu_nhap, tiet_kiem: state.settings.tiet_kiem,
-    fixed: fixedItems().map((f) => ({ ...f, on: true })),
-  });
+  step = 0; drawnStep = -1;
+  d = draft();
   $('#onboard').hidden = false;
   document.querySelectorAll(BEHIND).forEach((el) => el.setAttribute('inert', ''));
   draw();
 }
 
+function onInput(e) {
+  const t = e.target;
+  if (!d || !t.closest('#onboard')) return;
+  if (t.dataset.bal !== undefined) {
+    const v = undots(t.value); t.value = dots(v);
+    d.src.bal[t.dataset.bal] = v; d.src.balTouched.add(t.dataset.bal);
+  } else if (t.dataset.fa !== undefined) {
+    const v = undots(t.value); t.value = dots(v);
+    d.fixed[Number(t.dataset.fa)].so_tien = v;
+    $('#ob-calc').innerHTML = fixedCalc(d);
+  } else if (t.dataset.fi !== undefined) {
+    const f = d.fixed[Number(t.dataset.fi)];
+    f.on = t.checked;
+    const amt = $(`[data-fa="${t.dataset.fi}"]`);
+    amt.disabled = !f.on;
+    if (f.on && !f.so_tien) amt.focus();
+    $('#ob-calc').innerHTML = fixedCalc(d);
+  } else if (t.id === 'ob-resplit') {
+    d.resplit = t.checked; draw();
+  }
+}
+
 export function initOnboarding() {
+  const root = $('#onboard');
+  // Người mới đã thiết lập xong ở máy khác (lần tải lại báo về): đóng, không gửi bản nháp cũ đè lên.
+  subscribe(() => {
+    if (d?.newUser && !root.hidden && getSession()?.onboarded === true) { writeJSON(FLAG, true); d = null; close(); }
+  });
+  root.addEventListener('input', (e) => { if (e.target.type !== 'checkbox') onInput(e); });
+  root.addEventListener('change', (e) => { if (e.target.type === 'checkbox') onInput(e); });
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const add = { 'ob-new-cat': 'ob-cat-add', 'ob-new-src': 'ob-src-add' }[e.target.id];
+    if (add) { e.preventDefault(); root.querySelector(`[data-act="${add}"]`).click(); }
+  });
   onAct({
-    'ob-next': () => {
+    'ob-next': (el, e) => {
       const now = Date.now();
-      if (now - lastNext < 400) return; // chạm 2 lần sẽ bỏ qua bước Để dành
+      if (e.isTrusted && now - lastNext < 400) return; // chạm 2 lần không được nhảy qua một bước
       lastNext = now;
-      if (step < 2) {
-        const v = readAmount('ob-amt', 1e6);
-        if (!v && step === 0) { $('#ob-amt').focus(); return; } // để dành = 0 vẫn hợp lệ
-        data[step === 0 ? 'thu_nhap' : 'tiet_kiem'] = v;
-        step++; draw();
-      } else finish();
+      if (!collect()) return;
+      if (step < LAST) { step++; draw(); } else finish();
     },
-    'ob-back': () => { step = Math.max(0, step - 1); draw(); },
-    'ob-skip': () => { if (getSession()?.onboarded === false) markDone(); close(); },
+    'ob-back': () => { collect(); step = Math.max(0, step - 1); draw(); },
+    'ob-skip': () => { markDone(); close(); },
+    'ob-life': (el) => pickLifestyle(el.dataset.id),
+    'ob-cat': (el) => {
+      const n = el.dataset.n;
+      d.cats = d.cats.includes(n) ? d.cats.filter((x) => x !== n) : [...d.cats.filter((x) => x !== 'Khác'), n, 'Khác'];
+      redrawKeep('ob-cat', n);
+    },
+    'ob-cat-add': () => {
+      const list = d.cats.filter((x) => x !== 'Khác');
+      if (addName(list, $('#ob-new-cat'))) { d.cats = [...list, 'Khác']; draw(); $('#ob-new-cat').focus(); }
+    },
+    'ob-src': (el) => {
+      const n = el.dataset.n; const s = d.src.sources;
+      if (s.includes(n) && s.length === 1) { showErr('Cần ít nhất một nguồn tiền.'); return; }
+      d.src.sources = s.includes(n) ? s.filter((x) => x !== n) : [...s, n];
+      redrawKeep('ob-src', n);
+    },
+    'ob-src-add': () => {
+      const input = $('#ob-new-src');
+      const typed = input.value.trim();
+      if (typed && !d.src.sources.some((x) => x.toLowerCase() === typed.toLowerCase()) && sourceTaken(d.src, typed)) {
+        showErr('Tên này đang là tên một thẻ tín dụng.'); return;
+      }
+      const name = addName(d.src.sources, input);
+      if (name && !d.allSources.includes(name)) d.allSources.push(name);
+      if (name) { draw(); $('#ob-new-src').focus(); }
+    },
     'onboard-again': openOnboarding,
   });
 }

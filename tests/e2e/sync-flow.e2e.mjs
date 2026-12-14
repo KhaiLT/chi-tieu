@@ -307,6 +307,53 @@ await step('người dùng mới: Sheet riêng, hỏi thiết lập ban đầu, 
   await ctx.close();
 });
 
+await step('thiết lập ban đầu 6 bước: kiểu sống, thu nhập, nhóm, nguồn, khoản cố định → lên Sheet riêng', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p4 = await newPhone(ctx);
+  await p4.goto(BASE, { waitUntil: 'networkidle0' });
+  await login(p4, 'sinhvien@example.com');
+  await p4.waitForSelector('#onboard:not([hidden])', { timeout: 10000 });
+  const next = async () => { await p4.click('[data-act=ob-next]'); await new Promise((r) => setTimeout(r, 450)); };
+  await p4.type('#ob-ten', 'Hà');
+  await p4.click('[data-act=ob-life][data-id=student]');
+  await p4.type('#ob-inc', '6');
+  await p4.type('#ob-save', '1');
+  assert.match(await text(p4, '#ob-calc'), /5\.000\.000đ/);
+  await next();
+  const cats = await p4.$$eval('.ob-cat[aria-pressed=true] span', (els) => els.map((e) => e.textContent));
+  assert.ok(cats.includes('Học tập') && !cats.includes('Con cái'), 'chọn sẵn theo kiểu sinh viên');
+  await p4.click('.ob-cat[data-n="Giải trí"]');
+  await p4.type('#ob-new-cat', 'Nuôi cá');
+  await p4.click('[data-act=ob-cat-add]');
+  await next();
+  await p4.click('.chip[data-act=ob-src][data-n="Ví điện tử"]');
+  await p4.type('[data-bal="Tiền mặt"]', '300000');
+  await next();
+  await p4.click('#ob-fixed [data-fi="0"]');
+  await p4.$eval('#ob-fixed [data-fa="0"]', (el) => { el.value = ''; });
+  await p4.type('#ob-fixed [data-fa="0"]', '1500000');
+  await next();
+  assert.match(await text(p4, '.onboard-main'), /Xong rồi, Hà!/);
+  await p4.click('[data-act=ob-next]');
+  await waitSynced(p4);
+  const data = await dump('sinhvien@example.com');
+  const names = data.budgets.map((b) => b.nhom);
+  assert.ok(names.includes('Nuôi cá') && names.includes('Học tập') && !names.includes('Giải trí'));
+  assert.equal(data.budgets.reduce((a, b) => a + Number(b.ngan_sach_thang), 0), 5000000, 'ngân sách chia đủ số tiêu được');
+  assert.ok(Number(data.budgets.find((b) => b.nhom === 'Nhà, điện nước').ngan_sach_thang) >= 1500000);
+  assert.equal(data.settings.thu_nhap, 6000000);
+  assert.equal(data.settings.danh_sach_nguon, 'Tài khoản ngân hàng, Tiền mặt');
+  assert.match(data.settings.so_du, /^Tiền mặt \| 300000 \|/);
+  assert.match(data.settings.khoan_co_dinh, /^Tiền nhà \/ trọ \| 1500000 \| Nhà, điện nước \| Tài khoản ngân hàng$/);
+  await p4.reload({ waitUntil: 'networkidle0' });
+  assert.equal(await p4.$eval('#onboard', (el) => el.hidden), true);
+  assert.equal(await p4.evaluate(() => JSON.parse(localStorage.getItem('ct.session')).ten), 'Hà');
+  await openSheetBy(p4, '.tab-add');
+  await p4.type('#q', 'học phí 2tr');
+  assert.match(await text(p4, '#sheet-body'), /Học tập/, 'gõ nhanh nhận nhóm của chính người này');
+  await ctx.close();
+});
+
 await step('đăng xuất: xác nhận, xoá dữ liệu trên máy, về màn đăng nhập', async () => {
   await go(page, 'cai-dat');
   await page.$eval('[data-act=logout]', (el) => el.scrollIntoView({ block: 'center' }));

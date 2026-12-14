@@ -178,7 +178,7 @@ export function accounts() {
 /** Mọi nguồn chọn được khi ghi: tài khoản trước, rồi từng thẻ tín dụng. */
 export function sources() {
   const list = [...accounts(), ...creditCards().map((c) => c.ten)];
-  return list.length ? list : ['Tài khoản chính'];
+  return list.length ? list : ['Tài khoản ngân hàng'];
 }
 
 /** Khoản cố định: mỗi dòng "Tên | số tiền | nhóm | nguồn". */

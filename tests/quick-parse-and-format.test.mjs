@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuick, parseAmountToken } from '../js/quick-parse.js';
 import { fmtVND, fmtShort, parseThousands, fmtDayHeader, addMonths, daysInMonth } from '../js/format.js';
-import { DEFAULT_BUDGETS, DEFAULT_SETTINGS } from '../js/defaults.js';
+// Sheet lập từ bản một người dùng: nhóm và nguồn riêng của chủ Sheet.
+import { OWNER_BUDGETS, OWNER_SETTINGS as DEFAULT_SETTINGS } from '../tools/dev-owner-sample-data.mjs';
+
+const DEFAULT_BUDGETS = [...OWNER_BUDGETS, { nhom: 'Khác', ngan_sach_thang: 0 }];
 
 const ctx = {
   categories: DEFAULT_BUDGETS.map((b) => b.nhom),

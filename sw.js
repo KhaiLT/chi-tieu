@@ -1,7 +1,7 @@
 // Service worker: cache giao diện để mở app tức thì và dùng được khi mất mạng.
 // MỖI LẦN SỬA GIAO DIỆN, TĂNG VERSION (v1 → v2…). Mỗi phiên bản được cache trọn bộ cùng lúc,
 // nên app không bao giờ chạy lẫn file cũ với file mới; trang tự tải lại khi bản mới sẵn sàng.
-const VERSION = 'chi-tieu-v6';
+const VERSION = 'chi-tieu-v7';
 const FONT_CACHE = 'chi-tieu-fonts';
 // demo-seed.js chỉ dùng cho bản thiết kế (?demo) nên không cache.
 const SHELL = [
@@ -9,9 +9,9 @@ const SHELL = [
   'css/entry.css', 'css/lists.css', 'css/screens.css', 'css/cards.css', 'js/actions.js', 'js/api.js', 'js/app-config.js', 'js/auth.js', 'js/calc-account-balances.js',
   'js/calc-amount-suggest.js', 'js/calc-card-calendar.js', 'js/calc-card-reminders.js', 'js/calc-credit-cards.js',
   'js/calc-daily-budget.js', 'js/calc-debt.js', 'js/calc-habits.js', 'js/calc-month.js',
-  'js/card-calendar.js', 'js/card-reminders.js', 'js/core.js', 'js/credit-cards.js', 'js/defaults.js', 'js/format.js', 'js/main.js',
+  'js/card-calendar.js', 'js/card-reminders.js', 'js/core.js', 'js/credit-cards.js', 'js/defaults.js', 'js/onboarding-presets.js', 'js/onboarding-result.js', 'js/format.js', 'js/main.js',
   'js/quick-cards.js', 'js/quick-parse.js', 'js/screens/debts.js', 'js/screens/history.js',
-  'js/screens/login.js', 'js/screens/onboarding.js', 'js/screens/overview-sections.js', 'js/screens/overview-today.js',
+  'js/screens/login.js', 'js/screens/onboarding.js', 'js/screens/onboarding-steps.js', 'js/screens/overview-sections.js', 'js/screens/overview-today.js',
   'js/screens/overview.js', 'js/screens/report.js', 'js/screens/settings-sections.js',
   'js/screens/settings-sources.js', 'js/screens/settings.js', 'js/sheets/add-sheet.js',
   'js/sheets/calendar-section.js', 'js/sheets/credit-card-form.js', 'js/sheets/credit-cards-sheet.js', 'js/sheets/debt-forms.js',

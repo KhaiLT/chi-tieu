@@ -81,7 +81,8 @@ export function parseQuick(text, ctx = {}) {
 
   // 2) Nguồn tiền (bỏ khỏi ghi chú, kèm từ nối "bằng"/"qua" đứng ngay trước).
   let nguon = null;
-  const src = longestMatch(words, ctx.cardRules || []) || matchRules(words, SOURCE_RULES);
+  const srcRules = ctx.sources ? SOURCE_RULES.filter(([n]) => n === 'Thẻ tín dụng' || ctx.sources.includes(n)) : SOURCE_RULES;
+  const src = longestMatch(words, ctx.cardRules || []) || matchRules(words, srcRules);
   const generic = src && src.name === 'Thẻ tín dụng' && ctx.sources && !ctx.sources.includes(src.name);
   const srcName = generic ? ctx.creditFallback : src?.name;
   if (src && srcName && (!ctx.sources || ctx.sources.includes(srcName))) {
@@ -91,10 +92,11 @@ export function parseQuick(text, ctx = {}) {
     if (p > 0 && words[p - 1] && FILLERS.has(words[p - 1])) { used[p - 1] = true; words[p - 1] = null; }
   }
 
-  // 3) Nhóm chi (từ khoá vẫn giữ lại trong ghi chú).
-  const cat = matchRules(words, CATEGORY_RULES);
-  let nhom = cat ? cat.name : null;
-  if (nhom && ctx.categories && !ctx.categories.includes(nhom)) nhom = null;
+  // 3) Nhóm chi (từ khoá vẫn giữ lại trong ghi chú). Chỉ dò nhóm người dùng đang có: "cơm" là "Ăn trưa" với người này,
+  //    "Ăn uống" với người khác.
+  const catRules = ctx.categories ? CATEGORY_RULES.filter(([n]) => ctx.categories.includes(n)) : CATEGORY_RULES;
+  const cat = matchRules(words, catRules);
+  const nhom = cat ? cat.name : null;
 
   const ghi_chu = capitalize(tokens.filter((_, i) => !used[i]).join(' '));
   return { so_tien: Math.round(amount), nhom, nguon, ghi_chu };

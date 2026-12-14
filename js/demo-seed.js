@@ -1,6 +1,7 @@
 // Dữ liệu mẫu cho bản thiết kế (?demo=…&screen=…). Chỉ chạy trong bộ nhớ tạm — index.html đã thay localStorage.
 // Ngày tính lùi từ hôm nay để màn hình luôn "đang giữa tháng".
-import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf, DEFAULT_SETTINGS, DEFAULT_BUDGETS } from './core.js';
+import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf } from './core.js';
+import { DEMO_SETTINGS, DEMO_BUDGETS } from './demo-sample-data.js';
 import { setStatusOverride } from './ui/parts.js';
 import { $ } from './ui/dom.js';
 import { toast } from './ui/toast.js';
@@ -103,8 +104,8 @@ export function seed(params) {
   writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role: 'user', ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
-  const settings = { ...DEFAULT_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
-  const base = { settings: params.has('legacy') ? { ...DEFAULT_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEFAULT_BUDGETS };
+  const settings = { ...DEMO_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
+  const base = { settings: params.has('legacy') ? { ...DEMO_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEMO_BUDGETS };
   if (kind === 'empty') { setData({ ...base, tx: lastMonth(), debts: [] }); return; }
   const extra = kind === 'over' ? overspend() : [];
   setData({ ...base, tx: [...lastMonth(), ...thisMonth(), ...extra], debts: debts() });
@@ -136,9 +137,14 @@ export function show(params, api) {
   }
   if (screen === 'onboarding' || params.get('demo') === 'onboarding') {
     api.openOnboarding();
+    // Đi tới bước cần xem: kiểu sống "đi làm", thu nhập 21tr, để dành 5tr, chọn sẵn tiền nhà
     const step = Number(params.get('step') || 0);
-    for (let i = 0; i < step; i++) { fire($('#ob-amt'), i ? '5' : '21'); $('[data-act=ob-next]').click(); }
-    if (step === 0 && params.has('typed')) fire($('#ob-amt'), params.get('typed'));
+    if (step >= 1) $('[data-act=ob-life][data-id=single]').click();
+    if (step >= 2) { fire($('#ob-inc'), '21'); fire($('#ob-save'), '5'); }
+    for (let i = 2; i <= step; i++) {
+      if (i === 5) $('#ob-fixed [data-fi]')?.click();
+      $('[data-act=ob-next]').click();
+    }
     return;
   }
   if (screen === 'entry') api.openAdd('chi');
