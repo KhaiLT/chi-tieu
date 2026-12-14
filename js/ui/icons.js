@@ -31,6 +31,9 @@ const P = {
   keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
   bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5h4"/>',
   pencil: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/><path d="M12.5 7.5l4 4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+  logout: '<path d="M14 4.5H6.5v15H14"/><path d="M10.5 12H20M17 8.5l3.5 3.5-3.5 3.5"/>',
+  external: '<path d="M13.5 4.5H19.5V10.5M19.5 4.5L11 13"/><path d="M17.5 14v5.5h-13v-13H10"/>',
 };
 
 /** Trả về chuỗi SVG; icon trang trí luôn aria-hidden (nhãn nằm ở nút chứa nó). */

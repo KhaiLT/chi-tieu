@@ -2,6 +2,7 @@
 // Bật/tắt theo từng máy; danh sách sự kiện chỉ gửi khi đổi so với lần gửi thành công trước.
 import { state, cardStatuses, calendarEvents, hashEvents, readJSON, writeJSON, notify } from './core.js';
 import { callApi, isConfigured } from './sync.js';
+import { isAdmin } from './auth.js';
 
 const KEY = 'ct.cal';
 const RETRY_MS = 10 * 60e3; // lỗi thì chờ rồi mới thử lại cùng danh sách, tránh gọi liên tục mỗi lần giao diện vẽ lại
@@ -16,6 +17,7 @@ const appUrl = () => (typeof location === 'undefined' ? '' : location.href.split
 
 function errorOf(e) {
   if (e.code === 'calendar_auth') return { code: e.code, err: 'Apps Script chưa được cấp quyền Google Lịch' };
+  if (e.code === 'calendar_unavailable') return { code: e.code, err: e.message };
   // Code.gs cũ không hiểu action=calendar nên báo danh sách thao tác không hợp lệ
   if (e.code === 'bad_request' && /thao tác/i.test(e.message)) return { code: 'outdated', err: 'Apps Script cần cập nhật Code.gs' };
   return { code: e.code || 'error', err: e.message || 'Không đồng bộ được' };
@@ -35,7 +37,8 @@ async function send(events, hash) {
 /** Gửi danh sách sự kiện nếu khác lần trước. force: gửi lại ngay kể cả không đổi / vừa lỗi. */
 export function syncCalendar({ force = false, now = new Date() } = {}) {
   const st = calendarState();
-  if (!st.on || !state.hasData || !isConfigured() || running) return running || Promise.resolve(false);
+  // Lịch nằm trong tài khoản Google chạy Apps Script, nên chỉ quản trị viên đồng bộ được (người khác: nhắc trên máy).
+  if (!st.on || !state.hasData || !isConfigured() || !isAdmin() || running) return running || Promise.resolve(false);
   const events = calendarEvents(cardStatuses(), now, appUrl());
   const hash = hashEvents(events);
   if (!force && (hash === st.hash || (hash === st.failHash && Date.now() - (st.at || 0) < RETRY_MS))) return Promise.resolve(false);

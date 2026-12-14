@@ -1,6 +1,6 @@
 // Màn Cài đặt: danh sách tóm tắt; chạm một dòng mở sheet sửa riêng phần đó (bản nháp + nút Lưu, lưu xong có hoàn tác).
 import {
-  state, categories, sources, fixedItems, saveSettings, setConfig, getConfig, testConnection, refresh, flush,
+  state, categories, sources, fixedItems, saveSettings, refresh, flush, pendingCount, logout, getSession,
   fmtVND, creditCards, cardUndoDefaults,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
@@ -10,7 +10,7 @@ import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { cardsCount } from '../sheets/quick-cards-sheet.js';
 import {
-  dots, undots, summaryHTML, planBody, budgetsBody, fixedBody, syncBody,
+  dots, undots, summaryHTML, planBody, budgetsBody, fixedBody,
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
 import { reminderLabel } from '../card-reminders.js';
@@ -28,7 +28,6 @@ const EDITORS = {
   budgets: { title: 'Ngân sách nhóm', body: budgetsBody },
   sources: { title: 'Tài khoản & số dư', body: sourcesBody },
   fixed: { title: 'Khoản cố định', body: (d) => fixedBody(d, categories()) },
-  sync: { title: 'Google Sheet', body: syncBody, foot: 'sync' },
 };
 
 let draft = null; // bản nháp của sheet sửa đang mở (null = không mở)
@@ -52,6 +51,7 @@ export function renderSettings(root) {
     credit: creditCards().length, remind: remindLabel(),
     unassigned: allowed - d.budgets.reduce((a, b) => a + b.ngan_sach_thang, 0),
     fixedTotal: d.fixed.reduce((a, f) => a + f.so_tien, 0),
+    user: getSession() || {},
   })}`;
 }
 
@@ -69,11 +69,7 @@ function totals() {
   el.innerHTML = `<span>${diff >= 0 ? 'Chưa chia' : 'Vượt được tiêu'}</span><b class="money">${fmtVND(Math.abs(diff))}</b>`;
 }
 
-function footHTML(k) {
-  if (EDITORS[k].foot === 'sync') {
-    return `<div class="sheet-foot"><button class="btn" type="button" data-act="sync-test">Kiểm tra</button>
-      <button class="btn btn--primary btn--lg" type="button" data-act="sync-save">Lưu kết nối</button></div>`;
-  }
+function footHTML() {
   return '<div class="sheet-foot"><button class="btn btn--primary btn--lg" type="button" data-act="set-save">Lưu</button></div>';
 }
 
@@ -82,7 +78,7 @@ function drawEditor(focusId) {
   const ed = EDITORS[kind];
   const html = `<div class="sheet-head"><h2 id="sheet-title">${ed.title}</h2>
       <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
-    ${ed.body(draft)}${footHTML(kind)}`;
+    ${ed.body(draft)}${footHTML()}`;
   if (draft.drawn) {
     // Vẽ lại tại chỗ (thêm/bỏ dòng): không mở lại sheet để khỏi mất bản nháp và vị trí cuộn
     const y = sheetBody().scrollTop;
@@ -90,7 +86,7 @@ function drawEditor(focusId) {
     sheetBody().scrollTop = y;
   } else {
     const mine = draft;
-    openSheet(html, { size: kind === 'plan' || kind === 'sync' ? 'auto' : 'tall', label: ed.title, onClose: () => { if (draft === mine) draft = null; } });
+    openSheet(html, { size: kind === 'plan' ? 'auto' : 'tall', label: ed.title, onClose: () => { if (draft === mine) draft = null; } });
     draft.drawn = true;
   }
   totals();
@@ -152,6 +148,22 @@ function save() {
   toast(undo ? `Đã lưu ${EDITORS[kind].title.toLowerCase()}` : 'Không có gì thay đổi', { undo });
 }
 
+/** Đăng xuất: gửi nốt hàng đợi nếu được; còn khoản chưa gửi thì nói rõ sẽ mất. */
+async function openLogout() {
+  if (window.__demo) { toast('Bản mẫu không đăng xuất'); return; }
+  if (pendingCount() && navigator.onLine !== false) await flush();
+  const n = pendingCount();
+  const msg = n
+    ? `<b>${n} khoản</b> chưa lưu lên Google Sheet sẽ bị xoá khỏi máy này. Kết nối mạng rồi đợi đồng bộ xong để giữ lại.`
+    : 'Dữ liệu đã nằm trên Google Sheet của bạn; đăng nhập lại là thấy đủ. Dữ liệu trên máy này sẽ được xoá.';
+  openSheet(`<div class="sheet-head"><h2 id="sheet-title">Đăng xuất?</h2>
+      <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="set-row--stack"><p>${msg}</p></div>
+    <div class="sheet-foot"><button class="btn" type="button" data-act="close-sheet">Ở lại</button>
+      <button class="btn btn--danger btn--lg" type="button" data-act="logout-confirm">${icon('logout')}<span>Đăng xuất</span></button></div>`,
+  { size: 'auto', label: 'Đăng xuất' });
+}
+
 function addSource() {
   const input = $('#s-new-src');
   const name = input.value.replace(/[|,]/g, ' ').trim().replace(/\s+/g, ' '); // "|" và "," là ký tự phân cách khi lưu
@@ -191,24 +203,12 @@ export function initSettings() {
       draft.fixed.push({ ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.allSources[0] });
       drawEditor(`s-fx-name-${draft.fixed.length - 1}`);
     },
-    'sync-test': async () => {
-      if (window.__demo) { toast('Bản mẫu không kết nối Google Sheet'); return; }
-      const prev = getConfig();
-      setConfig({ url: $('#s-url').value, token: $('#s-token').value });
-      const msg = $('#s-sync-msg');
-      msg.textContent = 'Đang kiểm tra…'; msg.style.color = '';
-      const r = await testConnection();
-      if (!r.ok) setConfig(prev); // chỉ "Lưu kết nối" mới thay cấu hình đang chạy
-      if (!msg.isConnected) return;
-      msg.textContent = r.ok ? 'Kết nối tốt' : `Chưa kết nối được: ${r.message}`;
-      msg.style.color = r.ok ? 'var(--ok)' : 'var(--danger)';
-    },
-    'sync-save': async () => {
-      if (window.__demo) { toast('Bản mẫu không kết nối Google Sheet'); return; }
-      setConfig({ url: $('#s-url').value, token: $('#s-token').value });
-      closeSheet();
-      toast('Đã lưu kết nối, đang tải dữ liệu…', { ms: 2500 });
-      flush(); await refresh();
+    logout: openLogout,
+    'logout-confirm': async (el) => {
+      el.disabled = true;
+      el.textContent = 'Đang đăng xuất…';
+      await logout();
+      location.reload();
     },
     'sync-reload': async () => { const ok = await refresh(); toast(ok ? 'Đã tải dữ liệu mới nhất' : 'Chưa tải được, kiểm tra kết nối'); },
   });

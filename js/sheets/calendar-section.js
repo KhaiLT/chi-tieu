@@ -4,6 +4,7 @@ import { esc, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
 import { isConfigured } from '../sync.js';
+import { isAdmin } from '../auth.js';
 import {
   calendarState, isCalendarBusy, enableCalendar, disableCalendar, syncCalendar,
 } from '../card-calendar.js';
@@ -40,8 +41,10 @@ export function calendarSectionHTML() {
   const st = calendarState();
   const busy = isCalendarBusy() ? ' disabled' : '';
   const actions = !isConfigured()
-    ? '<p class="group-note">Cần kết nối Google Sheet trước (Cài đặt → Google Sheet).</p>'
-    : st.on
+    ? '<p class="group-note">Cần đăng nhập trước.</p>'
+    : !isAdmin()
+      ? '<p class="group-note">Hiện chỉ tài khoản quản trị viên thêm được vào Google Lịch. Nhắc bằng thông báo trên máy ở trên vẫn dùng được.</p>'
+      : st.on
       ? `<div class="cal-actions"><button class="btn" type="button" data-act="cal-sync"${busy}>${st.err ? 'Thử lại' : 'Đồng bộ lại'}</button>
           <button class="btn" type="button" data-act="cal-off"${busy}>Gỡ khỏi lịch</button></div>`
       : `<div class="cal-actions"><button class="btn btn--primary" type="button" data-act="cal-on"${busy}>${icon('calendar')}<span>Thêm vào Google Lịch</span></button></div>`;

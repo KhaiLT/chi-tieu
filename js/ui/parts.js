@@ -25,8 +25,8 @@ export function statusBanner() {
       <button class="btn btn--sm" data-act="sync-now">Thử lại</button></div>`;
   }
   if (s.kind === 'unconfigured') {
-    return `<div class="banner">${icon('info')}<p>Đang lưu trên máy này. Kết nối Google Sheet để không mất dữ liệu.</p>
-      <a class="btn btn--sm" href="#cai-dat" data-act="go-sync-settings">Kết nối</a></div>`;
+    return `<div class="banner">${icon('info')}<p>Đang lưu trên máy này. Đăng nhập để lưu lên Google Sheet và không mất dữ liệu.</p>
+      <button class="btn btn--sm" type="button" data-act="open-login">Đăng nhập</button></div>`;
   }
   return '';
 }

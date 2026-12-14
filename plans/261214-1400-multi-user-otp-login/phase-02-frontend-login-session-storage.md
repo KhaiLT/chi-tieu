@@ -1,6 +1,8 @@
 # Phase 02 — App: đăng nhập, đăng xuất, tách dữ liệu theo người
 
-**Ưu tiên:** cao · **Trạng thái:** chờ · **Phụ thuộc:** phase 01
+**Ưu tiên:** cao · **Trạng thái:** ✅ xong 2026-12-14 · **Phụ thuộc:** phase 01
+
+> Sau review: tab khác đổi tài khoản thì tải lại + không gửi bằng phiên người khác; đăng xuất khoá ghi localStorage trước khi xoá; flush() trả về lần gửi đang chạy; "Để sau" không làm đơ hướng dẫn; bản mẫu không gọi mạng; cảnh báo khi đăng nhập email khác lúc còn khoản chờ. Còn tồn tại từ trước: 2 luồng e2e thẻ tín dụng phụ thuộc ngày (lỗi cả trên main).
 
 ## Bối cảnh
 - Mọi localStorage đi qua `readJSON/writeJSON` (`js/store.js:8`) → tách theo người ở một chỗ.
@@ -29,11 +31,11 @@
 - Test: `tests/storage-scope.test.mjs`, sửa `sync-refresh-race.test.mjs`, e2e `sync-flow` đăng nhập bằng OTP giả
 
 ## Danh sách việc
-- [ ] app-config + dev server
-- [ ] auth.js + scope localStorage + nhận dữ liệu cũ cho admin
-- [ ] sync.js theo phiên, POST, xử lý hết phiên
-- [ ] Màn đăng nhập + đăng xuất + mục Tài khoản
-- [ ] Test đơn vị + e2e
+- [x] app-config + dev server
+- [x] auth.js + scope localStorage + nhận dữ liệu cũ cho admin
+- [x] sync.js theo phiên, POST, xử lý hết phiên
+- [x] Màn đăng nhập + đăng xuất + mục Tài khoản
+- [x] Test đơn vị + e2e
 
 ## Tiêu chí xong
 Hai người đăng nhập lần lượt trên cùng máy không thấy dữ liệu của nhau; admin đăng nhập lần đầu thấy đủ dữ liệu cũ và hàng đợi cũ được gửi; mất mạng vẫn ghi được.

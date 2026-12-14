@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 
 const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
-mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec', token: 't' });
+mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec' });
+mem['ct.session'] = JSON.stringify({ token: 'a'.repeat(64), uid: 'u1', email: 'admin@example.com', role: 'admin', onboarded: true });
 
 const calls = [];
 let reply = () => ({ ok: true, v: 3, calendar: 'Hạn thẻ tín dụng', total: 0 });

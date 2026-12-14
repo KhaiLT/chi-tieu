@@ -91,7 +91,7 @@ function overspend() {
 const STATUS = {
   ok: { kind: 'ok', text: 'Đã đồng bộ', pending: 0 },
   offline: { kind: 'offline', text: 'Ngoại tuyến · 3 chờ đồng bộ', pending: 3 },
-  error: { kind: 'error', text: 'Sai token · 2 chờ đồng bộ', pending: 2 },
+  error: { kind: 'error', text: 'Cần đăng nhập lại · 2 chờ đồng bộ', pending: 2 },
   syncing: { kind: 'syncing', text: 'Đang tải…', pending: 0 },
 };
 
@@ -99,6 +99,8 @@ export function seed(params) {
   if (!window.__demo) throw new Error('Chế độ demo chưa thay localStorage, dừng để không ghi đè dữ liệu thật');
   const kind = params.get('demo') || 'default';
   setStatusOverride(STATUS[params.get('sync')] || STATUS[kind] || STATUS.ok);
+  // Tài khoản mẫu không có token: app không gọi máy chủ trong bản thiết kế
+  writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role: 'user', ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
   const settings = { ...DEFAULT_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
@@ -127,6 +129,11 @@ export function show(params, api) {
   const screen = params.get('screen') || 'overview';
   const route = { debts: 'no', history: 'lich-su', edit: 'lich-su', settings: 'cai-dat' }[screen];
   if (route) location.hash = `#${route}`;
+  if (screen === 'login') { api.openLogin(); return; }
+  if (screen === 'login-expired') {
+    api.openLogin({ reason: 'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục đồng bộ, 2 khoản đang chờ sẽ được gửi.', dismissible: true });
+    return;
+  }
   if (screen === 'onboarding' || params.get('demo') === 'onboarding') {
     api.openOnboarding();
     const step = Number(params.get('step') || 0);

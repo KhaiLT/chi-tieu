@@ -4,6 +4,7 @@ export * from './format.js';
 export * from './defaults.js';
 export * from './store.js';
 export * from './sync.js';
+export * from './auth.js';
 export * from './actions.js';
 export * from './calc-month.js';
 export * from './calc-debt.js';

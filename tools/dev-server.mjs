@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppsScript } from './fake-apps-script.mjs';
+import { seedOwnerSheet } from './dev-owner-sample-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 8787;
@@ -20,6 +21,7 @@ const TYPES = {
 const boot = () => {
   const a = loadAppsScript({ adminEmail: ADMIN_EMAIL, maxUsers: process.env.MAX_USERS || null });
   a.ctx.setup();
+  if (process.env.DEV_FRESH !== '1') seedOwnerSheet(a); // DEV_FRESH=1: Sheet chính trống như người mới
   const send = a.ctx.MailApp.sendEmail;
   a.ctx.MailApp.sendEmail = (o) => { send(o); console.log(`[thư] ${o.to}: ${o.subject}`); };
   return a;
@@ -65,9 +67,21 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(user ? { ok: true, data: app.ctx.readAll_(app.ctx.userSpreadsheet_(user)) } : { ok: false }));
     return;
   }
+  // Bỏ giới hạn gửi mã (1 mã/phút…) để kiểm thử đăng nhập nhiều lần liên tiếp; phiên đăng nhập giữ nguyên
+  if (url.pathname === '/__clear-limits') {
+    [...app.cache.store.keys()].filter((k) => k.startsWith('otp')).forEach((k) => app.cache.store.delete(k));
+    res.end('ok');
+    return;
+  }
   // Mã OTP gần nhất gửi tới email (thay cho hộp thư khi thử nghiệm)
   if (url.pathname === '/__otp') {
     res.end(app.lastCode(String(url.searchParams.get('email') || '').trim().toLowerCase()) || '');
+    return;
+  }
+  // Giao diện gọi máy chủ thử nghiệm này thay cho Web App thật
+  if (url.pathname === '/js/app-config.js') {
+    res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-cache' });
+    res.end("export const API_URL = '/exec';\n");
     return;
   }
   if (url.pathname === '/exec') {

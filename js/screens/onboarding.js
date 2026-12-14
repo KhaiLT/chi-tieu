@@ -1,6 +1,6 @@
 // Lần đầu mở: 3 bước — thu nhập, để dành, khoản cố định. Nút chính luôn ở đáy (vùng ngón cái).
 import {
-  state, fixedItems, saveSettings, readJSON, writeJSON, fmtVND, fmtShort, isConfigured,
+  state, fixedItems, saveSettings, readJSON, writeJSON, fmtVND, fmtShort, getSession, updateUser, enqueue,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -12,7 +12,15 @@ let step = 0;
 let lastNext = 0;
 const data = { thu_nhap: 0, tiet_kiem: 0, fixed: [] };
 
-export const needsOnboarding = () => !readJSON(FLAG, false) && !state.hasData && !isConfigured();
+/** Người mới (máy chủ báo chưa thiết lập). Cờ trên máy chặn mở lại khi thao tác "đã xong" còn nằm trong hàng đợi. */
+export const needsOnboarding = () => getSession()?.onboarded === false && !readJSON(FLAG, false);
+
+/** Đánh dấu xong trên máy chủ (qua hàng đợi, mất mạng vẫn được) để máy khác của người này không hỏi lại. */
+function markDone() {
+  writeJSON(FLAG, true);
+  enqueue([{ op: 'profile', data: { onboarded: true } }]);
+  updateUser({ onboarded: true });
+}
 
 function stepHTML() {
   if (step === 0) {
@@ -54,7 +62,7 @@ function draw() {
     <main class="onboard-main">${stepHTML()}</main>
     <div class="onboard-foot">
       <button class="btn btn--primary btn--lg btn--block" type="button" data-act="ob-next">${last ? 'Bắt đầu ghi chi tiêu' : 'Tiếp tục'}</button>
-      ${step === 0 ? '<a class="btn btn--ghost" href="#cai-dat" data-act="ob-skip">Đã có Google Sheet? Kết nối trước</a>' : ''}
+      ${step === 0 ? '<button class="btn btn--ghost" type="button" data-act="ob-skip">Để sau, tự cài trong Cài đặt</button>' : ''}
     </div>`;
   if (step < 2) {
     bindAmountField('ob-amt', { unit: 1e6, empty: 'Ví dụ: 21 là 21.000.000đ', onChange: updateCalc });
@@ -68,7 +76,7 @@ function draw() {
 function finish() {
   const lines = data.fixed.filter((f) => f.on).map((f) => [f.ten, f.so_tien, f.nhom, f.nguon].join(' | ')).join('\n');
   saveSettings({ thu_nhap: data.thu_nhap, tiet_kiem: data.tiet_kiem, khoan_co_dinh: lines }, state.budgets);
-  writeJSON(FLAG, true);
+  if (getSession()?.onboarded === false) markDone(); else writeJSON(FLAG, true);
   close();
   toast(`Sẵn sàng. Tháng này được tiêu <b>${fmtShort(data.thu_nhap - data.tiet_kiem)}</b>.`);
 }
@@ -101,7 +109,7 @@ export function initOnboarding() {
       } else finish();
     },
     'ob-back': () => { step = Math.max(0, step - 1); draw(); },
-    'ob-skip': () => { writeJSON(FLAG, true); close(); location.hash = '#cai-dat'; },
+    'ob-skip': () => { if (getSession()?.onboarded === false) markDone(); close(); },
     'onboard-again': openOnboarding,
   });
 }
