@@ -45,7 +45,7 @@ test('không có phiên hợp lệ thì từ chối; GET chỉ còn ping', () =>
   assert.equal(app.post({ token: 'token-cũ', ops: [] }).error, 'unauthorized', 'app bản cũ gửi token: bị từ chối, giữ hàng đợi');
   assert.equal(app.post('không phải json').error, 'bad_request');
   assert.equal(app.post({ action: 'la', session: app.S }).error, 'bad_request');
-  assert.deepEqual(app.get({ action: 'ping' }), { ok: true, v: 4 });
+  assert.deepEqual(app.get({ action: 'ping' }), { ok: true, v: 5 });
   assert.equal(app.get({ action: 'all', token: 'x' }).error, 'unauthorized');
 });
 
@@ -216,7 +216,7 @@ test('Google Lịch: tạo lịch riêng, tạo/sửa/xoá sự kiện theo kho�
   const send = (events) => app.post({ session: app.S, action: 'calendar', events });
 
   let r = send([ev('c_vib:due:a', 'Tất toán VIB: ~1tr (tạm tính)', t0), ev('c_vib:close:b', 'Chốt sao kê VIB', t0 + day, [2880])]);
-  assert.deepEqual([r.ok, r.calendar, r.created, r.updated, r.deleted, r.v], [true, 'Hạn thẻ tín dụng', 2, 0, 0, 4]);
+  assert.deepEqual([r.ok, r.calendar, r.created, r.updated, r.deleted, r.v], [true, 'Hạn thẻ tín dụng', 2, 0, 0, 5]);
   const cal = app.calendar.calendars[0];
   assert.equal(app.props.get('CALENDAR_ID'), cal.id);
   assert.deepEqual(cal.events.map((e) => e.reminders), [[0, 4290], [2880]]);

@@ -193,15 +193,15 @@ await step('lưu Kế hoạch chỉ gửi phần đổi: không đè nhóm và t
 });
 
 /** Nút sát thanh tab / thanh nút ghim ở đáy sheet: cuộn ra giữa trước khi chạm (như người dùng cuộn tới). */
-async function tapCentered(sel) {
-  await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
+async function tapCentered(sel, p = page) {
+  await p.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
   await pause(150);
-  await page.click(sel);
+  await p.click(sel);
 }
 /** Dòng "Nhắc hạn thẻ" nằm sát thanh tab: cuộn ra giữa trước khi chạm. */
-async function openReminders() {
-  await page.$eval('[data-act=open-reminders]', (el) => el.scrollIntoView({ block: 'center' }));
-  await openSheetBy(page, '[data-act=open-reminders]');
+async function openReminders(p = page) {
+  await p.$eval('[data-act=open-reminders]', (el) => el.scrollIntoView({ block: 'center' }));
+  await openSheetBy(p, '[data-act=open-reminders]');
 }
 const calendar = async (q = '') => (await fetch(`${BASE}/__calendar${q}`)).json();
 await step('Google Lịch: chưa cấp quyền thì chỉ cách sửa; cấp xong đồng bộ; quẹt thêm tự cập nhật; gỡ thì xoá', async () => {
@@ -351,6 +351,41 @@ await step('thiết lập ban đầu 6 bước: kiểu sống, thu nhập, nhóm
   await openSheetBy(p4, '.tab-add');
   await p4.type('#q', 'học phí 2tr');
   assert.match(await text(p4, '#sheet-body'), /Học tập/, 'gõ nhanh nhận nhóm của chính người này');
+  await ctx.close();
+});
+
+await step('người không phải quản trị viên: link lịch đăng ký riêng, tải về đúng hạn thẻ, gỡ thì link hết hiệu lực', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p5 = await newPhone(ctx);
+  await p5.goto(BASE, { waitUntil: 'networkidle0' });
+  await login(p5, 'lich@example.com');
+  await p5.waitForSelector('#onboard:not([hidden])', { timeout: 10000 });
+  await p5.click('[data-act=ob-skip]');
+  await waitSynced(p5);
+  const session = await sessionOf(p5);
+  const today = await p5.evaluate(() => new Date().toISOString().slice(0, 10));
+  const card = 'c_an | Thẻ An | 5 | 55 | 10 | | xanh | AN | 2026-11-11';
+  const swipe = { id: 't_lich1', ngay: today, so_tien: 450000, nhom: 'Khác', nguon: 'Thẻ An', ghi_chu: 'Áo', co_dinh: false, nhom_bill: '', tao_luc: `${today} 10:00:00` };
+  await fetch(`${BASE}/exec`, { method: 'POST', body: JSON.stringify({ session, ops: [{ op: 'settings', data: { the_tin_dung: card } }, { op: 'upsert', sheet: 'tx', row: swipe }] }) });
+  await p5.reload({ waitUntil: 'networkidle0' });
+  await waitSynced(p5);
+  await go(p5, 'cai-dat');
+  await openReminders(p5);
+  assert.match(await text(p5, '#sheet-body'), /Lịch trên điện thoại/);
+  await tapCentered('[data-act=cal-on]', p5);
+  await p5.waitForSelector('.cal-box a[href^="webcal:"]', { timeout: 8000 })
+    .catch(async (e) => { throw new Error(`${e.message} | ${await text(p5, '.cal-box').catch(() => '-')}`); });
+  const href = await p5.$eval('.cal-box a[href^="webcal:"]', (a) => a.getAttribute('href'));
+  const url = href.replace(/^webcal:/, 'http:');
+  const res = await fetch(url);
+  assert.match(res.headers.get('content-type'), /text\/calendar/);
+  const ics = await res.text();
+  assert.match(ics, /SUMMARY:Chốt sao kê Thẻ An/);
+  assert.match(await text(p5, '#sheet-body'), /Xoá cảnh báo/);
+  assert.equal((await calendar()).length, 0, 'không ghi vào Google Lịch của quản trị viên');
+  await tapCentered('[data-act=cal-off]', p5);
+  await p5.waitForSelector('[data-act=cal-on]', { timeout: 8000 });
+  assert.doesNotMatch(await (await fetch(url)).text(), /VEVENT/, 'gỡ khỏi lịch: lịch đăng ký thành rỗng');
   await ctx.close();
 });
 

@@ -91,7 +91,7 @@ const server = http.createServer(async (req, res) => {
     const out = req.method === 'POST'
       ? app.ctx.doPost({ postData: { contents: body } })
       : app.ctx.doGet({ parameter: Object.fromEntries(url.searchParams) });
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.writeHead(200, { 'Content-Type': `${out.getMimeType?.() || 'application/json'}; charset=utf-8`, 'Access-Control-Allow-Origin': '*' });
     res.end(out.getContent());
     return;
   }

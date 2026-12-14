@@ -2,10 +2,11 @@
  * Chi tiêu — backend Google Apps Script cho nhiều người dùng.
  * Dự án gồm nhiều file .gs (dán đủ tất cả vào Tiện ích mở rộng → Apps Script của Google Sheet chính):
  *   Code.gs (điều phối) · auth-otp-sessions.gs · users-registry.gs · data-tables.gs · setup-summary.gs · calendar-sync.gs
+ *   · calendar-ics.gs
  * Script Properties: ADMIN_EMAIL (bắt buộc, email quản trị viên), MAX_USERS (tuỳ chọn, mặc định 30).
  * Chạy setup() một lần rồi Deploy dạng Web App (Execute as: Me · Who has access: Anyone).
  *
- * Mọi yêu cầu là POST text/plain JSON (GET chỉ còn ?action=ping):
+ * Mọi yêu cầu là POST text/plain JSON (GET chỉ có ?action=ping và lịch đăng ký ?action=ics):
  *   { action:'login_start', email }                  → { ok } (gửi mã 6 số qua email)
  *   { action:'login_verify', email, code, device }   → { ok, session, user }
  *   { action:'logout', session }                     → { ok }
@@ -14,17 +15,21 @@
  *     op: { op:'upsert', sheet:'tx'|'debt'|'pay', row } | { op:'delete', sheet, id }
  *         { op:'settings', data:{…} } | { op:'budgets', data:[{ nhom, ngan_sach_thang }] }
  *         { op:'profile', data:{ ten, onboarded } }
- *   { action:'calendar', session, events:[…] }       → { ok, calendar, created, updated, deleted } (chỉ quản trị viên)
+ *   { action:'calendar', session, events:[…], off? } → quản trị viên: { ok, calendar, created, updated, deleted } (Google Lịch)
+ *                                                      người khác: { ok, mode:'ics', total, key } (link lịch đăng ký)
+ *   GET ?action=ics&k=<khoá>                         → text/calendar (lịch đăng ký của người có khoá)
  * Mỗi người dùng có một Google Sheet riêng; Sheet chính (gắn với dự án) là Sheet của quản trị viên.
  * Mọi thao tác ghi đều lặp lại được an toàn (gửi lại sau khi mất mạng không tạo dòng trùng).
  */
 
 /** Tăng khi thêm thao tác/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
-var API_VERSION = 4;
+var API_VERSION = 5;
 
 function doGet(e) {
+  var q = (e && e.parameter) || {};
+  if (q.action === 'ics') return icsResponse_(q.k);
   return respond_(function () {
-    var p = (e && e.parameter) || {};
+    var p = q;
     if (p.action === 'ping') return { ok: true };
     // Bản app cũ (gửi token qua GET) nhận lỗi này và giữ nguyên hàng đợi cho tới khi app tự cập nhật.
     throw apiError_('unauthorized', 'Ứng dụng cần cập nhật và đăng nhập lại');
@@ -52,8 +57,7 @@ function route_(body) {
   if (action === 'calendar') {
     return withLock_(function () {
       var u = requireSession_(body.session);
-      if (u.vai_tro !== 'admin') throw apiError_('calendar_unavailable', 'Google Lịch hiện chỉ dành cho quản trị viên');
-      return syncCalendar_(body.events);
+      return u.vai_tro === 'admin' ? syncCalendar_(body.events) : syncIcs_(u, body.events, body.off === true);
     });
   }
   if (action) throw apiError_('bad_request', 'Thao tác không hỗ trợ');

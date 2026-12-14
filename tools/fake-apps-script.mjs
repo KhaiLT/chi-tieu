@@ -28,6 +28,7 @@ class FakeRange {
     return this;
   }
   setValue(v) { this.sheet.set(this.row, this.col, v); return this; }
+  getValue() { return this.sheet.get(this.row, this.col); }
   getDisplayValue() {
     const v = this.sheet.get(this.row, this.col);
     if (typeof v !== 'string' || !v.startsWith('=')) return String(v);
@@ -186,11 +187,11 @@ export function loadAppsScript({ adminEmail = 'admin@example.com', separator = '
       getRemainingDailyQuota: () => mail.quota,
     },
     CacheService: { getScriptCache: () => cache },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), deleteProperty: (k) => props.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
-      MimeType: { JSON: 'application/json' },
-      createTextOutput: (s) => ({ content: s, setMimeType() { return this; }, getContent() { return this.content; } }),
+      MimeType: { JSON: 'application/json', ICAL: 'text/calendar', TEXT: 'text/plain' },
+      createTextOutput: (s) => ({ content: s, mime: 'text/plain', setMimeType(m) { this.mime = m; return this; }, getContent() { return this.content; }, getMimeType() { return this.mime; } }),
     },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },

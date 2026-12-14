@@ -124,4 +124,4 @@
 .cal-fix li + li { margin-top: 4px; }
 ol.cal-fix { list-style: decimal; }
 .cal-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
-.cal-actions .btn { min-height: var(--tap); }
+.cal-actions .btn { min-height: var(--tap); text-decoration: none; }

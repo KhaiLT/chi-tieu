@@ -77,3 +77,41 @@ test('chỉ gửi khi danh sách đổi; lỗi quyền Lịch không gọi lại
   assert.deepEqual(calls.at(-1), [], 'tắt: gửi danh sách rỗng để gỡ các hạn sắp tới');
   assert.equal(cal.calendarState().on, false);
 });
+
+test('người không phải quản trị viên: nhận link lịch đăng ký; tắt thì báo máy chủ huỷ link', async () => {
+  mem['ct.session'] = JSON.stringify({ token: 'b'.repeat(64), uid: 'u1', email: 'an@gmail.com', role: 'user', onboarded: true });
+  const today = new Date().toISOString().slice(0, 10);
+  setData({ tx: [swipe('t1', today, 300000)], debts: [], payments: [], settings: { the_tin_dung: VIB }, budgets: [] });
+  let last = null;
+  reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', calendar: 'Hạn thẻ tín dụng', total: 1, key: 'f'.repeat(64) }; };
+  assert.equal(await cal.enableCalendar(), true);
+  const url = cal.calendarState().ics;
+  assert.equal(url, `https://example.test/exec?action=ics&k=${'f'.repeat(64)}`);
+  assert.equal(cal.webcalUrl(url), `webcal://example.test/exec?action=ics&k=${'f'.repeat(64)}`);
+  assert.ok(last.events.length >= 1);
+  reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', total: 0 }; };
+  assert.equal(await cal.disableCalendar(), true);
+  assert.equal(last.off, true);
+  assert.deepEqual(cal.calendarState(), { on: false });
+});
+
+test('tắt lúc mất mạng: lần sau có mạng tự gửi lại yêu cầu gỡ', async () => {
+  let sent = 0;
+  reply = (body) => { if (body.off) sent++; return { ok: false, error: 'network', message: 'mất mạng' }; };
+  globalThis.fetch = async (_url, opts = {}) => {
+    const body = JSON.parse(opts.body || '{}');
+    if (body.off) { sent++; throw new TypeError('Failed to fetch'); }
+    return { text: async () => JSON.stringify(reply(body)) };
+  };
+  mem['ct.cal'] = JSON.stringify({ on: true });
+  assert.equal(await cal.disableCalendar(), false);
+  assert.deepEqual(cal.calendarState(), { on: false, pendingOff: true });
+  globalThis.fetch = async (_url, opts = {}) => {
+    const body = JSON.parse(opts.body || '{}');
+    if (body.off) sent++;
+    return { text: async () => JSON.stringify({ ok: true, v: 5, mode: 'ics', total: 0 }) };
+  };
+  await cal.syncCalendar();
+  assert.equal(sent, 2);
+  assert.deepEqual(cal.calendarState(), { on: false });
+});
