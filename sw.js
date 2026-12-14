@@ -1,7 +1,7 @@
 // Service worker: cache giao diện để mở app tức thì và dùng được khi mất mạng.
 // MỖI LẦN SỬA GIAO DIỆN, TĂNG VERSION (v1 → v2…). Mỗi phiên bản được cache trọn bộ cùng lúc,
 // nên app không bao giờ chạy lẫn file cũ với file mới; trang tự tải lại khi bản mới sẵn sàng.
-const VERSION = 'chi-tieu-v4';
+const VERSION = 'chi-tieu-v5';
 const FONT_CACHE = 'chi-tieu-fonts';
 // demo-seed.js chỉ dùng cho bản thiết kế (?demo) nên không cache.
 const SHELL = [
