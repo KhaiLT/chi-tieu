@@ -14,6 +14,7 @@ var DEFAULT_BUDGETS = [['Khác', 0]];
  * Chạy lại bao nhiêu lần cũng được: không xoá dữ liệu đã có, không ghi đè cài đặt/ngân sách đang dùng.
  */
 function setup() {
+  requireAllPermissions_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   initDataSpreadsheet_(ss);
   ensureRegistry_();
@@ -21,6 +22,15 @@ function setup() {
   Logger.log(admin
     ? 'Xong! Quản trị viên: ' + admin.email + '. Bước tiếp theo: Deploy → Manage deployments → New version.'
     : 'Xong phần bảng. Bước tiếp theo: Project Settings → Script Properties → thêm ADMIN_EMAIL rồi chạy lại setup().');
+}
+
+/**
+ * Màn hình cấp quyền của Google cho bỏ chọn từng quyền, và lần chạy sau không tự hỏi lại. Web App chạy bằng quyền
+ * của quản trị viên nên thiếu quyền gửi thư là không ai nhận được mã đăng nhập: buộc hỏi đủ mọi quyền, rồi thử thật.
+ */
+function requireAllPermissions_() {
+  if (typeof ScriptApp !== 'undefined' && ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  Logger.log('Quyền gửi thư: OK, hôm nay còn gửi được ' + MailApp.getRemainingDailyQuota() + ' thư.');
 }
 
 /** Tạo bảng dữ liệu + CaiDat + NganSach + TongHop cho một Google Sheet (Sheet chính hoặc Sheet người dùng mới). */

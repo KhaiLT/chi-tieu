@@ -52,7 +52,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 ### 3. Chạy `setup()` và cấp quyền
 
 1. Ở thanh trên của Apps Script, chọn hàm **`setup`** → **Chạy**.
-2. Google hỏi quyền → **Xem xét quyền** → chọn tài khoản. Ứng dụng cần quyền **Google Sheets**, **Google Drive**
+2. Google hỏi quyền → **Xem xét quyền** → chọn tài khoản → **đánh dấu tất cả các ô quyền**. Ứng dụng cần quyền **Google Sheets**, **Google Drive**
    (tạo Sheet cho người dùng mới) và **gửi email** (thư mã đăng nhập).
 3. Nếu thấy "Google chưa xác minh ứng dụng này": **Nâng cao → Đi tới … (không an toàn)** → **Cho phép**.
    (Đây là mã do chính bạn dán vào, chạy dưới tài khoản của bạn.)
@@ -287,6 +287,7 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 
 | Thông báo | Cách xử lý |
 |---|---|
+| **Bạn không có quyền thực hiện lệnh gọi MailApp…** (khi gửi mã) | Lúc cấp quyền, ô *Gửi email* chưa được chọn. Chạy lại `setup()` và đánh dấu **tất cả** các ô quyền; nhật ký phải có dòng "Quyền gửi thư: OK". Google không hỏi lại thì vào myaccount.google.com/connections, xoá quyền của dự án rồi chạy lại `setup()`. |
 | Không nhận được thư mã | Xem thư mục Spam/Quảng cáo; thư gửi từ Gmail của quản trị viên. Đợi 1 phút rồi bấm **Gửi lại mã**. |
 | **Vừa gửi mã, đợi 1 phút** / **Đã gửi quá nhiều mã** / **Đang có nhiều lượt đăng ký** | Giới hạn chống spam: 1 mã/phút, 5 mã/giờ mỗi email, tổng 10 mã/giờ cho email chưa đăng ký. Đợi rồi thử lại. |
 | **Hôm nay đã gửi quá nhiều mã** | Gmail của quản trị viên sắp hết quota gửi thư trong ngày; thử lại ngày mai. |
