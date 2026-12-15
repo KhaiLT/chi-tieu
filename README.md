@@ -35,10 +35,10 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 
 1. Vào <https://sheets.new> để tạo một Google Sheet mới, đặt tên ví dụ **Chi tiêu**.
 2. Trên thanh menu chọn **Tiện ích mở rộng → Apps Script**.
-3. Dự án có **8 file** `.gs` trong thư mục [`apps-script/`](apps-script/). Với mỗi file:
+3. Dự án có **9 file** `.gs` trong thư mục [`apps-script/`](apps-script/). Với mỗi file:
    - `Code.gs`: xoá hết nội dung có sẵn trong file `Code.gs` của dự án rồi dán toàn bộ nội dung vào.
    - Các file còn lại: bấm **+ → Tập lệnh**, đặt **đúng tên** (không cần gõ `.gs`), dán toàn bộ nội dung:
-     `auth-otp-sessions`, `users-registry`, `data-tables`, `setup-summary`, `calendar-sync`, `calendar-ics`, `admin-users`.
+     `auth-otp-sessions`, `users-registry`, `data-tables`, `data-read`, `setup-summary`, `calendar-sync`, `calendar-ics`, `admin-users`.
 4. Bấm **Lưu** (hình đĩa mềm).
 
 ### 2. Đặt email quản trị viên (Script Properties)
@@ -100,7 +100,8 @@ Sửa file `.gs` xong phải tạo **phiên bản mới**, nếu không Web App 
 URL giữ nguyên. (Đừng dùng "Tùy chọn triển khai mới" — cách đó tạo URL mới, phải sửa lại `js/app-config.js`.)
 
 **Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng `VERSION` ở đầu
-`sw.js` (ví dụ `chi-tieu-v9` → `chi-tieu-v10`). Thêm file mới thì thêm vào danh sách `SHELL` trong `sw.js`.
+`sw.js` (ví dụ `chi-tieu-v10` → `chi-tieu-v11`). Thêm file `.js` mới thì thêm vào danh sách `SHELL` trong `sw.js` **và** một dòng
+`<link rel="modulepreload">` trong `index.html` (`npm test` báo nếu hai nơi lệch nhau).
 App trên điện thoại nhận bản mới từ lần mở thứ hai trở đi.
 
 ---
@@ -115,7 +116,7 @@ viên**, mọi giao dịch, thẻ, cài đặt giữ nguyên. Làm theo đúng t
 2. Google Sheet → **Tệp → Tạo bản sao** (bản dự phòng; không cần đụng tới nếu mọi thứ ổn).
 3. Trong Apps Script, chép nội dung `Code.gs` cũ ra một file trên máy (để quay lại nếu cần).
 
-**1. Thay mã Apps Script** — làm như bước 1 phần *Cài mới*: thay `Code.gs`, thêm 7 file còn lại.
+**1. Thay mã Apps Script** — làm như bước 1 phần *Cài mới*: thay `Code.gs`, thêm 8 file còn lại.
 Các khoá `SECRET_TOKEN`, `CALENDAR_ID` cũ trong Script Properties cứ để nguyên (`CALENDAR_ID` vẫn được dùng;
 `SECRET_TOKEN` không còn dùng, xoá sau khi nâng cấp xong).
 
@@ -136,7 +137,7 @@ Dữ liệu cũ trên máy được giữ và gắn với tài khoản của b�
 có Sheet mới `Chi tiêu – <email>` trong Drive, không thấy dữ liệu của bạn. Thử luôn **Nhắc hạn thẻ → Tạo lịch nhắc hạn thẻ →
 Thêm vào Lịch iPhone** trên iPhone thật để chắc lịch đăng ký chạy.
 
-**Quay lại bản cũ nếu có lỗi:** trong Apps Script xoá 7 file mới, dán lại `Code.gs` cũ, tạo phiên bản mới; tải lại giao
+**Quay lại bản cũ nếu có lỗi:** trong Apps Script xoá 8 file mới, dán lại `Code.gs` cũ, tạo phiên bản mới; tải lại giao
 diện cũ lên GitHub (thẻ git `backup-truoc-nhieu-nguoi-dung`). Dữ liệu ghi bằng bản mới vẫn đọc được ở bản cũ
 (cùng các trang, cùng cột); hai trang ẩn thừa không ảnh hưởng.
 
@@ -340,7 +341,8 @@ design/                            trang tài liệu thiết kế (luồng, màn
 apps-script/Code.gs                điều phối yêu cầu (danh sách thao tác ở đầu file)
 apps-script/auth-otp-sessions.gs   mã OTP qua email, phiên đăng nhập
 apps-script/users-registry.gs      bảng người dùng, tạo Sheet cho người mới
-apps-script/data-tables.gs         đọc/ghi các trang dữ liệu
+apps-script/data-tables.gs         ghi các trang dữ liệu (gộp các dòng liền nhau thành một lần ghi)
+apps-script/data-read.gs           đọc toàn bộ dữ liệu một người dùng
 apps-script/setup-summary.gs       setup(), trang TongHop
 apps-script/calendar-sync.gs       Google Lịch của quản trị viên
 apps-script/calendar-ics.gs        lịch đăng ký (ICS) cho người dùng khác
@@ -355,7 +357,7 @@ Khoá `localStorage` (phần `<uid>` là mã của tài khoản đang đăng nh�
 |---|---|
 | `ct.session` | phiên đăng nhập (token, email, vai trò, tên, đã thiết lập) |
 | `ct.config` | (bản cũ) URL Web App — chỉ dùng khi `js/app-config.js` để trống |
-| `ct.u.<uid>.cache.v1` | bản sao dữ liệu |
+| `ct.u.<uid>.cache.v2` | bản sao dữ liệu, dạng gọn (tên cột một lần + mảng từng dòng); bộ nhớ đầy thì bị bỏ trước để hàng đợi luôn lưu được |
 | `ct.u.<uid>.queue` | hàng đợi thao tác chờ gửi |
 | `ct.u.<uid>.ui.onboarded` | đã xong thiết lập ban đầu trên máy này |
 | `ct.u.<uid>.ui.quick-cards` | thẻ ghi nhanh khi chưa tải được từ Sheet |

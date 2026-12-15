@@ -1,6 +1,6 @@
 // Màn Cài đặt: danh sách tóm tắt; chạm một dòng mở sheet sửa riêng phần đó (bản nháp + nút Lưu, lưu xong có hoàn tác).
 import {
-  state, categories, sources, fixedItems, saveSettings, refresh, flush, pendingCount, logout, getSession,
+  state, categories, sources, fixedItems, saveSettings, refresh, pendingCount, getSession,
   fmtVND, creditCards, cardUndoDefaults,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
@@ -9,6 +9,7 @@ import { syncPill } from '../ui/parts.js';
 import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { cardsCount } from '../sheets/quick-cards-sheet.js';
+import { initLogout } from '../sheets/logout-sheet.js';
 import {
   dots, undots, summaryHTML, planBody, budgetsBody, fixedBody,
 } from './settings-sections.js';
@@ -148,22 +149,6 @@ function save() {
   toast(undo ? `Đã lưu ${EDITORS[kind].title.toLowerCase()}` : 'Không có gì thay đổi', { undo });
 }
 
-/** Đăng xuất: gửi nốt hàng đợi nếu được; còn khoản chưa gửi thì nói rõ sẽ mất. */
-async function openLogout() {
-  if (window.__demo) { toast('Bản mẫu không đăng xuất'); return; }
-  if (pendingCount() && navigator.onLine !== false) await flush();
-  const n = pendingCount();
-  const msg = n
-    ? `<b>${n} khoản</b> chưa lưu lên Google Sheet sẽ bị xoá khỏi máy này. Kết nối mạng rồi đợi đồng bộ xong để giữ lại.`
-    : 'Dữ liệu đã nằm trên Google Sheet của bạn; đăng nhập lại là thấy đủ. Dữ liệu trên máy này sẽ được xoá.';
-  openSheet(`<div class="sheet-head"><h2 id="sheet-title">Đăng xuất?</h2>
-      <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
-    <div class="set-row--stack"><p>${msg}</p></div>
-    <div class="sheet-foot"><button class="btn" type="button" data-act="close-sheet">Ở lại</button>
-      <button class="btn btn--danger btn--lg" type="button" data-act="logout-confirm">${icon('logout')}<span>Đăng xuất</span></button></div>`,
-  { size: 'auto', label: 'Đăng xuất' });
-}
-
 function addSource() {
   const input = $('#s-new-src');
   const name = input.value.replace(/[|,]/g, ' ').trim().replace(/\s+/g, ' '); // "|" và "," là ký tự phân cách khi lưu
@@ -176,6 +161,7 @@ function addSource() {
 }
 
 export function initSettings() {
+  initLogout();
   const body = sheetBody();
   body.addEventListener('input', onInput);
   body.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') onInput(e); });
@@ -202,13 +188,6 @@ export function initSettings() {
     'set-fx-add': () => {
       draft.fixed.push({ ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.allSources[0] });
       drawEditor(`s-fx-name-${draft.fixed.length - 1}`);
-    },
-    logout: openLogout,
-    'logout-confirm': async (el) => {
-      el.disabled = true;
-      el.textContent = 'Đang đăng xuất…';
-      await logout();
-      location.reload();
     },
     'sync-reload': async () => { const ok = await refresh(); toast(ok ? 'Đã tải dữ liệu mới nhất' : 'Chưa tải được, kiểm tra kết nối'); },
   });

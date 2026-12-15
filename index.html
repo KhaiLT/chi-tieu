@@ -26,6 +26,67 @@
   <link rel="stylesheet" href="css/lists.css">
   <link rel="stylesheet" href="css/screens.css">
   <link rel="stylesheet" href="css/cards.css">
+  <!-- Nạp trước mọi module (cùng danh sách SHELL trong sw.js), không chờ lần lượt theo chuỗi import -->
+  <link rel="modulepreload" href="js/actions.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/app-config.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/cache-pack.js">
+  <link rel="modulepreload" href="js/calc-account-balances.js">
+  <link rel="modulepreload" href="js/calc-amount-suggest.js">
+  <link rel="modulepreload" href="js/calc-card-calendar.js">
+  <link rel="modulepreload" href="js/calc-card-pick.js">
+  <link rel="modulepreload" href="js/calc-card-reminders.js">
+  <link rel="modulepreload" href="js/calc-credit-cards.js">
+  <link rel="modulepreload" href="js/calc-daily-budget.js">
+  <link rel="modulepreload" href="js/calc-debt.js">
+  <link rel="modulepreload" href="js/calc-habits.js">
+  <link rel="modulepreload" href="js/calc-month.js">
+  <link rel="modulepreload" href="js/card-calendar.js">
+  <link rel="modulepreload" href="js/card-reminders.js">
+  <link rel="modulepreload" href="js/core.js">
+  <link rel="modulepreload" href="js/credit-cards.js">
+  <link rel="modulepreload" href="js/defaults.js">
+  <link rel="modulepreload" href="js/onboarding-presets.js">
+  <link rel="modulepreload" href="js/onboarding-result.js">
+  <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/local-storage.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/quick-cards.js">
+  <link rel="modulepreload" href="js/quick-parse.js">
+  <link rel="modulepreload" href="js/screens/debts.js">
+  <link rel="modulepreload" href="js/screens/history.js">
+  <link rel="modulepreload" href="js/screens/login.js">
+  <link rel="modulepreload" href="js/screens/onboarding.js">
+  <link rel="modulepreload" href="js/screens/onboarding-steps.js">
+  <link rel="modulepreload" href="js/screens/overview-sections.js">
+  <link rel="modulepreload" href="js/screens/overview-today.js">
+  <link rel="modulepreload" href="js/screens/overview.js">
+  <link rel="modulepreload" href="js/screens/report.js">
+  <link rel="modulepreload" href="js/screens/settings-sections.js">
+  <link rel="modulepreload" href="js/screens/settings-sources.js">
+  <link rel="modulepreload" href="js/screens/settings.js">
+  <link rel="modulepreload" href="js/sheets/add-sheet.js">
+  <link rel="modulepreload" href="js/sheets/admin-users-sheet.js">
+  <link rel="modulepreload" href="js/sheets/calendar-section.js">
+  <link rel="modulepreload" href="js/sheets/credit-card-form.js">
+  <link rel="modulepreload" href="js/sheets/credit-cards-sheet.js">
+  <link rel="modulepreload" href="js/sheets/debt-forms.js">
+  <link rel="modulepreload" href="js/sheets/logout-sheet.js">
+  <link rel="modulepreload" href="js/sheets/quick-cards-sheet.js">
+  <link rel="modulepreload" href="js/sheets/reminders-sheet.js">
+  <link rel="modulepreload" href="js/sheets/spend-detail.js">
+  <link rel="modulepreload" href="js/sheets/spend-quick.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/sync.js">
+  <link rel="modulepreload" href="js/ui/amount-field.js">
+  <link rel="modulepreload" href="js/ui/card-pick.js">
+  <link rel="modulepreload" href="js/ui/dom.js">
+  <link rel="modulepreload" href="js/ui/icons.js">
+  <link rel="modulepreload" href="js/ui/parts.js">
+  <link rel="modulepreload" href="js/ui/sheet.js">
+  <link rel="modulepreload" href="js/ui/swipe.js">
+  <link rel="modulepreload" href="js/ui/toast.js">
   <script>
     // Chế độ ?demo (bản thiết kế): dùng bộ nhớ tạm thay localStorage để không bao giờ chạm dữ liệu thật.
     if (new URLSearchParams(location.search).has('demo')) {

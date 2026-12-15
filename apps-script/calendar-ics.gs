@@ -56,7 +56,9 @@ function icsText_(key) {
     var hit = cache.get(lookup);
     if (hit) return hit;
     var email = PropertiesService.getScriptProperties().getProperty(lookup);
-    var user = email ? findUser_(email) : null;
+    // Chỉ đọc bộ nhớ đệm tài khoản, không ghi: ghi từ ngoài khoá có thể đè trạng thái vừa bị khoá.
+    var cachedUser = email ? cache.get('usr:' + email) : null;
+    var user = cachedUser ? JSON.parse(cachedUser) : email ? findUser_(email) : null;
     if (user && user.trang_thai !== 'locked') {
       var sh = userSpreadsheet_(user).getSheetByName(ICS_SHEET);
       if (sh && safeEqual_(String(sh.getRange(1, 1).getValue()), key)) {

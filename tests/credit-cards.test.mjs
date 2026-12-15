@@ -8,7 +8,7 @@ globalThis.localStorage = {
   removeItem: (k) => mem.delete(k), clear: () => mem.clear(),
 };
 
-const cc = await import('../js/calc-credit-cards.js');
+const cc = { ...await import('../js/calc-credit-cards.js'), ...await import('../js/calc-card-pick.js') };
 const rem = await import('../js/calc-card-reminders.js');
 const bal = await import('../js/calc-account-balances.js');
 const { parseQuick } = await import('../js/quick-parse.js');

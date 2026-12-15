@@ -1,4 +1,4 @@
-/** Bảng dữ liệu của một người dùng: ghi theo thao tác, đọc toàn bộ. Mọi hàm nhận `ss` = Google Sheet của người đó. */
+/** Bảng dữ liệu của một người dùng: ghi theo thao tác (đọc ở data-read.gs). Mọi hàm nhận `ss` = Google Sheet của người đó. */
 
 var SHEETS = {
   tx: {
@@ -50,6 +50,7 @@ function applyOps_(ss, ops, user) {
       skipped.push({ index: i, message: String(err.message || err) });
     }
   });
+  Object.keys(tables).forEach(function (k) { tables[k].flush(); });
   return skipped;
 }
 
@@ -64,30 +65,55 @@ function columnFormat_(h) {
   return BOOL_FIELDS[h] ? 'General' : '@'; // '@' = văn bản thuần, giữ nguyên "2026-12-09"
 }
 
+/**
+ * Bảng của một lần gửi. Dòng thêm/sửa được gom lại và ghi một lần cho mỗi đoạn dòng liền nhau (flush), vì mỗi lần
+ * gọi Sheet tốn cả trăm ms trong lúc giữ khoá chung của mọi người dùng. Xoá dòng làm dịch các dòng sau nên ghi hết
+ * phần đang gom trước khi xoá.
+ */
 function openTable_(ss, key) {
   var cfg = SHEETS[key];
   var sh = cfg.optional && !ss.getSheetByName(cfg.name) ? createTable_(ss, cfg) : sheetOrThrow_(ss, cfg.name);
   var last = sh.getLastRow();
   var ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
   var formats = cfg.headers.map(columnFormat_);
+  var pending = {}; // số dòng → giá trị
+  var maxRows = 0;
+
+  function flush() {
+    var rows = Object.keys(pending).map(Number).sort(function (a, b) { return a - b; });
+    if (!rows.length) return;
+    if (!maxRows) maxRows = sh.getMaxRows();
+    var need = rows[rows.length - 1];
+    if (need > maxRows) { sh.insertRowsAfter(maxRows, need - maxRows + 200); maxRows = need + 200; }
+    for (var i = 0; i < rows.length;) {
+      var j = i;
+      while (j + 1 < rows.length && rows[j + 1] === rows[j] + 1) j++;
+      var block = rows.slice(i, j + 1).map(function (r) { return pending[r]; });
+      var range = sh.getRange(rows[i], 1, block.length, cfg.headers.length);
+      range.setNumberFormats(block.map(function () { return formats; }));
+      range.setValues(block);
+      i = j + 1;
+    }
+    pending = {};
+  }
+
   return {
     upsert: function (row) {
       var id = validId_(row.id);
       var values = cfg.headers.map(function (h) { return toCell_(h, row[h]); });
       var idx = ids.indexOf(id);
-      var r = idx >= 0 ? idx + 2 : ids.length + 2;
-      if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
-      var range = sh.getRange(r, 1, 1, values.length);
-      range.setNumberFormats([formats]);
-      range.setValues([values]);
-      if (idx < 0) ids.push(id);
+      if (idx < 0) { ids.push(id); idx = ids.length - 1; }
+      pending[idx + 2] = values;
     },
     remove: function (id) {
       var idx = ids.indexOf(String(id));
       if (idx < 0) return; // đã xoá rồi → coi như xong
+      flush();
       sh.deleteRow(idx + 2);
+      if (maxRows) maxRows--;
       ids.splice(idx, 1);
     },
+    flush: flush,
   };
 }
 
@@ -153,46 +179,4 @@ function writeBudgets_(ss, list) {
     sh.getRange(names.length + 1, 1, 1, 2).setValues([[toCell_('nhom', nhom), amount]]);
     names.push(nhom);
   });
-}
-
-function readAll_(ss) {
-  return {
-    tx: readTable_(ss, 'tx'), debts: readTable_(ss, 'debt'), payments: readTable_(ss, 'pay'),
-    settings: readSettings_(ss), budgets: readBudgets_(ss),
-  };
-}
-
-function fromCell_(h, v) {
-  if (v instanceof Date) {
-    return Utilities.formatDate(v, Session.getScriptTimeZone(), h === 'tao_luc' ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
-  }
-  if (h === 'so_tien') return Number(v) || 0;
-  if (BOOL_FIELDS[h]) return v === true || String(v).toUpperCase() === 'TRUE';
-  var s = String(v);
-  return /^'[=+\-@]/.test(s) ? s.slice(1) : s;
-}
-
-function readTable_(ss, key) {
-  var cfg = SHEETS[key];
-  if (cfg.optional && !ss.getSheetByName(cfg.name)) return [];
-  var values = sheetOrThrow_(ss, cfg.name).getDataRange().getValues();
-  return values.slice(1).filter(function (r) { return String(r[0]) !== ''; }).map(function (r) {
-    var o = {};
-    cfg.headers.forEach(function (h, i) { o[h] = fromCell_(h, r[i] === undefined ? '' : r[i]); });
-    return o;
-  });
-}
-
-function readSettings_(ss) {
-  var out = {};
-  sheetOrThrow_(ss, 'CaiDat').getDataRange().getValues().slice(1).forEach(function (r) {
-    if (String(r[0])) out[String(r[0])] = NUMBER_SETTINGS[r[0]] ? Number(r[1]) || 0 : fromCell_('', r[1]);
-  });
-  return out;
-}
-
-function readBudgets_(ss) {
-  return sheetOrThrow_(ss, 'NganSach').getDataRange().getValues().slice(1)
-    .filter(function (r) { return String(r[0]).trim(); })
-    .map(function (r) { return { nhom: String(r[0]).trim(), ngan_sach_thang: Number(r[1]) || 0 }; });
 }

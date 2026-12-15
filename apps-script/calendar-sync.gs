@@ -51,10 +51,10 @@ function calEvent_(e) {
  * không còn trong danh sách (đã tất toán, đổi ngày, xoá thẻ). Sự kiện đã qua giữ lại làm lịch sử;
  * sự kiện người dùng tự thêm vào lịch này (không có thẻ ct_key) không bị đụng tới.
  */
-function syncCalendar_(events) {
+function syncCalendar_(events, cal) {
   if (!Array.isArray(events) || events.length > MAX_EVENTS) throw apiError_('bad_request', 'Danh sách sự kiện không hợp lệ');
   var list = events.map(calEvent_);
-  var cal = cardCalendar_();
+  cal = cal || cardCalendar_();
   var now = new Date();
   var n = { created: 0, updated: 0, deleted: 0 };
   var found = {};

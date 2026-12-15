@@ -162,6 +162,22 @@ function requireSession_(token) {
   return user;
 }
 
+/**
+ * Phiên và tài khoản đều đang trong bộ nhớ đệm thì kiểm tra không cần đọc/ghi bảng, nên không cần khoá chung.
+ * Thiếu một trong hai thì trả về null để kiểm tra đầy đủ trong khoá: đọc bảng ngoài khoá rồi ghi lại bộ nhớ đệm
+ * có thể ghi đè trạng thái vừa bị khoá.
+ */
+function cachedSessionUser_(token) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+  var cache = CacheService.getScriptCache();
+  var email = cache.get('ses:' + sha256Hex_(token));
+  var hit = email && cache.get('usr:' + email);
+  if (!hit) return null;
+  var user = JSON.parse(hit);
+  if (user.trang_thai === 'locked') throw apiError_('account_locked', 'Tài khoản đã bị khoá, hãy liên hệ quản trị viên');
+  return user;
+}
+
 function logout_(token) {
   if (typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)) {
     var hash = sha256Hex_(token);

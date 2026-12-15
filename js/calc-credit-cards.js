@@ -1,7 +1,7 @@
 // Thẻ tín dụng: đọc cấu hình thẻ, tính kỳ sao kê, hạn tất toán, số ngày miễn lãi và các mốc nhắc (hàm thuần).
 // Hai góc nhìn tách bạch: khoản quẹt thẻ trừ vào ngân sách tháng ngay ngày quẹt (calc-month),
 // còn ở đây khoản đó được gom theo kỳ sao kê để biết ngày nào cần chuẩn bị bao nhiêu tiền.
-import { parseISO, isoDate, addDays, daysBetween, stripAccents } from './format.js';
+import { parseISO, isoDate, addDays, daysBetween, stripAccents, sumAmount as sum } from './format.js';
 
 /** Tên nguồn kiểu cũ ("Thẻ tín dụng") trước khi có danh sách thẻ riêng. */
 export const LEGACY_CREDIT = /tín dụng|credit/i;
@@ -25,7 +25,7 @@ export function suggestCloseDay(dueDay, graceDays) {
 export const slugId = (name) => `c_${stripAccents(name).replace(/[^a-z0-9]+/g, '') || 'the'}`;
 /** Từ chung chung không dùng làm viết tắt / từ khoá riêng của một thẻ ("Thẻ VIB" → VIB, không phải THẺ). */
 const GENERIC = new Set(['the', 'tin', 'dung', 'visa', 'master', 'mastercard', 'credit', 'card', 'jcb']);
-const isGeneric = (w) => GENERIC.has(stripAccents(w));
+export const isGeneric = (w) => GENERIC.has(stripAccents(w));
 export const autoShort = (name) => {
   const words = String(name || '').trim().split(/\s+/).filter(Boolean);
   const w = words.find((x) => !isGeneric(x) && !/^\d+$/.test(x)) || words[0] || '';
@@ -146,7 +146,6 @@ export function defaultStart(card, today) {
 
 /* ───── Dư nợ theo kỳ ───── */
 
-const sum = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
 const maxStr = (a, b) => (a > b ? a : b);
 
 /** Lần tất toán của thẻ, mới nhất trước. */
@@ -187,22 +186,3 @@ export function cardStatus(card, { tx = [], debts = [], payments = [] }, today) 
 /** Thẻ sắp tới hạn (còn ≤ `within` ngày hoặc đã quá hạn) và còn tiền chờ tất toán, gần nhất trước. */
 export const dueSoon = (statuses, within = 5) => statuses
   .filter((s) => s.pending > 0 && s.daysToDue <= within).sort((a, b) => a.daysToDue - b.daysToDue);
-
-/* ───── Chọn thẻ lúc ghi ───── */
-
-/** Thẻ được miễn lãi lâu nhất nếu quẹt ngày `iso` (gõ "thẻ" mà không nói thẻ nào thì dùng thẻ này). */
-export function bestCard(cards, iso) {
-  return cards.reduce((best, c) => (!best || graceDays(c, iso) > graceDays(best, iso) ? c : best), null);
-}
-
-/**
- * Quy tắc từ khoá cho ô gõ nhanh: viết tắt và tên (kể cả tên cũ) của từng thẻ, chữ thường.
- * Bỏ từ chung chung ("thẻ", "visa") và từ khoá trùng giữa nhiều thẻ, để "thẻ" vẫn chọn thẻ miễn lãi lâu nhất.
- */
-export function cardSourceRules(cards) {
-  const keysOf = (c) => [...new Set([c.viet_tat, ...cardNames(c)].map((s) => s.toLowerCase().trim())
-    .filter((s) => s.length >= 2 && !s.split(/\s+/).every(isGeneric)))];
-  const count = new Map();
-  cards.forEach((c) => keysOf(c).forEach((k) => count.set(k, (count.get(k) || 0) + 1)));
-  return cards.map((c) => [c.ten, keysOf(c).filter((k) => count.get(k) === 1)]);
-}

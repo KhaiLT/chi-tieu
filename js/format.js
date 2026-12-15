@@ -34,6 +34,8 @@ export function isoDate(d = new Date()) {
 }
 
 export const todayISO = () => isoDate(new Date());
+/** Tổng cột so_tien của các dòng (giao dịch, công nợ, tất toán). */
+export const sumAmount = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
 export const monthOf = (iso) => String(iso || '').slice(0, 7);
 
 export function parseISO(iso) {

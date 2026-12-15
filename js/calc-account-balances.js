@@ -1,6 +1,6 @@
 // Số dư tài khoản nhập tay và "tiền thực sự khả dụng" (hàm thuần).
 // Số dư chỉ cần nhập lại khi có tiền vào (lương…): khoản chi và khoản trả thẻ ghi sau đó tự trừ.
-const sum = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
+import { sumAmount as sum } from './format.js';
 const clean = (s) => String(s ?? '').replace(/[|\n]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Số dư nhập tay: mỗi dòng "Nguồn | số dư | lúc cập nhật (yyyy-mm-dd HH:MM:SS)". */

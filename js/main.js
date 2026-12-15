@@ -1,7 +1,7 @@
 // Khởi động giao diện mới: điều hướng theo hash (#tong-quan, #no, #lich-su, #cai-dat, #ghi), thanh tab, vẽ lại khi dữ liệu đổi.
 import {
   state, view, subscribe, notify, loadCache, saveNow, startSync, flush, refresh, addMonths, monthOf, todayISO,
-  addFixedForMonth, debtorGroups, fmtShort, isLoggedIn, isAuthBlocked, onAuthLost, pendingCount,
+  addFixedForMonth, debtorGroups, fmtShort, isLoggedIn, isAuthBlocked, onAuthLost, pendingCount, onStorageFull,
 } from './core.js';
 import { $, $$, initActs, onAct } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -162,6 +162,12 @@ async function boot() {
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
   initCreditSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);
+  let warnedFull = false;
+  onStorageFull(() => {
+    if (warnedFull) return;
+    warnedFull = true;
+    toast('Bộ nhớ trên máy đã đầy. Hãy giữ kết nối mạng để khoản vừa ghi được gửi lên Sheet.', { ms: 9000 });
+  });
 
   const demo = params.has('demo') ? await import('./demo-seed.js') : null;
   const loggedIn = isLoggedIn();

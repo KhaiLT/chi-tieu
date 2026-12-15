@@ -24,6 +24,7 @@ class FakeRange {
   }
   setValues(v) {
     if (v.length !== this.nr || v.some((row) => row.length !== this.nc)) throw new Error('Kích thước không khớp');
+    this.sheet.writeCalls = (this.sheet.writeCalls || 0) + 1; // để test đếm số lần ghi
     this.cells((R, C, r, c) => this.sheet.set(R, C, v[r][c]));
     return this;
   }

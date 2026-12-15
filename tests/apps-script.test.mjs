@@ -253,3 +253,33 @@ test('Google Lịch: chưa cấp quyền báo calendar_auth; dữ liệu sai b�
   assert.equal(app.post({ session: app.S, action: 'calendar', events: 'x' }).error, 'bad_request');
   assert.equal(app.post({ session: 'sai', action: 'calendar', events: [] }).error, 'unauthorized');
 });
+
+test('một lần gửi nhiều khoản: ghi gộp theo đoạn dòng liền nhau; thêm, sửa, xoá xen kẽ vẫn đúng', () => {
+  const app = fresh();
+  const tx = app.ss.getSheetByName('GiaoDich');
+  app.post({ session: app.S, ops: [{ op: 'upsert', sheet: 'tx', row: row('t0') }] });
+  tx.writeCalls = 0;
+  const ops = Array.from({ length: 30 }, (_, i) => ({ op: 'upsert', sheet: 'tx', row: row(`n${i}`, { so_tien: 1000 + i }) }));
+  assert.equal(app.post({ session: app.S, ops }).applied, 30);
+  assert.equal(tx.writeCalls, 1, '30 dòng mới liền nhau: một lần ghi');
+
+  const r = app.post({ session: app.S, ops: [
+    { op: 'upsert', sheet: 'tx', row: row('n1', { so_tien: 7 }) }, // sửa dòng đã có
+    { op: 'upsert', sheet: 'tx', row: row('x1') }, // dòng mới
+    { op: 'delete', sheet: 'tx', id: 't0' }, // xoá làm dịch dòng: phần đang gom phải ghi trước
+    { op: 'upsert', sheet: 'tx', row: row('x2') },
+    { op: 'upsert', sheet: 'tx', row: row('x1', { ghi_chu: 'sua lai' }) },
+    { op: 'delete', sheet: 'tx', id: 'x2' },
+    { op: 'upsert', sheet: 'tx', row: { id: 'bad', so_tien: 'abc' } }, // dữ liệu sai: bỏ qua, không chặn cả lần gửi
+  ] });
+  assert.deepEqual([r.applied, r.skipped.map((s) => s.index)], [6, [6]]);
+  const data = app.post({ action: 'all', session: app.S }).data.tx;
+  const byId = Object.fromEntries(data.map((t) => [t.id, t]));
+  assert.equal(data.length, 31);
+  assert.equal(byId.t0, undefined);
+  assert.equal(byId.x2, undefined);
+  assert.equal(byId.n1.so_tien, 7);
+  assert.equal(byId.x1.ghi_chu, 'sua lai');
+  assert.equal(byId.n29.so_tien, 1029);
+  assert.equal(new Set(data.map((t) => t.id)).size, data.length, 'không có dòng trùng');
+});
