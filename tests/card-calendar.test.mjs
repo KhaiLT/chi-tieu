@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 
 const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
-mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec', token: 't' });
+mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec' });
+mem['ct.session'] = JSON.stringify({ token: 'a'.repeat(64), uid: 'u1', email: 'admin@example.com', role: 'admin', onboarded: true });
 
 const calls = [];
 let reply = () => ({ ok: true, v: 3, calendar: 'Hạn thẻ tín dụng', total: 0 });
@@ -16,6 +17,7 @@ globalThis.fetch = async (_url, opts = {}) => {
 
 const { calendarEvents, hashEvents, setData, state } = await import('../js/core.js');
 const cal = await import('../js/card-calendar.js');
+const { apiUrl } = await import('../js/api.js');
 
 const VIB = 'c_vib | VIB mùng 5 | 5 | 55 | 10 | | xanh | VIB | 2026-11-11';
 const swipe = (id, ngay, so_tien) => ({ id, ngay, so_tien, nhom: 'Ăn trưa', nguon: 'VIB mùng 5', tao_luc: `${ngay} 12:00:00` });
@@ -75,4 +77,43 @@ test('chỉ gửi khi danh sách đổi; lỗi quyền Lịch không gọi lại
   assert.equal(await cal.disableCalendar(), true);
   assert.deepEqual(calls.at(-1), [], 'tắt: gửi danh sách rỗng để gỡ các hạn sắp tới');
   assert.equal(cal.calendarState().on, false);
+});
+
+test('người không phải quản trị viên: nhận link lịch đăng ký; tắt thì báo máy chủ huỷ link', async () => {
+  mem['ct.session'] = JSON.stringify({ token: 'b'.repeat(64), uid: 'u1', email: 'an@gmail.com', role: 'user', onboarded: true });
+  const today = new Date().toISOString().slice(0, 10);
+  setData({ tx: [swipe('t1', today, 300000)], debts: [], payments: [], settings: { the_tin_dung: VIB }, budgets: [] });
+  let last = null;
+  reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', calendar: 'Hạn thẻ tín dụng', total: 1, key: 'f'.repeat(64) }; };
+  assert.equal(await cal.enableCalendar(), true);
+  const url = cal.calendarState().ics;
+  const base = apiUrl(); // URL thật trong js/app-config.js, hoặc ct.config khi để trống
+  assert.equal(url, `${base}?action=ics&k=${'f'.repeat(64)}`);
+  assert.equal(cal.webcalUrl(url), `${base.replace(/^https:/, 'webcal:')}?action=ics&k=${'f'.repeat(64)}`);
+  assert.ok(last.events.length >= 1);
+  reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', total: 0 }; };
+  assert.equal(await cal.disableCalendar(), true);
+  assert.equal(last.off, true);
+  assert.deepEqual(cal.calendarState(), { on: false });
+});
+
+test('tắt lúc mất mạng: lần sau có mạng tự gửi lại yêu cầu gỡ', async () => {
+  let sent = 0;
+  reply = (body) => { if (body.off) sent++; return { ok: false, error: 'network', message: 'mất mạng' }; };
+  globalThis.fetch = async (_url, opts = {}) => {
+    const body = JSON.parse(opts.body || '{}');
+    if (body.off) { sent++; throw new TypeError('Failed to fetch'); }
+    return { text: async () => JSON.stringify(reply(body)) };
+  };
+  mem['ct.cal'] = JSON.stringify({ on: true });
+  assert.equal(await cal.disableCalendar(), false);
+  assert.deepEqual(cal.calendarState(), { on: false, pendingOff: true });
+  globalThis.fetch = async (_url, opts = {}) => {
+    const body = JSON.parse(opts.body || '{}');
+    if (body.off) sent++;
+    return { text: async () => JSON.stringify({ ok: true, v: 5, mode: 'ics', total: 0 }) };
+  };
+  await cal.syncCalendar();
+  assert.equal(sent, 2);
+  assert.deepEqual(cal.calendarState(), { on: false });
 });

@@ -1,74 +1,53 @@
-// Đồng bộ với Apps Script: hàng đợi offline, gửi nền, tải mới dữ liệu.
-import { state, setData, applyOp, commit, notify, readJSON, writeJSON } from './store.js';
+// Đồng bộ với Apps Script: hàng đợi offline, gửi nền, tải mới dữ liệu. Mọi yêu cầu kèm phiên đăng nhập.
+import { state, setData, applyOp, commit, notify, readJSON, writeJSON, storageScope, SESSION_KEY } from './store.js';
 import { uid } from './format.js';
-import { API_VERSION, needsNewApi, splitForOldApi } from './sync-api-compat.js';
+import { post, apiUrl, online, AUTH_ERRORS } from './api.js';
+import { getSession, updateUser } from './auth.js';
 
-const CONFIG_KEY = 'ct.config';
 const QUEUE_KEY = 'ct.queue';
 const BATCH = 40;
 const RETRY_DELAYS = [3000, 10000, 30000, 60000];
 
+// Hàng đợi thuộc vùng localStorage của người đang đăng nhập (store.js chọn vùng trước khi module này nạp).
 let queue = readJSON(QUEUE_KEY, []);
 let seq = queue.reduce((m, o) => Math.max(m, o.seq || 0), 0);
 let recent = []; // thao tác gần đây, để áp lại nếu bản tải về cũ hơn
-let flushing = false;
+let flushing = null; // lần gửi đang chạy (Promise), để người khác chờ cùng thay vì bỏ qua
 let loading = false;
 let lastError = '';
 let authBlocked = false;
 let retryIdx = 0;
 let flushTimer = 0;
-// Phiên bản Web App: 0 = chưa biết. Với bản cũ, thao tác thẻ/số dư/tất toán nằm lại trong hàng đợi
-// (vẫn áp lên máy sau mỗi lần tải) tới khi Code.gs được cập nhật.
-const OUTDATED = 'Apps Script cần cập nhật Code.gs';
-let backendVersion = 0;
+const authListeners = new Set();
 
-class ApiError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
-}
+/** Đã đăng nhập và biết địa chỉ máy chủ. */
+export function isConfigured() { return Boolean(getSession()?.token && apiUrl()); }
 
-export function getConfig() { return readJSON(CONFIG_KEY, { url: '', token: '' }); }
-export function isConfigured() { const c = getConfig(); return Boolean(c.url && c.token); }
-export function setConfig(cfg) {
-  writeJSON(CONFIG_KEY, { url: String(cfg.url || '').trim(), token: String(cfg.token || '').trim() });
-  authBlocked = false; lastError = ''; retryIdx = 0;
-  notify();
-}
+/** Gọi khi phiên hết hạn / bị khoá: giao diện hiện màn đăng nhập, dữ liệu và hàng đợi vẫn giữ trên máy. */
+export function onAuthLost(fn) { authListeners.add(fn); return () => authListeners.delete(fn); }
 
 const persistQueue = () => writeJSON(QUEUE_KEY, queue);
-const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
-
-async function call(method, body) {
-  const { url, token } = getConfig();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
-  try {
-    const res = method === 'GET'
-      ? await fetch(`${url}${url.includes('?') ? '&' : '?'}action=${body.action}&token=${encodeURIComponent(token)}`,
-        { signal: ctrl.signal, cache: 'no-store', redirect: 'follow' })
-      : await fetch(url, {
-        method: 'POST', redirect: 'follow', signal: ctrl.signal,
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // tránh CORS preflight
-        body: JSON.stringify({ token, ...body }),
-      });
-    let json;
-    try { json = JSON.parse(await res.text()); } catch {
-      throw new ApiError('bad_response', 'URL Web App không đúng');
-    }
-    if (!json.ok) throw new ApiError(json.error || 'error', json.message || 'Máy chủ báo lỗi');
-    backendVersion = Number(json.v) || 1;
-    return json;
-  } catch (e) {
-    if (e instanceof ApiError) throw e;
-    throw new ApiError('network', online() ? 'Không kết nối được Web App' : 'Ngoại tuyến');
-  } finally { clearTimeout(timer); }
+/**
+ * Kèm phiên của đúng người sở hữu vùng dữ liệu đang mở. Tab khác vừa đăng nhập người khác thì phiên đã đổi:
+ * không gửi hàng đợi / tải dữ liệu bằng phiên của người khác (trang sẽ tự tải lại theo sự kiện storage).
+ */
+function call(body, opts) {
+  const s = getSession();
+  if (!s?.token || String(s.uid || '') !== storageScope()) {
+    return Promise.reject(Object.assign(new Error('Tài khoản trên máy vừa đổi'), { code: 'scope_changed' }));
+  }
+  return post({ ...body, session: s.token }, opts);
 }
 
 /** Gọi một thao tác riêng của Web App (không qua hàng đợi), ví dụ đồng bộ Google Lịch. */
-export const callApi = (body) => call('POST', body);
+export const callApi = (body) => call(body).catch((e) => { if (AUTH_ERRORS.has(e.code)) handleError(e); throw e; });
 
 function handleError(e) {
-  if (e.code === 'unauthorized') authBlocked = true;
-  lastError = e.code === 'unauthorized' ? 'Sai token' : e.message;
+  lastError = e.message;
+  if (!AUTH_ERRORS.has(e.code) || authBlocked) return;
+  authBlocked = true;
+  lastError = e.code === 'account_locked' ? 'Tài khoản đã bị khoá' : 'Cần đăng nhập lại';
+  authListeners.forEach((fn) => fn(e));
 }
 
 function scheduleRetry() {
@@ -82,26 +61,21 @@ export function flushSoon(delay = 400) {
   flushTimer = setTimeout(flush, delay);
 }
 
-/** Thao tác gửi được ngay; với bản Web App cũ thì chừa lại thao tác cần bản mới. */
-async function sendable() {
-  if (!queue.some(needsNewApi)) return queue;
-  if (!backendVersion) await call('GET', { action: 'ping' });
-  if (backendVersion >= API_VERSION) return queue;
-  queue = queue.flatMap((o) => splitForOldApi(o, () => uid('op')));
-  persistQueue();
-  return queue.filter((o) => !needsNewApi(o));
+/** Gửi các thao tác đang chờ lên Sheet theo lô. Đang gửi thì trả về chính lần gửi đó. */
+export function flush() {
+  if (flushing) return flushing;
+  if (!queue.length || !isConfigured() || authBlocked || !online()) { notify(); return Promise.resolve(); }
+  flushing = sendQueue().finally(() => { flushing = null; notify(); });
+  notify();
+  return flushing;
 }
 
-/** Gửi các thao tác đang chờ lên Sheet theo lô. */
-export async function flush() {
-  if (flushing || !queue.length || !isConfigured() || authBlocked || !online()) { notify(); return; }
-  flushing = true; notify();
+async function sendQueue() {
   try {
     let rejected = 0;
-    let ready = await sendable();
-    while (ready.length) {
-      const batch = ready.slice(0, BATCH);
-      const res = await call('POST', { ops: batch.map(({ uid: _u, seq: _s, ...op }) => op) });
+    while (queue.length) {
+      const batch = queue.slice(0, BATCH);
+      const res = await call({ ops: batch.map(({ uid: _u, seq: _s, ...op }) => op) });
       // Sheet chỉ từ chối thao tác có dữ liệu sai; gửi lại cũng vô ích nên bỏ khỏi hàng đợi và báo lỗi.
       if (res.skipped?.length) {
         rejected += res.skipped.length;
@@ -109,17 +83,13 @@ export async function flush() {
       }
       const done = new Set(batch.map((o) => o.uid));
       queue = queue.filter((o) => !done.has(o.uid));
-      ready = ready.filter((o) => !done.has(o.uid));
       persistQueue();
     }
-    const held = queue.length > 0 && backendVersion < API_VERSION;
-    lastError = rejected ? `Sheet từ chối ${rejected} thao tác` : held ? OUTDATED : '';
+    lastError = rejected ? `Sheet từ chối ${rejected} thao tác` : '';
     retryIdx = 0;
   } catch (e) {
     handleError(e);
-    scheduleRetry();
-  } finally {
-    flushing = false; notify();
+    if (e.code !== 'scope_changed') scheduleRetry(); // tài khoản vừa đổi ở tab khác: trang sẽ tự tải lại
   }
 }
 
@@ -138,14 +108,14 @@ export function enqueue(ops) {
 
 /** Tải toàn bộ dữ liệu từ Sheet, rồi áp lại các thao tác chưa có trên Sheet. */
 export async function refresh() {
-  if (!isConfigured() || loading || !online()) { notify(); return false; }
+  if (!isConfigured() || authBlocked || loading || !online()) { notify(); return false; }
   loading = true; notify();
   const startSeq = seq;
   const pendingAtStart = queue.slice(); // có thể được gửi xong trong lúc đang tải
   try {
-    const res = await call('GET', { action: 'all' });
+    const res = await call({ action: 'all' });
     setData(res.data);
-    if (backendVersion >= API_VERSION && queue.some(needsNewApi)) flushSoon(); // Code.gs vừa được cập nhật
+    updateUser(res.user);
     const seen = new Set();
     [...pendingAtStart, ...queue, ...recent.filter((o) => o.seq > startSeq)]
       .sort((a, b) => a.seq - b.seq)
@@ -153,7 +123,6 @@ export async function refresh() {
     commit();
     // Lỗi mạng cũ hết hiệu lực; riêng thông báo bị từ chối giữ lại để người dùng thấy.
     if (!queue.length && !lastError.startsWith('Sheet từ chối')) lastError = '';
-    if (lastError === OUTDATED && backendVersion >= API_VERSION) lastError = '';
     return true;
   } catch (e) {
     handleError(e);
@@ -163,23 +132,15 @@ export async function refresh() {
   }
 }
 
-/** Kiểm tra URL + token (dùng ở màn Cài đặt). */
-export async function testConnection() {
-  try {
-    await call('GET', { action: 'ping' });
-    authBlocked = false; lastError = '';
-    return { ok: true };
-  } catch (e) {
-    handleError(e);
-    return { ok: false, message: lastError };
-  } finally { notify(); }
-}
+export const pendingCount = () => queue.length;
+/** Phiên hết hạn / bị khoá: chờ người dùng đăng nhập lại. */
+export const isAuthBlocked = () => authBlocked;
 
 export function syncStatus() {
   const n = queue.length;
   const wait = n ? ` · ${n} chờ đồng bộ` : '';
-  if (!isConfigured()) return { kind: 'unconfigured', text: `Chưa kết nối Sheet${wait}`, pending: n };
-  if (authBlocked) return { kind: 'error', text: `Sai token${wait}`, pending: n };
+  if (!isConfigured()) return { kind: 'unconfigured', text: `Chưa đăng nhập${wait}`, pending: n };
+  if (authBlocked) return { kind: 'error', text: `${lastError}${wait}`, pending: n };
   if (!online()) return { kind: 'offline', text: `Ngoại tuyến${wait}`, pending: n };
   if (flushing || loading) return { kind: 'syncing', text: n ? `Đang gửi ${n} thao tác…` : 'Đang tải…', pending: n };
   if (lastError) return { kind: 'error', text: `${lastError}${wait}`, pending: n };
@@ -198,6 +159,8 @@ export function startSync() {
     if (Date.now() - state.fetchedAt > 30000) refresh();
   });
   setInterval(() => { if (queue.length && !flushing) flush(); }, 30000);
+  // Tab khác đăng nhập / đăng xuất: tải lại để tab này dùng đúng vùng dữ liệu, không trộn hai người
+  window.addEventListener('storage', (e) => { if (e.key === SESSION_KEY || e.key === null) location.reload(); });
   flush();
   refresh();
 }

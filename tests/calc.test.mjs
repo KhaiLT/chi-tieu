@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { monthStats, byCategory, bySource, monthReport, fixedStatus, toCSV, budgetLevel } from '../js/calc-month.js';
 import { streakInfo, quickButtons, lastSourceFor } from '../js/calc-habits.js';
 import { splitBill, parseNames, debtorGroups, reminderText, knownPeople, recentlyPaid } from '../js/calc-debt.js';
-import { DEFAULT_BUDGETS, DEFAULT_SETTINGS } from '../js/defaults.js';
+// Sheet lập từ bản một người dùng: nhóm và nguồn riêng của chủ Sheet.
+import { OWNER_BUDGETS, OWNER_SETTINGS as DEFAULT_SETTINGS } from '../tools/dev-owner-sample-data.mjs';
+
+const DEFAULT_BUDGETS = [...OWNER_BUDGETS, { nhom: 'Khác', ngan_sach_thang: 0 }];
 
 const tx = (ngay, so_tien, nhom, nguon = 'Tài khoản chính', extra = {}) =>
   ({ id: `t${Math.random()}`, ngay, so_tien, nhom, nguon, ghi_chu: '', co_dinh: false, nhom_bill: '', tao_luc: `${ngay} 12:00:00`, ...extra });

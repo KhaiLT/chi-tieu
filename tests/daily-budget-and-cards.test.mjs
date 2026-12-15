@@ -11,6 +11,9 @@ globalThis.localStorage = {
 const { dailyBudget } = await import('../js/calc-daily-budget.js');
 const cards = await import('../js/quick-cards.js');
 const { state } = await import('../js/core.js');
+const { OWNER_BUDGETS } = await import('../tools/dev-owner-sample-data.mjs');
+const { presetCategories } = await import('../js/onboarding-presets.js');
+state.budgets = OWNER_BUDGETS.map((b) => ({ ...b })); // Sheet lập từ bản một người dùng
 
 const settings = { thu_nhap: 21000000, tiet_kiem: 5000000 }; // được tiêu 16tr
 const t = (ngay, so_tien, extra = {}) => ({ ngay, so_tien, nhom: 'Ăn trưa', ...extra });
@@ -99,6 +102,15 @@ test('thẻ nhanh: chưa tuỳ chỉnh → lưới tự học; lưu → dùng th
   cards.saveCards([{ ghi_chu: 'Bánh mì', so_tien: 25000, nhom: 'Ăn trưa', nguon: 'Tiền mặt' }]);
   assert.deepEqual(cards.gridCards(cats).map((c) => c.ghi_chu), ['Bánh mì']);
   assert.equal(state.settings.the_nhanh, 'Bánh mì | 25000 | Ăn trưa | Tiền mặt');
+});
+
+test('thẻ nhanh: người mới chỉ thấy thẻ gợi ý của nhóm mình đã chọn', () => {
+  mem.clear(); delete state.settings.the_nhanh;
+  const cats = presetCategories('student');
+  const grid = cards.gridCards(cats);
+  assert.ok(grid.length > 0);
+  assert.ok(grid.every((c) => cats.includes(c.nhom)), 'không lộ thẻ của nhóm cũ như "Mèo", "Ăn trưa"');
+  assert.ok(grid.some((c) => c.nhom === 'Ăn uống'));
 });
 
 test('thẻ nhanh: nút tự học không ghi chú không bị mất khi sửa lần đầu, gợi ý không lặp', () => {

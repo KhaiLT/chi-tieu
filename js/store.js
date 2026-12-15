@@ -5,16 +5,63 @@ import { parseCreditCards, cardNames } from './calc-credit-cards.js';
 
 const CACHE_KEY = 'ct.cache.v1';
 
+/*
+ * Mỗi người dùng một vùng localStorage: khoá "ct.x" của người đang đăng nhập nằm ở "ct.u.<uid>.x",
+ * nên hai người dùng chung một máy không thấy dữ liệu / hàng đợi của nhau. Vùng được chọn ngay khi module nạp
+ * (đọc phiên đã lưu), trước khi sync.js đọc hàng đợi; đổi người dùng thì trang tải lại.
+ */
+export const SESSION_KEY = 'ct.session';
+const GLOBAL_KEYS = new Set([SESSION_KEY, 'ct.config']);
+
+function rawRead(key) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+
+let scope = String(rawRead(SESSION_KEY)?.uid || '');
+
+export const storageScope = () => scope;
+export const scopePrefix = (uid) => `ct.u.${uid}.`;
+
+/** Khoá thật trong localStorage cho khoá logic `key` của người đang đăng nhập. */
+export function scopedKey(key, uid = scope) {
+  return uid && key.startsWith('ct.') && !key.startsWith('ct.u.') && !GLOBAL_KEYS.has(key) ? scopePrefix(uid) + key.slice(3) : key;
+}
+
 export function readJSON(key, fallback) {
   try {
-    const v = localStorage.getItem(key);
+    const v = localStorage.getItem(scopedKey(key));
     return v ? JSON.parse(v) : fallback;
   } catch { return fallback; }
 }
 
+let locked = false;
+
 export function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* bộ nhớ đầy / chế độ riêng tư */ }
+  if (locked) return;
+  try { localStorage.setItem(scopedKey(key), JSON.stringify(value)); } catch { /* bộ nhớ đầy / chế độ riêng tư */ }
 }
+
+/**
+ * Đang đăng xuất / đổi người dùng: chặn mọi lần ghi sau đó (bản cache đang hẹn giờ, hàng đợi của lần gửi đang chạy…),
+ * để dữ liệu vừa xoá không bị ghi lại trước khi trang tải lại.
+ */
+export function lockStorage() {
+  locked = true;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+}
+
+/** Mọi khoá đang có trong localStorage (bộ nhớ giả trong test/demo có thể không liệt kê được: trả về []). */
+export function storageKeys() {
+  try {
+    if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+      return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(Boolean);
+    }
+  } catch { /* bỏ qua */ }
+  return [];
+}
+
+export function removeKey(key) { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } }
 
 export const state = {
   tx: [],
@@ -131,7 +178,7 @@ export function accounts() {
 /** Mọi nguồn chọn được khi ghi: tài khoản trước, rồi từng thẻ tín dụng. */
 export function sources() {
   const list = [...accounts(), ...creditCards().map((c) => c.ten)];
-  return list.length ? list : ['Tài khoản chính'];
+  return list.length ? list : ['Tài khoản ngân hàng'];
 }
 
 /** Khoản cố định: mỗi dòng "Tên | số tiền | nhóm | nguồn". */

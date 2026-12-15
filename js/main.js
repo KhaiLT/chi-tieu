@@ -1,7 +1,7 @@
 // Khởi động giao diện mới: điều hướng theo hash (#tong-quan, #no, #lich-su, #cai-dat, #ghi), thanh tab, vẽ lại khi dữ liệu đổi.
 import {
   state, view, subscribe, notify, loadCache, saveNow, startSync, flush, refresh, addMonths, monthOf, todayISO,
-  addFixedForMonth, debtorGroups, fmtShort,
+  addFixedForMonth, debtorGroups, fmtShort, isLoggedIn, isAuthBlocked, onAuthLost, pendingCount,
 } from './core.js';
 import { $, $$, initActs, onAct } from './ui/dom.js';
 import { icon } from './ui/icons.js';
@@ -17,9 +17,11 @@ import { openReport } from './screens/report.js';
 import { initCreditSheet, openCreditSheet } from './sheets/credit-cards-sheet.js';
 import { initCardForm } from './sheets/credit-card-form.js';
 import { initReminders } from './sheets/reminders-sheet.js';
+import { initAdminUsers, openAdminUsers } from './sheets/admin-users-sheet.js';
 import { checkReminders } from './card-reminders.js';
 import { syncCalendar } from './card-calendar.js';
 import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
+import { initLogin, openLogin } from './screens/login.js';
 
 const ROUTES = {
   'tong-quan': { render: renderOverview, label: 'Tổng quan', ic: 'gauge' },
@@ -87,6 +89,15 @@ function onHash() {
   go(h || 'tong-quan');
 }
 
+/** Phiên hết hạn / bị khoá giữa chừng: mời đăng nhập lại, vẫn cho dùng tiếp trên máy (thao tác nằm trong hàng đợi). */
+function relogin(code) {
+  const n = pendingCount();
+  const reason = code === 'account_locked'
+    ? 'Tài khoản đã bị khoá. Hãy liên hệ quản trị viên.'
+    : `Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục đồng bộ${n ? `, ${n} khoản đang chờ sẽ được gửi` : ''}.`;
+  openLogin({ reason, dismissible: true });
+}
+
 function initShellActs() {
   onAct({
     month: (el) => {
@@ -94,7 +105,8 @@ function initShellActs() {
       view.ym = step ? addMonths(view.ym, step) : monthOf(todayISO());
       render();
     },
-    'sync-now': () => { flush(); refresh(); },
+    'sync-now': () => { if (isAuthBlocked()) relogin(); else { flush(); refresh(); } },
+    'open-login': () => (isAuthBlocked() ? relogin() : openLogin({ dismissible: true })),
     'add-fixed': () => {
       const r = addFixedForMonth(view.ym);
       if (r.count) toast(`Đã thêm <b>${r.count} khoản cố định</b> · ${fmtShort(r.total)}`, { undo: r.undo });
@@ -102,7 +114,6 @@ function initShellActs() {
     'open-report': () => openReport(view.ym),
     'scroll-to': (el) => document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     'close-sheet-go': (el) => { closeSheet(); location.hash = `#${el.dataset.to}`; },
-    'go-sync-settings': () => { location.hash = '#cai-dat'; setTimeout(() => openSettingsEditor('sync'), 50); },
   });
   // Chạm lại tab đang mở: cuộn lên đầu (thói quen iOS)
   $('#tabbar').addEventListener('click', (e) => {
@@ -149,12 +160,15 @@ async function boot() {
   drawTabbar();
   initActs(); initToast(); initSheet(); initAddSheet(); initShellActs();
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
-  initCreditSheet(); initCardForm(); initReminders();
+  initCreditSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);
 
   const demo = params.has('demo') ? await import('./demo-seed.js') : null;
+  const loggedIn = isLoggedIn();
   if (demo) demo.seed(params);
+  else if (!loggedIn) registerServiceWorker();
   else {
+    onAuthLost((e) => relogin(e.code));
     loadCache(); startSync(); registerServiceWorker();
     window.addEventListener('pagehide', saveNow);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDayChange(); checkReminders(); syncCalendar(); } });
@@ -167,7 +181,8 @@ async function boot() {
 
   window.addEventListener('hashchange', onHash);
   onHash();
-  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, go, openCards, openSettingsEditor, openCreditSheet });
+  if (demo) demo.show(params, { openAdd, openReport, openOnboarding, openLogin, go, openCards, openSettingsEditor, openCreditSheet, openAdminUsers });
+  else if (!loggedIn) openLogin();
   else if (needsOnboarding()) openOnboarding();
 }
 

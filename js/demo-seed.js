@@ -1,6 +1,7 @@
 // Dữ liệu mẫu cho bản thiết kế (?demo=…&screen=…). Chỉ chạy trong bộ nhớ tạm — index.html đã thay localStorage.
 // Ngày tính lùi từ hôm nay để màn hình luôn "đang giữa tháng".
-import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf, DEFAULT_SETTINGS, DEFAULT_BUDGETS } from './core.js';
+import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf } from './core.js';
+import { DEMO_SETTINGS, DEMO_BUDGETS } from './demo-sample-data.js';
 import { setStatusOverride } from './ui/parts.js';
 import { $ } from './ui/dom.js';
 import { toast } from './ui/toast.js';
@@ -91,7 +92,7 @@ function overspend() {
 const STATUS = {
   ok: { kind: 'ok', text: 'Đã đồng bộ', pending: 0 },
   offline: { kind: 'offline', text: 'Ngoại tuyến · 3 chờ đồng bộ', pending: 3 },
-  error: { kind: 'error', text: 'Sai token · 2 chờ đồng bộ', pending: 2 },
+  error: { kind: 'error', text: 'Cần đăng nhập lại · 2 chờ đồng bộ', pending: 2 },
   syncing: { kind: 'syncing', text: 'Đang tải…', pending: 0 },
 };
 
@@ -99,10 +100,13 @@ export function seed(params) {
   if (!window.__demo) throw new Error('Chế độ demo chưa thay localStorage, dừng để không ghi đè dữ liệu thật');
   const kind = params.get('demo') || 'default';
   setStatusOverride(STATUS[params.get('sync')] || STATUS[kind] || STATUS.ok);
+  // Tài khoản mẫu không có token: app không gọi máy chủ trong bản thiết kế
+  const role = params.has('admin') || params.get('screen') === 'admin-users' ? 'admin' : 'user';
+  writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role, ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
-  const settings = { ...DEFAULT_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
-  const base = { settings: params.has('legacy') ? { ...DEFAULT_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEFAULT_BUDGETS };
+  const settings = { ...DEMO_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
+  const base = { settings: params.has('legacy') ? { ...DEMO_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEMO_BUDGETS };
   if (kind === 'empty') { setData({ ...base, tx: lastMonth(), debts: [] }); return; }
   const extra = kind === 'over' ? overspend() : [];
   setData({ ...base, tx: [...lastMonth(), ...thisMonth(), ...extra], debts: debts() });
@@ -127,11 +131,21 @@ export function show(params, api) {
   const screen = params.get('screen') || 'overview';
   const route = { debts: 'no', history: 'lich-su', edit: 'lich-su', settings: 'cai-dat' }[screen];
   if (route) location.hash = `#${route}`;
+  if (screen === 'login') { api.openLogin(); return; }
+  if (screen === 'login-expired') {
+    api.openLogin({ reason: 'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục đồng bộ, 2 khoản đang chờ sẽ được gửi.', dismissible: true });
+    return;
+  }
   if (screen === 'onboarding' || params.get('demo') === 'onboarding') {
     api.openOnboarding();
+    // Đi tới bước cần xem: kiểu sống "đi làm", thu nhập 21tr, để dành 5tr, chọn sẵn tiền nhà
     const step = Number(params.get('step') || 0);
-    for (let i = 0; i < step; i++) { fire($('#ob-amt'), i ? '5' : '21'); $('[data-act=ob-next]').click(); }
-    if (step === 0 && params.has('typed')) fire($('#ob-amt'), params.get('typed'));
+    if (step >= 1) $('[data-act=ob-life][data-id=single]').click();
+    if (step >= 2) { fire($('#ob-inc'), '21'); fire($('#ob-save'), '5'); }
+    for (let i = 2; i <= step; i++) {
+      if (i === 5) $('#ob-fixed [data-fi]')?.click();
+      $('[data-act=ob-next]').click();
+    }
     return;
   }
   if (screen === 'entry') api.openAdd('chi');
@@ -153,6 +167,18 @@ export function show(params, api) {
   if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
   if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }
   if (screen === 'credit-new') { api.openCreditSheet(); $('[data-act=cc-add]')?.click(); }
+  if (screen === 'admin-users') {
+    location.hash = '#cai-dat';
+    const u = (email, ten, created, lastLogin, extra = {}) => ({ email, ten, role: 'user', status: 'active', onboarded: true, created, lastLogin, sheetUrl: 'https://docs.google.com/spreadsheets/d/demo/edit', ...extra });
+    setTimeout(() => api.openAdminUsers({ max: 30, users: [
+      u('minh.an@gmail.com', 'Minh An', '2026-12-01 08:00:00', addDays(T, -0) + ' 08:00:00', { role: 'admin' }),
+      u('lan.tran@gmail.com', 'Lan', addDays(T, -6) + ' 20:11:00', addDays(T, -1) + ' 07:42:00'),
+      u('hoang.sv@gmail.com', '', addDays(T, -2) + ' 09:30:00', addDays(T, -2) + ' 09:30:00', { onboarded: false }),
+      u('spam123@mailinator.com', '', addDays(T, -1) + ' 03:14:00', '', { status: 'locked', onboarded: false }),
+    ] }), 60);
+    if (params.has('confirm')) setTimeout(() => $('[data-act=adm-ask][data-email="lan.tran@gmail.com"]')?.click(), 160);
+    return;
+  }
   if (screen === 'reminders') { location.hash = '#cai-dat'; setTimeout(() => $('[data-act=open-reminders]')?.click(), 60); }
   if (screen === 'card-edit') { api.openCards({ from: 'entry' }); $('[data-act=card-edit]').click(); }
   if (screen.startsWith('set-')) { location.hash = '#cai-dat'; setTimeout(() => api.openSettingsEditor(screen.slice(4)), 60); }

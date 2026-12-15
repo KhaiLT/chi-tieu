@@ -1,5 +1,5 @@
 // HTML của màn Cài đặt: danh sách tóm tắt (mỗi dòng một giá trị) và nội dung từng sheet sửa.
-import { getConfig, isConfigured, fmtVND, fmtShort } from '../core.js';
+import { fmtVND, fmtShort } from '../core.js';
 import { esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { selectOptions } from '../ui/parts.js';
@@ -16,7 +16,23 @@ const delBtn = (act, i, label) => `<button class="icon-btn" type="button" data-a
 const linkRow = (act, ic, label, value, extra = '') => `<button class="set-link" type="button" data-act="${act}" ${extra}>
     ${icon(ic)}<span class="set-link-k">${label}</span><span class="set-link-v">${value}</span>${icon('chev-r', 'set-chev')}</button>`;
 
-/** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number, credit:number, remind:string}} v */
+/** Tài khoản đang đăng nhập: tên/email, mở Google Sheet riêng, tải lại, đăng xuất (tách riêng vì là thao tác huỷ). */
+function accountHTML(user) {
+  const name = user.ten || user.email || 'Tài khoản';
+  const sub = [user.ten ? user.email : '', user.role === 'admin' ? 'Quản trị viên' : ''].filter(Boolean).join(' · ');
+  return `<section class="group" aria-labelledby="g-acc"><h2 id="g-acc">Tài khoản</h2><div class="group-box">
+      <div class="set-link set-account">${icon('mail')}<span class="set-link-k">${esc(name)}</span><span class="set-link-v">${esc(sub)}</span></div>
+      ${/^https:\/\/docs\.google\.com\//.test(user.sheetUrl || '') ? `<a class="set-link" href="${esc(user.sheetUrl)}" target="_blank" rel="noopener">${icon('external')}<span class="set-link-k">Mở Google Sheet của tôi</span></a>` : ''}
+      <button class="set-link" type="button" data-act="sync-reload">${icon('download')}<span class="set-link-k">Tải lại từ Sheet</span></button>
+      ${user.role === 'admin' ? `<button class="set-link" type="button" data-act="open-admin-users">${icon('people')}<span class="set-link-k">Người dùng</span>${icon('chev-r', 'set-chev')}</button>` : ''}
+      <button class="set-link" type="button" data-act="onboard-again">${icon('info')}<span class="set-link-k">Xem lại hướng dẫn</span></button>
+    </div></section>
+    <section class="group"><div class="group-box">
+      <button class="set-link set-link--danger" type="button" data-act="logout">${icon('logout')}<span class="set-link-k">Đăng xuất</span></button>
+    </div></section>`;
+}
+
+/** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number, credit:number, remind:string, user:object}} v */
 export function summaryHTML(v) {
   const bud = v.unassigned < 0 ? `<span class="is-over">vượt ${fmtShort(-v.unassigned)}</span>` : `${v.budgets} nhóm`;
   return `<section class="group"><div class="group-box">
@@ -32,11 +48,7 @@ export function summaryHTML(v) {
       ${linkRow('open-credit', 'card', 'Thẻ tín dụng', v.credit ? `${v.credit} thẻ` : 'Chưa có')}
       ${linkRow('open-reminders', 'bell', 'Nhắc hạn thẻ', v.remind)}
     </div></section>
-    <section class="group" aria-labelledby="g-data"><h2 id="g-data">Dữ liệu</h2><div class="group-box">
-      ${linkRow('set-open', 'sync', 'Google Sheet', isConfigured() ? 'Đã kết nối' : 'Chưa kết nối', 'data-kind="sync"')}
-      <button class="set-link" type="button" data-act="sync-reload">${icon('download')}<span class="set-link-k">Tải lại từ Sheet</span></button>
-      <button class="set-link" type="button" data-act="onboard-again">${icon('info')}<span class="set-link-k">Xem lại hướng dẫn</span></button>
-    </div></section>`;
+    ${accountHTML(v.user)}`;
 }
 
 /* ───── Nội dung các sheet sửa (đọc từ bản nháp d) ───── */
@@ -71,14 +83,4 @@ export function fixedBody(d, cats) {
   return `<div class="group-box">${rows}
       <div class="set-row"><button class="btn btn--ghost" type="button" data-act="set-fx-add">${icon('plus')}Thêm khoản</button></div>
     </div><div class="set-total"><span>Mỗi tháng</span><b class="money" id="s-fx-total"></b></div>`;
-}
-
-export function syncBody() {
-  const c = getConfig();
-  return `<div class="set-row--stack">
-      <label class="field"><span>URL Web App</span>
-        <input class="input" id="s-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/…/exec" value="${esc(c.url)}"></label>
-      <label class="field"><span>Token</span><input class="input" id="s-token" type="password" autocomplete="off" value="${esc(c.token)}"></label>
-      <p class="small" id="s-sync-msg" aria-live="polite"></p>
-    </div>`;
 }

@@ -4,9 +4,13 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const CODE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'apps-script', 'Code.gs');
+const CODE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'apps-script');
+/** Mọi file .gs của dự án (Apps Script nạp chung một không gian tên). Code.gs trước, còn lại theo tên. */
+const codeFiles = () => fs.readdirSync(CODE_DIR).filter((f) => f.endsWith('.gs'))
+  .sort((a, b) => (a === 'Code.gs' ? -1 : b === 'Code.gs' ? 1 : a.localeCompare(b)));
 
 class FakeRange {
   constructor(sheet, row, col, nr, nc) { Object.assign(this, { sheet, row, col, nr, nc }); }
@@ -24,6 +28,7 @@ class FakeRange {
     return this;
   }
   setValue(v) { this.sheet.set(this.row, this.col, v); return this; }
+  getValue() { return this.sheet.get(this.row, this.col); }
   getDisplayValue() {
     const v = this.sheet.get(this.row, this.col);
     if (typeof v !== 'string' || !v.startsWith('=')) return String(v);
@@ -52,6 +57,7 @@ class FakeSheet {
     while (this.rows.length < r) this.rows.push([]);
     let val = v;
     if (!raw && typeof v === 'string') {
+      if (v.startsWith('=')) this.formulaInjections = (this.formulaInjections || 0) + 1; // setValues với "=…" thành công thức
       if (v.startsWith("'")) val = v.slice(1);
       else if (this.formats.get(`${r}:${c}`) !== '@' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
         const [y, m, d] = v.split('-').map(Number);
@@ -80,10 +86,21 @@ class FakeSheet {
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
   clear() { this.rows = []; this.formats.clear(); }
   setFrozenRows() {} setFrozenColumns() {} setColumnWidth() {}
+  hideSheet() { this.hidden = true; return this; }
 }
 
 class FakeSpreadsheet {
-  constructor(separator = ',') { this.separator = separator; this.sheets = [this.makeSheet('Sheet1')]; }
+  constructor(separator = ',', id = 'ss_bound', name = 'Chi tiêu') {
+    Object.assign(this, { separator, id, name, viewers: [] });
+    this.sheets = [this.makeSheet('Sheet1')];
+  }
+  getId() { return this.id; }
+  getName() { return this.name; }
+  getUrl() { return `https://docs.google.com/spreadsheets/d/${this.id}/edit`; }
+  addViewer(email) {
+    if (!/@gmail\.com$|@example\.com$/.test(email)) throw new Error('Invalid email: không phải tài khoản Google');
+    this.viewers.push(email); return this;
+  }
   makeSheet(n) { const s = new FakeSheet(n); s.ss = this; return s; }
   getSheetByName(n) { return this.sheets.find((s) => s.name === n) || null; }
   insertSheet(n) { const s = this.makeSheet(n); this.sheets.push(s); return s; }
@@ -125,32 +142,84 @@ function fakeCalendarApp(state) {
 
 const pad = (x) => String(x).padStart(2, '0');
 
-/** Tạo một "dự án Apps Script" giả: trả về các hàm global trong Code.gs + spreadsheet. */
-export function loadAppsScript({ token = 'test-token', separator = ',' } = {}) {
+/** Đồng hồ chỉnh được: test tua nhanh để thử mã OTP / phiên hết hạn. */
+function shiftedDate(clock) {
+  const Real = Date;
+  return class ShiftedDate extends Real {
+    constructor(...a) { if (a.length) super(...a); else super(Real.now() + clock.offset); }
+    static now() { return Real.now() + clock.offset; }
+  };
+}
+
+/** CacheService giả: hết hạn theo đồng hồ chỉnh được. */
+function fakeCache(clock) {
+  const m = new Map();
+  const live = (k) => { const e = m.get(k); if (e && e.exp <= Date.now() + clock.offset) m.delete(k); return m.get(k); };
+  return {
+    store: m,
+    get: (k) => live(k)?.v ?? null,
+    put: (k, v, ttl = 600) => { m.set(k, { v: String(v), exp: Date.now() + clock.offset + ttl * 1000 }); },
+    remove: (k) => { m.delete(k); },
+  };
+}
+
+/** Tạo một "dự án Apps Script" giả: trả về các hàm global trong các file .gs + spreadsheet gắn với dự án. */
+export function loadAppsScript({ adminEmail = 'admin@example.com', separator = ',', maxUsers = null, props: extra = {} } = {}) {
   const ss = new FakeSpreadsheet(separator);
-  const props = new Map(token ? [['SECRET_TOKEN', token]] : []);
+  const books = new Map([[ss.id, ss]]);
+  const props = new Map(Object.entries({ ...(adminEmail ? { ADMIN_EMAIL: adminEmail } : {}), ...(maxUsers ? { MAX_USERS: String(maxUsers) } : {}), ...extra }));
   const logs = [];
+  const mails = [];
+  const clock = { offset: 0 };
+  const cache = fakeCache(clock);
   const calendar = { calendarAuth: true, calendars: [] };
+  const mail = { quota: 100 };
   const ctx = vm.createContext({
     CalendarApp: fakeCalendarApp(calendar),
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => ss,
+      flush() {},
+      create(name) { const b = new FakeSpreadsheet(separator, `ss_${books.size}`, name); books.set(b.id, b); return b; },
+      openById(id) { const b = books.get(id); if (!b) throw new Error(`Không tìm thấy bảng tính ${id}`); return b; },
+    },
+    MailApp: {
+      sendEmail(o) { if (mail.quota <= 0) throw new Error('Service invoked too many times for one day: email.'); mail.quota--; mails.push(o); },
+      getRemainingDailyQuota: () => mail.quota,
+    },
+    CacheService: { getScriptCache: () => cache },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), deleteProperty: (k) => props.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
-      MimeType: { JSON: 'application/json' },
-      createTextOutput: (s) => ({ content: s, setMimeType() { return this; }, getContent() { return this.content; } }),
+      MimeType: { JSON: 'application/json', ICAL: 'text/calendar', TEXT: 'text/plain' },
+      createTextOutput: (s) => ({ content: s, mime: 'text/plain', setMimeType(m) { this.mime = m; return this; }, getContent() { return this.content; }, getMimeType() { return this.mime; } }),
     },
     Utilities: {
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      Charset: { UTF_8: 'utf8' },
+      computeDigest: (alg, str) => [...crypto.createHash(alg).update(String(str), 'utf8').digest()].map((b) => (b > 127 ? b - 256 : b)),
+      getUuid: () => crypto.randomUUID(),
       formatDate: (d, _tz, fmt) => fmt
         .replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate()))
         .replace('HH', pad(d.getHours())).replace('mm', pad(d.getMinutes())).replace('ss', pad(d.getSeconds())),
     },
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' },
     Logger: { log: (m) => logs.push(m) },
-    Date, JSON, Math, Number, String, Object, Array, Error, isFinite,
+    Date: shiftedDate(clock), JSON, Math, Number, String, Object, Array, Error, isFinite,
   });
-  vm.runInContext(fs.readFileSync(CODE_PATH, 'utf8'), ctx, { filename: 'Code.gs' });
+  for (const f of codeFiles()) vm.runInContext(fs.readFileSync(path.join(CODE_DIR, f), 'utf8'), ctx, { filename: f });
   const get = (params) => JSON.parse(ctx.doGet({ parameter: params }).getContent());
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent());
-  return { ctx, ss, props, logs, get, post, calendar };
+  /** Mã OTP trong thư gần nhất gửi tới email. */
+  const lastCode = (email) => {
+    const m = [...mails].reverse().find((x) => x.to === email);
+    return m ? (m.subject.match(/\d{6}/) || [])[0] : null;
+  };
+  /** Đăng nhập trọn luồng (gửi mã → đọc thư → xác nhận); trả về kết quả login_verify. */
+  const login = (email = adminEmail, device = 'test') => {
+    const s = post({ action: 'login_start', email });
+    if (!s.ok) return s;
+    return post({ action: 'login_verify', email, code: lastCode(email), device });
+  };
+  const advance = (ms) => { clock.offset += ms; };
+  return { ctx, ss, books, props, logs, mails, mail, cache, clock, advance, get, post, login, lastCode, calendar };
 }

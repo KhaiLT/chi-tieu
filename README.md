@@ -1,94 +1,157 @@
 # Chi tiêu — ghi chi tiêu cá nhân siêu nhanh, lưu vào Google Sheets
 
-Web app dùng trên iPhone (Safari → "Thêm vào Màn hình chính"), dữ liệu nằm trong Google Sheet của bạn.
+Web app dùng trên iPhone (Safari → "Thêm vào Màn hình chính"), dữ liệu nằm trong Google Sheet.
 Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`cafe 35 thẻ` → Enter).
 
+- Nhiều người dùng chung một bản cài: đăng nhập bằng **email + mã 6 số** (không mật khẩu), mỗi người một Google Sheet riêng.
+- Lần đầu đăng nhập: 6 bước thiết lập theo **kiểu sống** (sinh viên / đi làm / có gia đình) để có sẵn nhóm chi, ngân sách, nguồn tiền.
 - 4 tab dưới đáy (Tổng quan · Nợ · Lịch sử · Cài đặt) và nút **+** ở giữa để ghi, dùng một tay được.
 - Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
-- Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền.
-- Mất mạng vẫn ghi được: thao tác nằm trong hàng đợi trên máy và tự gửi khi có mạng lại.
+- Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
 - Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 6 giây.
 
 ---
 
-## Cài đặt từng bước (khoảng 15 phút)
+## Cách hoạt động (đọc trước khi cài)
+
+- **Một người cài, nhiều người dùng.** Bạn (quản trị viên) dán mã Apps Script vào **một** Google Sheet và đưa giao diện
+  lên GitHub Pages. Ai có địa chỉ app đều đăng ký được bằng email, cho tới khi đủ số tài khoản tối đa (mặc định 30).
+- **Sheet chính** (Sheet có gắn Apps Script) là Sheet chi tiêu của quản trị viên. Mỗi người dùng khác được tạo một
+  Google Sheet riêng tên `Chi tiêu – <email>` trong **Drive của quản trị viên**, và được chia sẻ quyền xem.
+- **Quyền riêng tư:** quản trị viên đọc được dữ liệu của mọi người (các Sheet nằm trong Drive của bạn). Chỉ mời người tin
+  tưởng bạn; nói rõ điều này với họ.
+- **Thư mã đăng nhập** gửi từ Gmail của quản trị viên. Gmail cá nhân gửi được khoảng 100 thư/ngày qua Apps Script;
+  app chặn gửi dồn dập (1 mã/phút, 5 mã/giờ mỗi email, tổng 10 mã/giờ cho mọi email chưa đăng ký) và luôn chừa quota cho người đã có tài khoản.
+- **Phiên đăng nhập** dùng 90 ngày và tự gia hạn khi bạn dùng app; tối đa 10 máy mỗi người.
+- Quy mô phù hợp: khoảng 20–30 người (gia đình, bạn bè). Apps Script khoá ghi tuần tự nên nhiều người ghi cùng lúc sẽ chờ nhau vài giây.
+
+---
+
+## Cài mới từ đầu (khoảng 20 phút)
+
+> Đang dùng bản một người dùng (đăng nhập bằng URL + token)? Đọc mục **Nâng cấp từ bản một người dùng** bên dưới.
 
 ### 1. Tạo Google Sheet và dán mã Apps Script
 
 1. Vào <https://sheets.new> để tạo một Google Sheet mới, đặt tên ví dụ **Chi tiêu**.
 2. Trên thanh menu chọn **Tiện ích mở rộng → Apps Script**.
-3. Xoá hết nội dung có sẵn trong file `Code.gs`, rồi dán **toàn bộ** nội dung file
-   [`apps-script/Code.gs`](apps-script/Code.gs) trong thư mục này vào.
-4. Bấm biểu tượng **Lưu** (hình đĩa mềm).
+3. Dự án có **8 file** `.gs` trong thư mục [`apps-script/`](apps-script/). Với mỗi file:
+   - `Code.gs`: xoá hết nội dung có sẵn trong file `Code.gs` của dự án rồi dán toàn bộ nội dung vào.
+   - Các file còn lại: bấm **+ → Tập lệnh**, đặt **đúng tên** (không cần gõ `.gs`), dán toàn bộ nội dung:
+     `auth-otp-sessions`, `users-registry`, `data-tables`, `setup-summary`, `calendar-sync`, `calendar-ics`, `admin-users`.
+4. Bấm **Lưu** (hình đĩa mềm).
 
-### 2. Chạy `setup()` và cấp quyền
+### 2. Đặt email quản trị viên (Script Properties)
 
-1. Ở thanh trên cùng của Apps Script, chọn hàm **`setup`** trong ô chọn hàm, rồi bấm **Chạy**.
-2. Google hỏi quyền truy cập → **Xem xét quyền** → chọn tài khoản của bạn.
-3. Nếu thấy "Google chưa xác minh ứng dụng này": bấm **Nâng cao → Đi tới … (không an toàn)** → **Cho phép**.
-   (Đây là mã do chính bạn dán vào, chỉ truy cập Sheet của bạn.)
-4. Quay lại Google Sheet: sẽ có các trang **GiaoDich, CongNo, TatToan, CaiDat, NganSach, TongHop** với dữ liệu mặc định.
+1. Bấm biểu tượng **bánh răng (Cài đặt dự án)** ở cột bên trái.
+2. Kéo xuống **Thuộc tính tập lệnh (Script Properties)** → **Thêm thuộc tính**:
+   - `ADMIN_EMAIL` = email bạn sẽ dùng để đăng nhập app (bắt buộc). Email này dùng Sheet chính.
+   - `MAX_USERS` = số tài khoản tối đa (tuỳ chọn, mặc định `30`, tính cả quản trị viên).
+3. Bấm **Lưu thuộc tính tập lệnh**.
+
+### 3. Chạy `setup()` và cấp quyền
+
+1. Ở thanh trên của Apps Script, chọn hàm **`setup`** → **Chạy**.
+2. Google hỏi quyền → **Xem xét quyền** → chọn tài khoản. Ứng dụng cần quyền **Google Sheets**, **Google Drive**
+   (tạo Sheet cho người dùng mới) và **gửi email** (thư mã đăng nhập).
+3. Nếu thấy "Google chưa xác minh ứng dụng này": **Nâng cao → Đi tới … (không an toàn)** → **Cho phép**.
+   (Đây là mã do chính bạn dán vào, chạy dưới tài khoản của bạn.)
+4. Quay lại Sheet: có các trang **GiaoDich, CongNo, TatToan, CaiDat, NganSach, TongHop**, và hai trang ẩn
+   **_NguoiDung** (danh sách người dùng), **_PhienDangNhap** (phiên đăng nhập, chỉ lưu bản băm).
 
 Chạy lại `setup()` bao nhiêu lần cũng được, không mất dữ liệu.
 
-### 3. Đặt SECRET_TOKEN (mật khẩu riêng giữa điện thoại và Sheet)
-
-1. Tạo một token: trong Apps Script chọn hàm **`taoTokenNgauNhien`** → **Chạy** → mở **Nhật ký thực thi**
-   ở dưới và chép chuỗi token (hoặc tự nghĩ một chuỗi dài ≥ 24 ký tự, không dấu).
-2. Bấm biểu tượng **bánh răng (Project Settings / Cài đặt dự án)** ở cột bên trái.
-3. Kéo xuống **Script Properties (Thuộc tính tập lệnh)** → **Add script property**:
-   - Property: `SECRET_TOKEN`
-   - Value: token vừa chép
-4. Bấm **Save script properties**. Giữ token này bí mật; **không** đưa vào GitHub.
-
 ### 4. Deploy thành Web App
 
-1. Bấm **Deploy (Triển khai) → New deployment (Tùy chọn triển khai mới)**.
-2. Bấm bánh răng cạnh "Select type" → chọn **Web app**.
-3. Thiết lập:
-   - **Execute as:** *Me* (chính bạn)
-   - **Who has access:** *Anyone* (Bất kỳ ai)
-4. Bấm **Deploy** → chép **Web app URL** (dạng `https://script.google.com/macros/s/…/exec`).
+1. **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)**.
+2. Bánh răng cạnh "Chọn loại" → **Ứng dụng web (Web app)**.
+3. **Thực thi bằng (Execute as):** *Tôi* · **Ai có quyền truy cập (Who has access):** *Bất kỳ ai (Anyone)*.
+4. **Triển khai** → chép **URL ứng dụng web** (dạng `https://script.google.com/macros/s/…/exec`).
 
-> "Anyone" nghĩa là ai có URL đều gọi tới được, nhưng không có token đúng thì bị từ chối hết.
+> "Bất kỳ ai" chỉ nghĩa là gọi tới được; mọi thao tác dữ liệu đều cần phiên đăng nhập hợp lệ.
 
 ### 5. Đưa giao diện lên GitHub Pages (miễn phí)
 
-1. Tạo tài khoản <https://github.com> nếu chưa có → **New repository**, đặt tên ví dụ `chi-tieu`,
-   chọn **Public** (GitHub Pages miễn phí cần repo công khai; repo chỉ chứa mã giao diện,
-   **không** chứa dữ liệu hay token của bạn).
-2. Trong repo mới, bấm **Add file → Upload files**, kéo thả **toàn bộ** các file và thư mục của dự án:
-   `index.html`, `manifest.json`, `sw.js`, `css/`, `js/`, `icons/`
-   (các thư mục `apps-script/`, `design/`, `tests/`, `tools/` không bắt buộc). Bấm **Commit changes**.
-3. Vào **Settings → Pages** → mục *Build and deployment*: Source = **Deploy from a branch**,
-   Branch = **main**, thư mục **/ (root)** → **Save**.
-4. Đợi 1–2 phút, trang Pages hiện địa chỉ dạng `https://<tên-bạn>.github.io/chi-tieu/`.
+1. Mở file [`js/app-config.js`](js/app-config.js), dán URL ở bước 4:
+   ```js
+   export const API_URL = 'https://script.google.com/macros/s/…/exec';
+   ```
+   URL này không phải bí mật (không có nó cũng không đọc được dữ liệu của ai).
+2. Tạo repo trên <https://github.com> (ví dụ `chi-tieu`, **Public** để dùng Pages miễn phí; repo không chứa dữ liệu).
+3. **Add file → Upload files**, kéo thả: `index.html`, `manifest.json`, `sw.js`, `css/`, `js/`, `icons/`
+   (`apps-script/`, `design/`, `tests/`, `tools/`, `plans/` không bắt buộc) → **Commit changes**.
+4. **Settings → Pages**: Source = **Deploy from a branch**, Branch = **main**, **/ (root)** → **Save**.
+5. Đợi 1–2 phút, trang Pages có địa chỉ dạng `https://<tên-bạn>.github.io/chi-tieu/`.
 
-### 6. Cài lên iPhone
+### 6. Cài lên iPhone và đăng nhập
 
-1. Mở địa chỉ GitHub Pages bằng **Safari** (không dùng Chrome trên iPhone).
-2. Bấm nút **Chia sẻ** → **Thêm vào Màn hình chính** → **Thêm**.
-3. Mở app từ màn hình chính → tab **Cài đặt** → **Google Sheet**:
-   - **URL Web App**: dán URL ở bước 4
-   - **Token**: dán token ở bước 3
-   - Bấm **Kiểm tra** (thấy "Kết nối tốt") rồi **Lưu kết nối**. Nhãn trên cùng báo "Đã đồng bộ" là xong.
-
-Chưa kết nối vẫn ghi được: dữ liệu lưu trên máy, khi nhập URL + token sẽ tự gửi lên Sheet.
+1. Mở địa chỉ GitHub Pages bằng **Safari** → **Chia sẻ** → **Thêm vào Màn hình chính**.
+2. Mở app → nhập `ADMIN_EMAIL` → **Gửi mã** → mở Gmail, nhập mã 6 số (iPhone thường tự gợi ý mã trên bàn phím).
+3. Làm 6 bước thiết lập (hoặc **Để sau**). Nhãn trên cùng báo "Đã đồng bộ" là xong.
+4. Gửi địa chỉ app cho người khác: họ đăng nhập bằng email của họ, app tự tạo Sheet riêng (lần đầu mất khoảng 10 giây).
 
 ### 7. Khi sửa mã Apps Script
 
-Sửa `Code.gs` xong phải tạo **phiên bản mới**, nếu không Web App vẫn chạy mã cũ:
+Sửa file `.gs` xong phải tạo **phiên bản mới**, nếu không Web App vẫn chạy mã cũ:
 
-1. **Deploy → Manage deployments (Quản lý các lần triển khai)**.
-2. Chọn bản đang dùng → biểu tượng **bút chì (Edit)**.
-3. Ở ô **Version** chọn **New version** → **Deploy**.
+1. **Triển khai → Quản lý các lần triển khai**.
+2. Chọn bản đang dùng → **bút chì (Chỉnh sửa)** → **Phiên bản: Phiên bản mới** → **Triển khai**.
 
-URL giữ nguyên, không cần nhập lại trên điện thoại.
-(Đừng dùng "New deployment" — cách đó tạo URL mới.)
+URL giữ nguyên. (Đừng dùng "Tùy chọn triển khai mới" — cách đó tạo URL mới, phải sửa lại `js/app-config.js`.)
 
-**Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng số
-`VERSION` ở đầu file `sw.js` (ví dụ `chi-tieu-v2` → `chi-tieu-v3`). Thêm file mới thì nhớ thêm vào
-danh sách `SHELL` trong `sw.js`. App trên điện thoại nhận bản mới từ lần mở thứ hai trở đi.
+**Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng `VERSION` ở đầu
+`sw.js` (ví dụ `chi-tieu-v9` → `chi-tieu-v10`). Thêm file mới thì thêm vào danh sách `SHELL` trong `sw.js`.
+App trên điện thoại nhận bản mới từ lần mở thứ hai trở đi.
+
+---
+
+## Nâng cấp từ bản một người dùng (giữ nguyên dữ liệu)
+
+Bản cũ kết nối bằng URL + token. Bản mới dùng đăng nhập email; Sheet đang dùng trở thành **Sheet chính của quản trị
+viên**, mọi giao dịch, thẻ, cài đặt giữ nguyên. Làm theo đúng thứ tự:
+
+**0. Sao lưu và đồng bộ hết**
+1. Trên điện thoại, mở app bản cũ, chờ nhãn báo **Đã đồng bộ** (không còn khoản chờ gửi).
+2. Google Sheet → **Tệp → Tạo bản sao** (bản dự phòng; không cần đụng tới nếu mọi thứ ổn).
+3. Trong Apps Script, chép nội dung `Code.gs` cũ ra một file trên máy (để quay lại nếu cần).
+
+**1. Thay mã Apps Script** — làm như bước 1 phần *Cài mới*: thay `Code.gs`, thêm 7 file còn lại.
+Các khoá `SECRET_TOKEN`, `CALENDAR_ID` cũ trong Script Properties cứ để nguyên (`CALENDAR_ID` vẫn được dùng;
+`SECRET_TOKEN` không còn dùng, xoá sau khi nâng cấp xong).
+
+**2. Thêm `ADMIN_EMAIL`** (bước 2 phần *Cài mới*) = email bạn sẽ đăng nhập. Email này được gắn với Sheet đang dùng.
+
+**3. Chạy `setup()`** và đồng ý các quyền mới (Drive, gửi email). Hàm chỉ thêm hai trang ẩn và dòng quản trị viên,
+không sửa dữ liệu. Kiểm tra: trang ẩn `_NguoiDung` có một dòng với email của bạn, vai trò `admin`.
+
+**4. Tạo phiên bản mới** của Web App (bước 7). URL giữ nguyên.
+
+**5. Cập nhật giao diện:** dán URL Web App vào `js/app-config.js`, tải **toàn bộ** `index.html`, `sw.js`, `css/`, `js/`
+lên GitHub (ghi đè bản cũ; có nhiều file mới).
+
+**6. Trên điện thoại:** mở app hai lần (lần hai mới chạy bản mới) → màn **Đăng nhập** → nhập `ADMIN_EMAIL` → mã trong Gmail.
+Dữ liệu cũ trên máy được giữ và gắn với tài khoản của bạn; không bị hỏi thiết lập lại. Làm tương tự trên từng máy.
+
+**7. Kiểm tra với người thứ hai:** đăng nhập bằng một email khác (máy khác, hoặc đăng xuất rồi đăng nhập lại) →
+có Sheet mới `Chi tiêu – <email>` trong Drive, không thấy dữ liệu của bạn. Thử luôn **Nhắc hạn thẻ → Tạo lịch nhắc hạn thẻ →
+Thêm vào Lịch iPhone** trên iPhone thật để chắc lịch đăng ký chạy.
+
+**Quay lại bản cũ nếu có lỗi:** trong Apps Script xoá 7 file mới, dán lại `Code.gs` cũ, tạo phiên bản mới; tải lại giao
+diện cũ lên GitHub (thẻ git `backup-truoc-nhieu-nguoi-dung`). Dữ liệu ghi bằng bản mới vẫn đọc được ở bản cũ
+(cùng các trang, cùng cột); hai trang ẩn thừa không ảnh hưởng.
+
+---
+
+## Quản lý người dùng (quản trị viên)
+
+**Cài đặt → Tài khoản → Người dùng** (chỉ quản trị viên thấy):
+- Danh sách tài khoản, số đã dùng / tối đa, ngày tạo, lần đăng nhập cuối, đã thiết lập chưa, nút mở Sheet của từng người.
+- **Khoá:** bấm Khoá → xác nhận. Lần gọi máy chủ tiếp theo, người đó (trên mọi máy) thấy "Tài khoản đã bị khoá" và không
+  đăng nhập lại được; lịch đăng ký của họ thành rỗng (chậm nhất vài phút). Dữ liệu vẫn giữ.
+- **Mở khoá:** người đó phải đăng nhập lại bằng mã mới (phiên cũ bị huỷ).
+- Muốn nhận thêm người: tăng `MAX_USERS`. Không xoá dòng trong trang `_NguoiDung` bằng tay — hãy khoá.
+- Đổi `ADMIN_EMAIL`: email cũ mất quyền quản trị ngay; chạy lại `setup()` để chuyển Sheet chính sang email mới (email cũ bị khoá).
+  Email mới phải là email **chưa có Sheet riêng**.
 
 ---
 
@@ -101,13 +164,16 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 3 tab: **Chi tiêu · Chia b
 - **Gõ 1 dòng:** gõ câu rồi Enter, dòng xem trước cho biết app hiểu thế nào.
 - **Nhập chi tiết:** ô số tiền lớn, chọn nhóm, nguồn, ngày, ghi chú.
 
-| Bạn gõ | App hiểu |
+| Bạn gõ | App hiểu (với nhóm chọn sẵn kiểu "Đi làm, sống một mình") |
 |---|---|
-| `cơm 90` | 90.000đ · Ăn trưa |
-| `cafe 35 thẻ` | 35.000đ · Cà phê, nước uống · Thẻ tín dụng |
-| `đi chợ 150 tiền mặt` | 150.000đ · Ăn tối, đi chợ · Tiền mặt |
-| `shopee 320k momo` | 320.000đ · Mua online · Ví điện tử |
-| `quà cưới 1.5tr` | 1.500.000đ · Phát sinh |
+| `cơm 90` | 90.000đ · Ăn uống |
+| `cafe 35 thẻ` | 35.000đ · Cà phê, nước uống · thẻ tín dụng nên dùng hôm nay (khi đã thêm thẻ) |
+| `đi chợ 150 tiền mặt` | 150.000đ · Đi chợ, siêu thị · Tiền mặt |
+| `shopee 320k momo` | 320.000đ · Mua sắm · Ví điện tử |
+| `quà cưới 1.5tr` | 1.500.000đ · Hiếu hỉ, quà |
+
+App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể vào nhóm khác nhau với từng người
+(Sheet lập từ bản một người dùng vẫn nhận `cơm 90` là "Ăn trưa", `cát mèo` là "Mèo").
 
 - **Số tiền** (câu gõ nhanh và ô số tiền đọc giống nhau):
   - Số dưới 1000 tính theo nghìn: `35` = 35.000đ.
@@ -115,7 +181,7 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 3 tab: **Chi tiêu · Chia b
   - Có đơn vị: `450k`, `1.5tr`, `2tr5`, `35000đ`.
   - Dải gợi ý dưới ô đưa các cách hiểu khác (35K · 350K · 3,5tr) và số tiền bạn hay dùng.
 - Gõ không dấu vẫn được: `ca phe 30`, `xang 50`.
-- Không nhận ra nhóm → vào **Khác**. Không ghi nguồn → dùng nguồn bạn trả gần nhất cho nhóm đó.
+- Không nhận ra nhóm (hoặc bạn không có nhóm đó) → vào **Khác**. Không ghi nguồn → dùng nguồn bạn trả gần nhất cho nhóm đó.
 - Phần chữ còn lại thành ghi chú.
 
 ### Thẻ ghi nhanh
@@ -166,21 +232,28 @@ Khi dùng:
 - **Luôn có trong app:** ô Thẻ tín dụng ở Tổng quan đếm ngược khi còn ≤ 5 ngày tới hạn.
 - **Gửi thử:** dùng nút **Gửi thử** để xem thông báo hiện ra thế nào.
 
-**Nhắc qua Google Lịch** (đúng giờ kể cả khi không mở app; cần đã kết nối Google Sheet):
-- **Có gì trong lịch:** lịch riêng **Hạn thẻ tín dụng** trong Google Lịch của tài khoản sở hữu Sheet, mỗi thẻ có:
+**Nhắc trên lịch điện thoại** (đúng giờ kể cả khi không mở app): **Cài đặt → Nhắc hạn thẻ**, phần cuối.
+- **Có gì trong lịch:** lịch riêng **Hạn thẻ tín dụng**, mỗi thẻ có:
   - ngày chốt sao kê lúc 9:00, nhắc trước 2 ngày;
   - hạn tất toán của kỳ đã chốt, lúc 8:30, kèm số tiền; nhắc 9:00 ba ngày trước và 8:30 đúng ngày;
   - hạn của kỳ đang tích lũy với số **tạm tính** (tự sửa thành số chính xác khi kỳ chốt và bạn mở app).
-- **Cài đặt một lần:**
-  1. Dán `Code.gs` mới vào Apps Script.
-  2. Chọn hàm **`setupCalendar`** ở thanh trên → **Run** → đồng ý quyền **Google Lịch**. Hàm này tạo lịch riêng.
-  3. Làm bước 7 (New version).
-  4. Trong app: **Cài đặt → Nhắc hạn thẻ → Thêm vào Google Lịch**.
+- **Quản trị viên — Google Lịch:** Apps Script ghi thẳng vào Google Lịch của tài khoản sở hữu Sheet.
+  1. Trong Apps Script chọn hàm **`setupCalendar`** → **Chạy** → đồng ý quyền **Google Lịch** (tạo lịch riêng).
+  2. Tạo phiên bản mới (mục *Khi sửa mã Apps Script*).
+  3. Trong app: **Thêm vào Google Lịch**. Trên iPhone: dùng app Google Lịch, hoặc thêm tài khoản Google ở
+     **Cài đặt → Lịch → Tài khoản** rồi bật lịch "Hạn thẻ tín dụng".
+- **Người dùng khác — lịch đăng ký:** Apps Script không ghi được vào lịch của người khác, nên app tạo một
+  link lịch riêng (có khoá bí mật) để họ đăng ký. Không cần cấp thêm quyền nào.
+  1. Bấm **Tạo lịch nhắc hạn thẻ** → **Thêm vào Lịch iPhone** → iPhone hỏi đăng ký lịch → **Đăng ký**.
+  2. Để iPhone nhắc: **Cài đặt → Lịch → Tài khoản → Lịch đã đăng ký → Hạn thẻ tín dụng**, tắt **Xoá cảnh báo**.
+  3. Google Lịch (Android, máy tính): **Sao chép link** → Google Lịch → **Thêm lịch → Từ URL** → dán.
+     Google Lịch bỏ qua nhắc trong link: vào cài đặt lịch đó đặt **thông báo mặc định**.
+  - Lịch đăng ký tự tải lại định kỳ (iPhone khoảng mỗi giờ, Google Lịch có thể chậm tới 1 ngày), nên số mới hiện chậm hơn.
+  - Link giữ nguyên qua các lần bật/tắt, kể cả bật từ máy khác. Đừng chia sẻ link: ai có link đều xem được hạn thẻ của bạn.
 - **Tự cập nhật:** mỗi lần ghi chi bằng thẻ, tất toán, sửa thẻ, app gửi lại danh sách hạn (chỉ khi có đổi).
-  Đã tất toán thì sự kiện hạn đó tự biến mất. Sự kiện đã qua được giữ lại làm lịch sử.
-- **Trên iPhone:** dùng app Google Lịch, hoặc thêm tài khoản Google ở **Cài đặt → Lịch → Tài khoản** rồi bật lịch
-  "Hạn thẻ tín dụng" trong app Lịch.
-- **Tắt:** bấm **Gỡ khỏi lịch** để xoá các hạn sắp tới. Muốn bỏ hẳn, xoá lịch "Hạn thẻ tín dụng" trong Google Lịch.
+  Đã tất toán thì sự kiện hạn đó tự biến mất. Sự kiện đã qua được giữ lại làm lịch sử (Google Lịch).
+- **Tắt:** bấm **Gỡ khỏi lịch** để xoá các hạn sắp tới (lịch đăng ký thành rỗng). Muốn bỏ hẳn, xoá lịch
+  "Hạn thẻ tín dụng" trong app lịch.
 
 ### Chia bill / cho vay / nhắc nợ
 - **Chia bill**: nhập tổng hoá đơn, chọn người ăn cùng. Chia đều, làm tròn đến nghìn, phần lẻ tính vào phần của bạn.
@@ -198,12 +271,14 @@ Khi dùng:
   - `so_du`: mỗi dòng `Nguồn | số dư | lúc cập nhật`.
 
   Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
-- **TatToan**: các lần tất toán thẻ (tự tạo khi bạn tất toán lần đầu). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
+- **TatToan**: các lần tất toán thẻ (`setup()` tạo sẵn). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
 - **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
   ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
 - **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người;
   đổi ô **B1** để xem năm khác.
 
+Chỉ quản trị viên sửa trực tiếp được Sheet (mọi Sheet nằm trong Drive của quản trị viên). Người dùng khác chỉ có
+quyền **xem** Sheet của mình (**Cài đặt → Mở Google Sheet của tôi**) và đổi mọi thứ ngay trong app.
 Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sheet** (hoặc chỉ cần mở lại app).
 
 ---
@@ -212,25 +287,28 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 
 | Thông báo | Cách xử lý |
 |---|---|
-| **Sai token** | Token trong app khác `SECRET_TOKEN` trong Script Properties. Kiểm tra dấu cách thừa. |
-| **Chưa đặt SECRET_TOKEN…** | Làm lại bước 3. |
-| **Không kết nối được Web App** | Kiểm tra URL kết thúc bằng `/exec`, và bước 4 đã chọn *Who has access: Anyone*. |
-| **Thiếu sheet … hãy chạy setup()** | Chạy lại `setup()` (bước 2). |
-| Thêm thẻ / tất toán trên máy này nhưng máy khác không thấy, hoặc báo "Sheet từ chối…" | Apps Script còn bản cũ: dán lại `Code.gs` rồi làm bước 7. |
-| **Apps Script chưa được cấp quyền Google Lịch** | Chạy hàm `setupCalendar` trong Apps Script, đồng ý quyền, rồi làm bước 7. |
-| Google Lịch báo **Apps Script cần cập nhật Code.gs** | Dán `Code.gs` mới, chạy `setupCalendar`, làm bước 7. |
+| Không nhận được thư mã | Xem thư mục Spam/Quảng cáo; thư gửi từ Gmail của quản trị viên. Đợi 1 phút rồi bấm **Gửi lại mã**. |
+| **Vừa gửi mã, đợi 1 phút** / **Đã gửi quá nhiều mã** / **Đang có nhiều lượt đăng ký** | Giới hạn chống spam: 1 mã/phút, 5 mã/giờ mỗi email, tổng 10 mã/giờ cho email chưa đăng ký. Đợi rồi thử lại. |
+| **Hôm nay đã gửi quá nhiều mã** | Gmail của quản trị viên sắp hết quota gửi thư trong ngày; thử lại ngày mai. |
+| **Đã đủ số người dùng** | Quản trị viên tăng `MAX_USERS` trong Script Properties. |
+| **Tài khoản đã bị khoá** | Liên hệ quản trị viên (Cài đặt → Người dùng → Mở khoá). |
+| **Cần đăng nhập lại** / phiên đã hết | Bấm vào nhãn trên cùng để đăng nhập; khoản chờ gửi vẫn giữ và tự gửi sau khi đăng nhập. |
+| **Chưa đặt ADMIN_EMAIL** (khi chạy `setup` hoặc đăng nhập) | Làm bước 2 phần *Cài mới* rồi chạy lại `setup()`. |
+| **Không kết nối được** | Kiểm tra `js/app-config.js` có đúng URL kết thúc bằng `/exec`, và Web App chọn *Ai có quyền truy cập: Bất kỳ ai*. |
+| **Thiếu sheet … hãy chạy setup()** | Chạy lại `setup()`. |
+| Sửa mã nhưng không thấy thay đổi / báo thao tác không hỗ trợ | Tạo phiên bản mới (bước 7). |
+| **Apps Script chưa được cấp quyền Google Lịch** | Chạy hàm `setupCalendar`, đồng ý quyền, tạo phiên bản mới. |
+| **Quản trị viên cần cập nhật Apps Script để dùng lịch** | Web App còn bản cũ: dán các file `.gs` mới, tạo phiên bản mới. |
+| Lịch iPhone có sự kiện nhưng không nhắc | **Cài đặt → Lịch → Tài khoản → Lịch đã đăng ký → Hạn thẻ tín dụng**, tắt **Xoá cảnh báo**. |
 | Không có nút **Cho phép nhắc hạn thẻ** | Mở app từ biểu tượng ở Màn hình chính (không phải từ Safari), iOS 16.4 trở lên. |
-| Sửa `Code.gs` nhưng không thấy thay đổi | Làm bước 7 (New version). |
 | Nhãn trên cùng báo "… chờ đồng bộ" | Đang mất mạng hoặc Apps Script chậm; app tự gửi lại, không cần làm gì. |
 
-**Bảo mật token:** token nằm trong bộ nhớ của Safari trên điện thoại, gắn với địa chỉ
-`<tên-bạn>.github.io`. Mọi trang GitHub Pages khác **của cùng tài khoản** dùng chung địa chỉ này nên về lý
-thuyết đọc được token. Nếu tài khoản GitHub đó chỉ có app này thì không sao; nếu có nhiều trang khác
-(đặc biệt có mã của người khác), hãy dùng một tài khoản GitHub riêng hoặc tên miền riêng.
-Lỡ lộ token: đổi `SECRET_TOKEN` trong Script Properties rồi nhập token mới trong app.
+**Dữ liệu trên máy:** mỗi tài khoản có vùng lưu riêng trong Safari. **Đăng xuất** xoá dữ liệu của tài khoản đó khỏi máy
+(app hỏi lại nếu còn khoản chưa gửi lên Sheet). Phiên đăng nhập lưu trong Safari gắn với địa chỉ `<tên-bạn>.github.io`;
+các trang GitHub Pages khác của **cùng tài khoản GitHub** dùng chung địa chỉ này nên về lý thuyết đọc được phiên. Nếu tài
+khoản GitHub đó có trang của người khác, hãy dùng tài khoản GitHub riêng hoặc tên miền riêng.
 
 **Phím tắt `#ghi`:** địa chỉ `https://<tên-bạn>.github.io/chi-tieu/#ghi` mở thẳng sheet ghi chi tiêu.
-Trên iPhone, Safari thường không tự bật bàn phím khi chưa chạm, nên bạn vẫn cần chạm 1 lần vào ô.
 Có thể tạo phím tắt bằng app **Phím tắt (Shortcuts)** → hành động *Mở URL* → thêm vào màn hình chính.
 
 ---
@@ -241,58 +319,67 @@ Có thể tạo phím tắt bằng app **Phím tắt (Shortcuts)** → hành đ�
 index.html, manifest.json, sw.js   khung app (4 tab + nút +, sheet, toast), PWA, cache offline
 css/tokens.css                     design token sáng/tối, mọi màu khai báo một lần
 css/{base,shell,overview,entry,lists,screens,cards}.css
-js/main.js                         khởi động, điều hướng #tong-quan #no #lich-su #cai-dat #ghi
+js/main.js                         khởi động (chưa đăng nhập → màn đăng nhập), điều hướng #tong-quan #no #lich-su #cai-dat #ghi
+js/app-config.js                   URL Web App (quản trị viên điền khi cài)
 js/core.js                         cổng duy nhất giao diện dùng để gọi dữ liệu và logic
-js/store.js · sync.js              dữ liệu + cache · hàng đợi offline, đồng bộ Apps Script
+js/api.js · auth.js                gọi Web App · phiên đăng nhập, đăng xuất, chuyển dữ liệu bản cũ
+js/store.js · sync.js              dữ liệu + cache theo từng tài khoản · hàng đợi offline, đồng bộ
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
-js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá, ngân sách, nút mặc định
+js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá nhóm/nguồn, thẻ ghi nhanh mặc định
+js/onboarding-presets.js           danh mục nhóm, kiểu sống, chia ngân sách (hàm thuần)
+js/onboarding-result.js            kết quả thiết lập ban đầu → thao tác gửi lên Sheet (chỉ phần đã đổi)
 js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày,
-                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện Google Lịch, số dư & tiền khả dụng)
-js/quick-cards.js                  thẻ ghi nhanh tự quản
-js/credit-cards.js                 thẻ tín dụng: thêm/sửa/xoá, tất toán, số dư tài khoản
-js/card-reminders.js               thông báo nhắc hạn thẻ (quyền, kiểm tra mốc khi mở app, gửi thử)
-js/card-calendar.js                gửi hạn thẻ lên Google Lịch qua Apps Script (chỉ khi danh sách đổi)
+                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng)
+js/quick-cards.js · credit-cards.js · card-reminders.js · card-calendar.js
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
-js/sheets/                         sheet Ghi: 1 chạm / gõ nhanh / chi tiết / chia bill / cho vay / quản lý thẻ;
-                                   thẻ tín dụng (chi tiết, tất toán, form thẻ), nhắc hạn
-js/screens/                        Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo, Hướng dẫn lần đầu
-js/demo-seed.js                    dữ liệu mẫu cho ?demo
+js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, nhắc hạn + lịch, Người dùng (quản trị viên)
+js/screens/                        Đăng nhập, Thiết lập ban đầu, Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo
+js/demo-seed.js · demo-sample-data.js   dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
-apps-script/Code.gs                backend (doGet/doPost/setup, setupCalendar + đồng bộ lịch hạn thẻ)
+apps-script/Code.gs                điều phối yêu cầu (danh sách thao tác ở đầu file)
+apps-script/auth-otp-sessions.gs   mã OTP qua email, phiên đăng nhập
+apps-script/users-registry.gs      bảng người dùng, tạo Sheet cho người mới
+apps-script/data-tables.gs         đọc/ghi các trang dữ liệu
+apps-script/setup-summary.gs       setup(), trang TongHop
+apps-script/calendar-sync.gs       Google Lịch của quản trị viên
+apps-script/calendar-ics.gs        lịch đăng ký (ICS) cho người dùng khác
+apps-script/admin-users.gs         danh sách, khoá/mở tài khoản
 tools/                             máy chủ thử nghiệm + Apps Script giả + vẽ icon
 tests/                             kiểm thử đơn vị và đầu-cuối
 ```
 
-Khoá `localStorage`:
+Khoá `localStorage` (phần `<uid>` là mã của tài khoản đang đăng nhập; mỗi tài khoản một vùng riêng):
 
 | Khoá | Chứa |
 |---|---|
-| `ct.cache.v1` | bản sao dữ liệu |
-| `ct.queue` | hàng đợi thao tác chờ gửi |
-| `ct.config` | URL Web App và token |
-| `ct.ui.onboarded` | đã xem hướng dẫn lần đầu |
-| `ct.ui.quick-cards` | thẻ ghi nhanh khi chưa kết nối Sheet |
-| `ct.remind.on` | đã bật nhắc hạn thẻ trên máy này |
-| `ct.remind.sent` | mốc nhắc đã gửi (để không nhắc lặp) |
-| `ct.cal` | Google Lịch: bật trên máy này, dấu của lần gửi thành công / lỗi gần nhất |
+| `ct.session` | phiên đăng nhập (token, email, vai trò, tên, đã thiết lập) |
+| `ct.config` | (bản cũ) URL Web App — chỉ dùng khi `js/app-config.js` để trống |
+| `ct.u.<uid>.cache.v1` | bản sao dữ liệu |
+| `ct.u.<uid>.queue` | hàng đợi thao tác chờ gửi |
+| `ct.u.<uid>.ui.onboarded` | đã xong thiết lập ban đầu trên máy này |
+| `ct.u.<uid>.ui.quick-cards` | thẻ ghi nhanh khi chưa tải được từ Sheet |
+| `ct.u.<uid>.remind.on` · `.remind.sent` | nhắc hạn thẻ trên máy này · mốc đã nhắc |
+| `ct.u.<uid>.cal` | lịch: bật trên máy này, link lịch đăng ký, dấu của lần gửi gần nhất |
 
 Cần Node.js ≥ 20.
 
 ```bash
 npm install          # chỉ cần cho kiểm thử trên trình duyệt (puppeteer-core)
-npm test             # kiểm thử đơn vị: gõ nhanh, ô số tiền, tính toán, mức tiêu theo ngày, thẻ, Code.gs trên Sheet giả
+npm test             # kiểm thử đơn vị: gõ nhanh, tính toán, thiết lập ban đầu, đăng nhập, Apps Script trên Sheet giả
 npm run dev          # chạy thử tại http://localhost:8787 với Web App giả
-                     #   Cài đặt → Google Sheet: URL http://localhost:8787/exec · token dev-token
-npm run e2e          # trên Chrome: 11 bước đồng bộ với Web App giả + 12 luồng giao diện (tự bật máy chủ)
+                     #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
+                     #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
+                     #   DEV_FRESH=1 npm run dev  → Sheet chính trống
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 16 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
-**Chế độ mẫu `?demo`** chạy hoàn toàn trong bộ nhớ tạm, không đọc/ghi dữ liệu thật và không đồng bộ.
+**Chế độ mẫu `?demo`** chạy hoàn toàn trong bộ nhớ tạm, không đọc/ghi dữ liệu thật và không gọi máy chủ.
 Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` dùng chế độ này để hiện từng màn.
 
 | Tham số | Giá trị |
 |---|---|
-| `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `set-sync` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` |
+| `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
-| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..2` bước onboarding · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ |
+| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ |
