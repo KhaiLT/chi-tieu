@@ -26,8 +26,22 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
 const results = [];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open(query = 'demo') {
+/**
+ * `today` (yyyy-mm-dd) cố định đồng hồ của trang: hạn thẻ tính theo ngày trong tháng, còn dữ liệu mẫu tính lùi từ hôm nay,
+ * nên có khoản chờ tất toán hay không tuỳ ngày chạy. Đồng hồ vẫn chạy tiếp từ mốc đó.
+ */
+async function open(query = 'demo', { today } = {}) {
   const page = await browser.newPage();
+  if (today) {
+    await page.evaluateOnNewDocument((iso) => {
+      const Real = Date;
+      const offset = new Real(`${iso}T10:00:00`).getTime() - Real.now();
+      globalThis.Date = class extends Real {
+        constructor(...a) { super(...(a.length ? a : [Real.now() + offset])); }
+        static now() { return Real.now() + offset; }
+      };
+    }, today);
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: false });
@@ -241,8 +255,11 @@ await step('Chuyển tháng và phím tắt #ghi', async () => {
   assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true);
 });
 
+// Thẻ mẫu Techcombank chốt ngày 25, hạn mùng 10: ngày 6 thì kỳ chốt 25 tháng trước đang chờ tất toán, còn 4 ngày.
+const CARD_DUE_DAY = '2026-12-06';
+
 await step('Thẻ tín dụng: tất toán trừ số dư tài khoản, không cộng trùng chi tiêu tháng; hoàn tác', async () => {
-  const p = await open();
+  const p = await open('demo', { today: CARD_DUE_DAY });
   const hero = await text(p, '#hero-num');
   assert.match(await text(p, '.readout-due'), /^Mùng 10: 1,4tr/);
   const cashBefore = await text(p, '.cash-v');
@@ -328,7 +345,7 @@ await step('Ghi bằng thẻ: chip hiện số ngày miễn lãi, chạm chip đ
 });
 
 await step('Link từ thông báo #the-tin-dung/<thẻ>/tra mở sẵn phần xác nhận tất toán', async () => {
-  const p = await open();
+  const p = await open('demo', { today: CARD_DUE_DAY });
   await p.evaluate(() => { location.hash = '#the-tin-dung/c_tcb/tra'; });
   await pause(600);
   assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true);

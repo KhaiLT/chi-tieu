@@ -3,65 +3,21 @@ import { DEFAULT_SETTINGS, DEFAULT_BUDGETS, OTHER_CATEGORY } from './defaults.js
 import { todayISO, monthOf } from './format.js';
 import { parseCreditCards, cardNames } from './calc-credit-cards.js';
 
-const CACHE_KEY = 'ct.cache.v1';
+import {
+  CACHE_KEY, LEGACY_CACHE_KEY, readJSON, writeJSON, lockWrites, removeKey, scopedKey,
+} from './local-storage.js';
+import { packCache, unpackCache } from './cache-pack.js';
 
-/*
- * Mỗi người dùng một vùng localStorage: khoá "ct.x" của người đang đăng nhập nằm ở "ct.u.<uid>.x",
- * nên hai người dùng chung một máy không thấy dữ liệu / hàng đợi của nhau. Vùng được chọn ngay khi module nạp
- * (đọc phiên đã lưu), trước khi sync.js đọc hàng đợi; đổi người dùng thì trang tải lại.
- */
-export const SESSION_KEY = 'ct.session';
-const GLOBAL_KEYS = new Set([SESSION_KEY, 'ct.config']);
+export {
+  SESSION_KEY, storageScope, scopePrefix, scopedKey, readJSON, writeJSON, storageKeys, removeKey, onStorageFull,
+} from './local-storage.js';
 
-function rawRead(key) {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
-}
-
-let scope = String(rawRead(SESSION_KEY)?.uid || '');
-
-export const storageScope = () => scope;
-export const scopePrefix = (uid) => `ct.u.${uid}.`;
-
-/** Khoá thật trong localStorage cho khoá logic `key` của người đang đăng nhập. */
-export function scopedKey(key, uid = scope) {
-  return uid && key.startsWith('ct.') && !key.startsWith('ct.u.') && !GLOBAL_KEYS.has(key) ? scopePrefix(uid) + key.slice(3) : key;
-}
-
-export function readJSON(key, fallback) {
-  try {
-    const v = localStorage.getItem(scopedKey(key));
-    return v ? JSON.parse(v) : fallback;
-  } catch { return fallback; }
-}
-
-let locked = false;
-
-export function writeJSON(key, value) {
-  if (locked) return;
-  try { localStorage.setItem(scopedKey(key), JSON.stringify(value)); } catch { /* bộ nhớ đầy / chế độ riêng tư */ }
-}
-
-/**
- * Đang đăng xuất / đổi người dùng: chặn mọi lần ghi sau đó (bản cache đang hẹn giờ, hàng đợi của lần gửi đang chạy…),
- * để dữ liệu vừa xoá không bị ghi lại trước khi trang tải lại.
- */
+/** Đang đăng xuất / đổi người dùng: chặn mọi lần ghi sau đó, kể cả bản cache đang hẹn giờ. */
 export function lockStorage() {
-  locked = true;
+  lockWrites();
   clearTimeout(saveTimer);
   saveTimer = 0;
 }
-
-/** Mọi khoá đang có trong localStorage (bộ nhớ giả trong test/demo có thể không liệt kê được: trả về []). */
-export function storageKeys() {
-  try {
-    if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
-      return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(Boolean);
-    }
-  } catch { /* bỏ qua */ }
-  return [];
-}
-
-export function removeKey(key) { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } }
 
 export const state = {
   tx: [],
@@ -89,10 +45,7 @@ let saveTimer = 0;
 function writeCache() {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  writeJSON(CACHE_KEY, {
-    tx: state.tx, debts: state.debts, payments: state.payments, settings: state.settings,
-    budgets: state.budgets, fetchedAt: state.fetchedAt,
-  });
+  writeJSON(CACHE_KEY, packCache(state));
 }
 function scheduleSave() {
   clearTimeout(saveTimer);
@@ -109,7 +62,11 @@ const normPay = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0 });
 const LISTS = { tx: ['tx', normTx], debt: ['debts', normDebt], pay: ['payments', normPay] };
 
 export function loadCache() {
-  const c = readJSON(CACHE_KEY, null);
+  let c = unpackCache(readJSON(CACHE_KEY, null));
+  if (!c) { // bản sao từ trước khi có dạng gọn: đọc một lần, lần ghi sau chuyển sang khoá mới
+    c = unpackCache(readJSON(LEGACY_CACHE_KEY, null));
+    removeKey(scopedKey(LEGACY_CACHE_KEY));
+  }
   if (!c) return false;
   setData(c, c.fetchedAt || 0);
   return true;

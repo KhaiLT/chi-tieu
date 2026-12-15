@@ -1,8 +1,7 @@
 // Tính toán số liệu theo tháng (hàm thuần, không đụng DOM).
-import { monthOf, daysInMonth, todayISO } from './format.js';
+import { monthOf, daysInMonth, todayISO, sumAmount } from './format.js';
 import { creditMatcher } from './calc-credit-cards.js';
 
-export const sumAmount = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
 const inMonth = (rows, ym) => rows.filter((r) => monthOf(r.ngay) === ym);
 
 /**

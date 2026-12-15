@@ -27,6 +27,8 @@ export function isConfigured() { return Boolean(getSession()?.token && apiUrl())
 export function onAuthLost(fn) { authListeners.add(fn); return () => authListeners.delete(fn); }
 
 const persistQueue = () => writeJSON(QUEUE_KEY, queue);
+/** Quay lại app sau ngần này lâu mới tải lại cả dữ liệu: mỗi lần tải là toàn bộ lịch sử, tốn pin và dữ liệu di động. */
+const REFRESH_AFTER_MS = 3 * 60e3;
 /**
  * Kèm phiên của đúng người sở hữu vùng dữ liệu đang mở. Tab khác vừa đăng nhập người khác thì phiên đã đổi:
  * không gửi hàng đợi / tải dữ liệu bằng phiên của người khác (trang sẽ tự tải lại theo sự kiện storage).
@@ -156,7 +158,7 @@ export function startSync() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     flush();
-    if (Date.now() - state.fetchedAt > 30000) refresh();
+    if (Date.now() - state.fetchedAt > REFRESH_AFTER_MS) refresh();
   });
   setInterval(() => { if (queue.length && !flushing) flush(); }, 30000);
   // Tab khác đăng nhập / đăng xuất: tải lại để tab này dùng đúng vùng dữ liệu, không trộn hai người

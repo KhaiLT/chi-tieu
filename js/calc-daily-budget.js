@@ -1,9 +1,8 @@
 // Mức được tiêu trong ngày, có dồn ngày: chia đều phần còn lại cho các ngày còn lại của tháng.
 // Mức hôm nay chốt từ đầu ngày nên không tụt theo từng khoản vừa ghi; tiêu dư hay thiếu thì
 // sang ngày mai phần còn lại được chia lại (dư → mức mai cao hơn, vượt → mức mai thấp hơn).
-import { monthOf, daysInMonth } from './format.js';
+import { monthOf, daysInMonth, sumAmount as sum } from './format.js';
 
-const sum = (rows) => rows.reduce((s, r) => s + (Number(r.so_tien) || 0), 0);
 
 /**
  * Khoản cho mượn / chia bill còn tính là "đã dùng" vào thời điểm đầu ngày `today`:

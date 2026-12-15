@@ -11,6 +11,7 @@ export * from './calc-debt.js';
 export * from './calc-habits.js';
 export * from './quick-parse.js';
 export * from './calc-credit-cards.js';
+export * from './calc-card-pick.js';
 export * from './calc-account-balances.js';
 export * from './calc-card-reminders.js';
 export * from './calc-card-calendar.js';
