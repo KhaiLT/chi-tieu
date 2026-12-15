@@ -18,7 +18,7 @@
  *   { action:'calendar', session, events:[…], off? } → quản trị viên: { ok, calendar, created, updated, deleted } (Google Lịch)
  *                                                      người khác: { ok, mode:'ics', total, key } (link lịch đăng ký)
  *   { action:'admin_users', session }                → { ok, users:[…], max } (chỉ quản trị viên)
- *   { action:'admin_set', session, email, status }   → { ok } status 'locked' | 'active'; khoá thì đăng xuất người đó
+ *   { action:'admin_set', session, email, status }   → { ok } status 'locked' | 'active'; mở khoá thì người đó phải đăng nhập lại
  *   GET ?action=ics&k=<khoá>                         → text/calendar (lịch đăng ký của người có khoá)
  * Mỗi người dùng có một Google Sheet riêng; Sheet chính (gắn với dự án) là Sheet của quản trị viên.
  * Mọi thao tác ghi đều lặp lại được an toàn (gửi lại sau khi mất mạng không tạo dòng trùng).

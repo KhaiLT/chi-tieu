@@ -17,6 +17,7 @@ globalThis.fetch = async (_url, opts = {}) => {
 
 const { calendarEvents, hashEvents, setData, state } = await import('../js/core.js');
 const cal = await import('../js/card-calendar.js');
+const { apiUrl } = await import('../js/api.js');
 
 const VIB = 'c_vib | VIB mùng 5 | 5 | 55 | 10 | | xanh | VIB | 2026-11-11';
 const swipe = (id, ngay, so_tien) => ({ id, ngay, so_tien, nhom: 'Ăn trưa', nguon: 'VIB mùng 5', tao_luc: `${ngay} 12:00:00` });
@@ -86,8 +87,9 @@ test('người không phải quản trị viên: nhận link lịch đăng ký; 
   reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', calendar: 'Hạn thẻ tín dụng', total: 1, key: 'f'.repeat(64) }; };
   assert.equal(await cal.enableCalendar(), true);
   const url = cal.calendarState().ics;
-  assert.equal(url, `https://example.test/exec?action=ics&k=${'f'.repeat(64)}`);
-  assert.equal(cal.webcalUrl(url), `webcal://example.test/exec?action=ics&k=${'f'.repeat(64)}`);
+  const base = apiUrl(); // URL thật trong js/app-config.js, hoặc ct.config khi để trống
+  assert.equal(url, `${base}?action=ics&k=${'f'.repeat(64)}`);
+  assert.equal(cal.webcalUrl(url), `${base.replace(/^https:/, 'webcal:')}?action=ics&k=${'f'.repeat(64)}`);
   assert.ok(last.events.length >= 1);
   reply = (body) => { last = body; return { ok: true, v: 5, mode: 'ics', total: 0 }; };
   assert.equal(await cal.disableCalendar(), true);
