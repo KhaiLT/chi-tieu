@@ -76,9 +76,11 @@ export function adoptLegacyData(uid) {
 export async function logout() {
   const s = getSession();
   lockStorage(); // từ đây không gì ghi lại vào vùng sắp xoá (cache hẹn giờ, lần gửi/tải đang chạy)
+  const wipe = () => { if (s?.uid) storageKeys().filter((k) => k.startsWith(scopePrefix(s.uid))).forEach(removeKey); };
+  removeKey(SESSION_KEY);
+  wipe(); // trước khi chờ máy chủ: tab khác về ngay màn đăng nhập, không ghi thêm khoản nào vào vùng sắp xoá
   if (s?.token) {
     try { await post({ action: 'logout', session: s.token }, { timeout: 8000 }); } catch { /* ngoại tuyến: phiên tự hết hạn */ }
   }
-  if (s?.uid) storageKeys().filter((k) => k.startsWith(scopePrefix(s.uid))).forEach(removeKey);
-  removeKey(SESSION_KEY);
+  if (!getSession()) wipe(); // tab khác có thể vừa lưu bản sao dữ liệu trước khi tải lại
 }

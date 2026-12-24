@@ -4,7 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const mem = {};
-globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+globalThis.localStorage = {
+  getItem: (k) => mem[k] ?? null,
+  setItem: (k, v) => { mem[k] = v; },
+  removeItem: (k) => { delete mem[k]; },
+  key: (i) => Object.keys(mem)[i] ?? null,
+  get length() { return Object.keys(mem).length; },
+};
 mem['ct.config'] = JSON.stringify({ url: 'https://example.test/exec' });
 mem['ct.session'] = JSON.stringify({ token: 'a'.repeat(64), uid: 'u1', email: 'an@gmail.com', role: 'user', onboarded: true });
 

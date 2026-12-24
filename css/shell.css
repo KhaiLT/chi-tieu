@@ -12,16 +12,18 @@ body {
 /* Tiêu đề màn hình */
 .vhead { display: flex; align-items: center; gap: var(--s2); min-height: 56px; margin-bottom: var(--s2); }
 .vhead h1 { margin-right: auto; }
-.month-switch { display: flex; align-items: center; margin: 0 auto 0 -10px; }
-.month-switch h1 { min-width: 0; padding: 0 2px; }
+.month-switch { display: flex; flex: none; align-items: center; margin: 0 auto 0 -10px; }
+.month-switch h1 { min-width: 0; padding: 0 2px; white-space: nowrap; }
 .month-switch h1 small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
 
 .sync {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
   border-radius: 999px; border: 0; background: var(--surface-2); color: var(--ink-2);
   font-size: var(--fs-small); font-weight: 500; white-space: nowrap;
+  min-width: 28px; /* chữ dài thì cắt bớt: đẩy rộng trang sẽ hất nút Lưu và thanh tab ra ngoài màn hình */
 }
-.sync::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.sync span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sync::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 .sync[data-kind='ok'] { background: transparent; color: var(--muted); padding: 0 4px; }
 .sync[data-kind='pending']::before, .sync[data-kind='unconfigured']::before { background: var(--line-strong); }
 .sync[data-kind='syncing']::before { background: var(--ink); animation: blink 1s steps(2) infinite; }

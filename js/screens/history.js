@@ -1,10 +1,10 @@
 // Màn Lịch sử: sổ ghi theo ngày, tìm kiếm, vuốt trái để xoá, chạm để sửa, xuất CSV.
 import {
-  state, view, monthOf, sumAmount, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx,
+  state, view, monthOf, sumAmount, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx, isRejected,
 } from '../core.js';
 import { $, esc, money, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { syncPill, monthSwitch, statusBanner } from '../ui/parts.js';
+import { syncPill, monthSwitch, statusBanner, REJECTED_TAG } from '../ui/parts.js';
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -19,11 +19,12 @@ function matches(r, q) {
 }
 
 export function rowHTML(r) {
-  const meta = [r.nhom, r.nguon].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
+  const unsaved = isRejected('tx', r.id);
+  const meta = (unsaved ? `${REJECTED_TAG} ` : '') + [r.nhom, r.nguon].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
   return `<li class="swipe" data-id="${esc(r.id)}">
     <div class="swipe-under swipe-under--del" aria-hidden="true">Xoá${icon('trash')}</div>
     <button class="swipe-face tx" type="button" data-act="edit-tx" data-id="${esc(r.id)}"
-      aria-label="${esc(r.ghi_chu || r.nhom)}, ${fmtShort(r.so_tien)}, ${esc(r.nhom)}. Chạm để sửa">
+      aria-label="${esc(r.ghi_chu || r.nhom)}, ${fmtShort(r.so_tien)}, ${esc(r.nhom)}${unsaved ? ', chưa lưu được lên Sheet' : ''}. Chạm để sửa">
       <span class="tx-time">${timeOf(r)}</span>
       <span class="tx-main"><span class="tx-title">${esc(r.ghi_chu || r.nhom)}</span><span class="tx-meta">${meta}</span></span>
       ${money(r.so_tien, 'tx-amt')}

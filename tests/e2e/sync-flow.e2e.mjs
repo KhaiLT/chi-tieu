@@ -40,8 +40,11 @@ async function newPhone(context = browser.defaultBrowserContext()) {
 const text = (p, sel) => p.$eval(sel, (el) => el.innerText.replace(/\s+/g, ' ').trim());
 /** Nhãn trạng thái của màn đang mở (màn ẩn giữ HTML cũ nên phải lọc theo màn đang hiện). */
 const pill = (p) => text(p, '.view:not([hidden]) .sync');
-/** Hàng đợi của người đang đăng nhập (localStorage tách theo người: ct.u.<uid>.queue). */
-const QUEUE = () => JSON.parse(localStorage.getItem(`ct.u.${JSON.parse(localStorage.getItem('ct.session') || '{}').uid}.queue`) || '[]');
+/** Hàng đợi của người đang đăng nhập (localStorage tách theo người: mỗi thao tác một khoá ct.u.<uid>.op.*). */
+const QUEUE = () => {
+  const prefix = `ct.u.${JSON.parse(localStorage.getItem('ct.session') || '{}').uid}.op.`;
+  return Object.keys(localStorage).filter((k) => k.startsWith(prefix)).map((k) => JSON.parse(localStorage.getItem(k)));
+};
 const queueLen = (p) => p.evaluate(`(${QUEUE})().length`);
 const waitSynced = (p) => p.waitForFunction(`(${QUEUE})().length === 0
   && document.querySelector('.view:not([hidden]) .sync')?.textContent === 'Đã đồng bộ'`, { timeout: 15000 });
@@ -112,6 +115,7 @@ await step('1 chạm: lưu lên Sheet; Hoàn tác xoá khỏi Sheet', async () =
   let { tx } = await dump();
   assert.equal(tx.length, 1);
   assert.equal(tx[0].so_tien, amt);
+  await pause(800); // Hoàn tác bỏ qua chạm đúp ngay sau khi lưu
   await page.click('#toast-undo');
   await waitSent(page);
   ({ tx } = await dump());
