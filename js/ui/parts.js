@@ -1,5 +1,5 @@
 // Mảnh giao diện dùng lại giữa các màn: trạng thái đồng bộ, chuyển tháng, chip chọn.
-import { syncStatus, fmtDayMonth, todayISO, addDays, view, monthOf } from '../core.js';
+import { syncStatus, rejectedOps, fmtShort, fmtDayMonth, todayISO, addDays, view, monthOf } from '../core.js';
 import { esc } from './dom.js';
 import { icon } from './icons.js';
 
@@ -10,13 +10,36 @@ export const getStatus = () => statusOverride || syncStatus();
 
 export function syncPill() {
   const s = getStatus();
-  const text = s.kind === 'ok' ? 'Đã đồng bộ' : s.text;
-  return `<button class="sync" type="button" data-kind="${s.kind}" data-act="sync-now" aria-label="Trạng thái đồng bộ: ${esc(s.text)}">${esc(text)}</button>`;
+  const text = s.kind === 'ok' ? 'Đã đồng bộ' : s.short || s.text;
+  return `<button class="sync" type="button" data-kind="${s.kind}" data-act="sync-now" aria-label="Trạng thái đồng bộ: ${esc(s.text)}"><span>${esc(text)}</span></button>`;
 }
 
-/** Dải báo trạng thái ngoại tuyến / lỗi / chưa kết nối, đặt đầu màn hình. */
+/** Nhãn ở dòng chưa có trên Sheet vì bị từ chối. */
+export const REJECTED_TAG = '<span class="tag tag--over">Chưa lưu</span>';
+
+function rejectedName({ row }) {
+  if (!row) return 'thay đổi';
+  const name = `“${row.ghi_chu || row.nguoi || row.ten_the || row.nhom || 'khoản'}” ${fmtShort(row.so_tien)}`;
+  return row.ngay ? `${name} ngày ${fmtDayMonth(row.ngay)}` : name;
+}
+
+/** Khoản Sheet từ chối: nói rõ khoản nào, vì nó có thể nằm ở tháng khác hay màn khác. */
+function rejectedBanner() {
+  const list = rejectedOps();
+  if (!list.length) return '';
+  const names = list.slice(0, 3).map(rejectedName).join(', ') + (list.length > 3 ? '…' : '');
+  return `<div class="banner banner--error" role="alert">${icon('alert')}<p>${list.length} khoản chưa lưu được lên Google Sheet: ${esc(names)}
+      (${esc(list[0].err)}). Vẫn còn trên máy này; hãy sửa, xoá hoặc thử lại.</p>
+      <button class="btn btn--sm" type="button" data-act="sync-now">Thử lại</button></div>`;
+}
+
+/** Dải báo khoản chưa lưu được + trạng thái ngoại tuyến / lỗi / chưa kết nối, đặt đầu màn hình. */
 export function statusBanner() {
   const s = getStatus();
+  return rejectedBanner() + (s.onlyRejected ? '' : connectionBanner(s));
+}
+
+function connectionBanner(s) {
   if (s.kind === 'offline') {
     return `<div class="banner">${icon('cloudoff')}<p>Đang ngoại tuyến. Cứ ghi bình thường, app sẽ tự gửi khi có mạng${s.pending ? ` (${s.pending} khoản đang chờ)` : ''}.</p></div>`;
   }

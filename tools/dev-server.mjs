@@ -28,6 +28,14 @@ const boot = () => {
 };
 let app = boot();
 let offline = false; // bật/tắt qua /__offline?on=1 để thử mất kết nối tới Web App
+let rejectNote = ''; // đặt qua /__reject?note=…: khoản có ghi chú này bị bỏ mã dòng, nên Sheet từ chối như dữ liệu sai thật
+
+function spoilRejected(text) {
+  if (!rejectNote) return text;
+  const body = JSON.parse(text);
+  (body.ops || []).forEach((o) => { if (o.row?.ghi_chu === rejectNote) o.row.id = ''; });
+  return JSON.stringify(body);
+}
 
 function readBody(req) {
   return new Promise((resolve) => {
@@ -42,6 +50,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/__offline') {
     offline = url.searchParams.get('on') === '1';
     res.end(`offline=${offline}`);
+    return;
+  }
+  if (url.pathname === '/__reject') {
+    rejectNote = url.searchParams.get('note') || '';
+    res.end(`reject=${rejectNote}`);
     return;
   }
   if (url.pathname === '/__reset') {
@@ -87,7 +100,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/exec') {
     if (offline) { req.socket.destroy(); return; }
     await new Promise((r) => setTimeout(r, DELAY));
-    const body = req.method === 'POST' ? await readBody(req) : null;
+    const body = req.method === 'POST' ? spoilRejected(await readBody(req)) : null;
     const out = req.method === 'POST'
       ? app.ctx.doPost({ postData: { contents: body } })
       : app.ctx.doGet({ parameter: Object.fromEntries(url.searchParams) });

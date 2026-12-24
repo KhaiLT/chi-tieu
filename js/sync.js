@@ -1,22 +1,28 @@
 // Đồng bộ với Apps Script: hàng đợi offline, gửi nền, tải mới dữ liệu. Mọi yêu cầu kèm phiên đăng nhập.
-import { state, setData, applyOp, commit, notify, readJSON, writeJSON, storageScope, SESSION_KEY } from './store.js';
+import { state, setData, applyOp, commit, notify, storageScope, SESSION_KEY } from './store.js';
 import { uid } from './format.js';
 import { post, apiUrl, online, AUTH_ERRORS } from './api.js';
 import { getSession, updateUser } from './auth.js';
+import {
+  queued, toSend, rejected, clearRejected, nextSeq, pullQueue, addToQueue, removeSent, applyQueue, withSendLock,
+  setOtherTabListener, onQueueChangedElsewhere,
+} from './sync-queue.js';
 
-const QUEUE_KEY = 'ct.queue';
 const BATCH = 40;
 const RETRY_DELAYS = [3000, 10000, 30000, 60000];
 
-// Hàng đợi thuộc vùng localStorage của người đang đăng nhập (store.js chọn vùng trước khi module này nạp).
-let queue = readJSON(QUEUE_KEY, []);
-let seq = queue.reduce((m, o) => Math.max(m, o.seq || 0), 0);
-let recent = []; // thao tác gần đây, để áp lại nếu bản tải về cũ hơn
+let recent = []; // [{ op, at }] thao tác gần đây (cả của tab khác), để áp lại nếu bản tải về cũ hơn
+let arrivals = 0; // thứ tự nhận ở tab này; seq là lúc thao tác xảy ra, tab khác có thể báo sang muộn
+function remember(ops) {
+  recent = [...recent, ...ops.map((op) => ({ op, at: ++arrivals }))].slice(-300);
+}
+setOtherTabListener(remember);
 let flushing = null; // lần gửi đang chạy (Promise), để người khác chờ cùng thay vì bỏ qua
 let loading = false;
 let lastError = '';
 let authBlocked = false;
 let retryIdx = 0;
+let retryAsked = false; // người dùng bấm Thử lại: gửi cả khoản Sheet đã từ chối
 let flushTimer = 0;
 const authListeners = new Set();
 
@@ -26,7 +32,6 @@ export function isConfigured() { return Boolean(getSession()?.token && apiUrl())
 /** Gọi khi phiên hết hạn / bị khoá: giao diện hiện màn đăng nhập, dữ liệu và hàng đợi vẫn giữ trên máy. */
 export function onAuthLost(fn) { authListeners.add(fn); return () => authListeners.delete(fn); }
 
-const persistQueue = () => writeJSON(QUEUE_KEY, queue);
 /** Quay lại app sau ngần này lâu mới tải lại cả dữ liệu: mỗi lần tải là toàn bộ lịch sử, tốn pin và dữ liệu di động. */
 const REFRESH_AFTER_MS = 3 * 60e3;
 /**
@@ -53,7 +58,7 @@ function handleError(e) {
 }
 
 function scheduleRetry() {
-  if (authBlocked || !queue.length) return;
+  if (authBlocked || !toSend().length) return;
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flush, RETRY_DELAYS[Math.min(retryIdx++, RETRY_DELAYS.length - 1)]);
 }
@@ -66,28 +71,27 @@ export function flushSoon(delay = 400) {
 /** Gửi các thao tác đang chờ lên Sheet theo lô. Đang gửi thì trả về chính lần gửi đó. */
 export function flush() {
   if (flushing) return flushing;
-  if (!queue.length || !isConfigured() || authBlocked || !online()) { notify(); return Promise.resolve(); }
-  flushing = sendQueue().finally(() => { flushing = null; notify(); });
+  pullQueue(); // tab khác có thể vừa gửi xong hoặc vừa xếp thêm
+  if (!(toSend().length || retryAsked) || !isConfigured() || authBlocked || !online()) { notify(); return Promise.resolve(); }
+  flushing = withSendLock(sendQueue).finally(() => { flushing = null; notify(); });
   notify();
   return flushing;
 }
 
 async function sendQueue() {
   try {
-    let rejected = 0;
-    while (queue.length) {
-      const batch = queue.slice(0, BATCH);
-      const res = await call({ ops: batch.map(({ uid: _u, seq: _s, ...op }) => op) });
-      // Sheet chỉ từ chối thao tác có dữ liệu sai; gửi lại cũng vô ích nên bỏ khỏi hàng đợi và báo lỗi.
-      if (res.skipped?.length) {
-        rejected += res.skipped.length;
-        console.warn('Sheet từ chối thao tác', res.skipped.map((k) => ({ ...k, op: batch[k.index] })));
-      }
-      const done = new Set(batch.map((o) => o.uid));
-      queue = queue.filter((o) => !done.has(o.uid));
-      persistQueue();
+    pullQueue(); // trong lúc chờ khoá, tab khác có thể đã gửi xong
+    while (toSend().length || retryAsked) {
+      if (retryAsked) { retryAsked = false; clearRejected(); if (!toSend().length) break; }
+      const batch = toSend().slice(0, BATCH);
+      const res = await call({ ops: batch.map(({ uid: _u, seq: _s, err: _e, ...op }) => op) });
+      // Sheet chỉ từ chối thao tác có dữ liệu sai: giữ lại trên máy kèm lý do, chờ người dùng sửa, xoá hoặc thử lại.
+      const errs = new Map((res.skipped || []).filter((k) => batch[k.index])
+        .map((k) => [batch[k.index].uid, k.message || 'dữ liệu không hợp lệ']));
+      if (errs.size) console.warn('Sheet từ chối thao tác', [...errs.values()]);
+      removeSent(batch, errs);
     }
-    lastError = rejected ? `Sheet từ chối ${rejected} thao tác` : '';
+    lastError = '';
     retryIdx = 0;
   } catch (e) {
     handleError(e);
@@ -95,15 +99,25 @@ async function sendQueue() {
   }
 }
 
+/** Gửi lại cả những khoản Sheet đã từ chối (người dùng bấm Thử lại). */
+export function retryRejected() {
+  retryAsked = rejected().length > 0;
+  return flush();
+}
+
+/** Khoản Sheet từ chối: vẫn nằm trên máy, chưa có trên Sheet. */
+export const rejectedOps = () => rejected();
+export const isRejected = (sheet, id) => rejected().some((o) => o.sheet === sheet && (o.row?.id ?? o.id) === id);
+
 /** Ghi thao tác: áp ngay lên giao diện rồi đưa vào hàng đợi gửi nền. */
 export function enqueue(ops) {
+  pullQueue(); // áp khoản của tab khác trước, để thao tác mới này luôn là thao tác sau cùng
   for (const op of ops) {
-    op.uid = uid('op'); op.seq = ++seq;
-    queue.push(op); recent.push(op);
+    op.uid = uid('op'); op.seq = nextSeq();
     applyOp(op, { silent: true });
   }
-  if (recent.length > 300) recent = recent.slice(-300);
-  persistQueue();
+  remember(ops);
+  addToQueue(ops);
   commit();
   flushSoon();
 }
@@ -112,19 +126,18 @@ export function enqueue(ops) {
 export async function refresh() {
   if (!isConfigured() || authBlocked || loading || !online()) { notify(); return false; }
   loading = true; notify();
-  const startSeq = seq;
-  const pendingAtStart = queue.slice(); // có thể được gửi xong trong lúc đang tải
+  const startedAt = arrivals;
+  const pendingAtStart = queued().slice(); // có thể được gửi xong trong lúc đang tải
   try {
     const res = await call({ action: 'all' });
     setData(res.data);
     updateUser(res.user);
     const seen = new Set();
-    [...pendingAtStart, ...queue, ...recent.filter((o) => o.seq > startSeq)]
+    [...pendingAtStart, ...queued(), ...recent.filter((r) => r.at > startedAt).map((r) => r.op)]
       .sort((a, b) => a.seq - b.seq)
       .forEach((op) => { if (!seen.has(op.uid)) { seen.add(op.uid); applyOp(op, { silent: true }); } });
     commit();
-    // Lỗi mạng cũ hết hiệu lực; riêng thông báo bị từ chối giữ lại để người dùng thấy.
-    if (!queue.length && !lastError.startsWith('Sheet từ chối')) lastError = '';
+    if (!toSend().length) lastError = ''; // lỗi mạng cũ hết hiệu lực
     return true;
   } catch (e) {
     handleError(e);
@@ -134,18 +147,22 @@ export async function refresh() {
   }
 }
 
-export const pendingCount = () => queue.length;
+/** Khoản đang chờ gửi (không tính khoản bị từ chối). */
+export const pendingCount = () => toSend().length;
 /** Phiên hết hạn / bị khoá: chờ người dùng đăng nhập lại. */
 export const isAuthBlocked = () => authBlocked;
 
+/** `short`: bản ngắn cho nhãn ở tiêu đề màn hình; câu đầy đủ nằm ở dải báo bên dưới. */
 export function syncStatus() {
-  const n = queue.length;
+  const n = toSend().length;
+  const bad = rejected().length;
   const wait = n ? ` · ${n} chờ đồng bộ` : '';
   if (!isConfigured()) return { kind: 'unconfigured', text: `Chưa đăng nhập${wait}`, pending: n };
-  if (authBlocked) return { kind: 'error', text: `${lastError}${wait}`, pending: n };
+  if (authBlocked) return { kind: 'error', text: `${lastError}${wait}`, short: lastError, pending: n };
   if (!online()) return { kind: 'offline', text: `Ngoại tuyến${wait}`, pending: n };
   if (flushing || loading) return { kind: 'syncing', text: n ? `Đang gửi ${n} thao tác…` : 'Đang tải…', pending: n };
-  if (lastError) return { kind: 'error', text: `${lastError}${wait}`, pending: n };
+  if (lastError) return { kind: 'error', text: `${lastError}${wait}`, short: n ? `Lỗi${wait}` : 'Lỗi đồng bộ', pending: n };
+  if (bad) return { kind: 'error', text: `${bad} khoản chưa lưu được${wait}`, short: `Chưa lưu ${bad}`, pending: n, onlyRejected: true };
   if (n) return { kind: 'pending', text: `${n} chờ đồng bộ`, pending: n };
   return { kind: 'ok', text: 'Đã đồng bộ', pending: 0 };
 }
@@ -160,9 +177,17 @@ export function startSync() {
     flush();
     if (Date.now() - state.fetchedAt > REFRESH_AFTER_MS) refresh();
   });
-  setInterval(() => { if (queue.length && !flushing) flush(); }, 30000);
+  setInterval(() => { if (toSend().length && !flushing) flush(); }, 30000);
+  onQueueChangedElsewhere(() => {
+    // Tab khác đã gửi hộ hết: lỗi mạng cũ của tab này không còn đúng
+    if (!toSend().length && !authBlocked) lastError = '';
+    // Tab vừa xếp khoản này có thể bị đóng giữa chừng: tab này chờ sẵn để gửi tiếp (khoá gửi lo việc không gửi trùng)
+    if (toSend().length && !flushing) flushSoon(1000);
+    notify();
+  });
   // Tab khác đăng nhập / đăng xuất: tải lại để tab này dùng đúng vùng dữ liệu, không trộn hai người
   window.addEventListener('storage', (e) => { if (e.key === SESSION_KEY || e.key === null) location.reload(); });
+  applyQueue();
   flush();
   refresh();
 }

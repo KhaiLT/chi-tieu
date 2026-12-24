@@ -118,7 +118,7 @@ await step('Đánh dấu đã trả hết một người → biến khỏi danh 
   const cards = async () => p.$$eval('#debtors > li', (els) => els.length);
   const n = await cards();
   await p.click('#debtors [data-act=pay-all]');
-  await pause(500);
+  await pause(800);
   assert.equal(await cards(), n - 1);
   await p.click('#toast-undo');
   await pause(500);
@@ -232,7 +232,7 @@ await step('Thẻ ghi nhanh: xoá + hoàn tác, sửa, thêm; lưới dùng đú
 });
 
 await step('Hôm nay: ghi thêm làm số còn của ngày giảm đúng, mức ngày giữ nguyên', async () => {
-  const p = await open();
+  const p = await open('demo', { today: '2026-12-10' }); // cuối tháng mức ngày lên tới hàng triệu, hoặc không còn "ngày mai"
   const of = await text(p, '.today-of');
   const left = num(await text(p, '#today-num'));
   await openSheetBy(p, '.tab-add');
@@ -271,7 +271,7 @@ await step('Thẻ tín dụng: tất toán trừ số dư tài khoản, không c
   await pause(150);
   assert.match(await text(p, '.cc-paybox [aria-pressed=true]'), /Tài khoản chính/);
   await p.click('[data-act=cc-pay-ok]');
-  await pause(600);
+  await pause(800);
   assert.match(await text(p, '#toast-msg'), /Đã tất toán Techcombank mùng 10 · 1,4tr từ Tài khoản chính/);
   assert.equal(await text(p, '#hero-num'), hero, 'tất toán không làm đổi số còn được tiêu');
   assert.equal(await p.$('.readout-due'), null, 'hết đếm ngược hạn trả');

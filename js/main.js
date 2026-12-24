@@ -1,6 +1,6 @@
 // Khởi động giao diện mới: điều hướng theo hash (#tong-quan, #no, #lich-su, #cai-dat, #ghi), thanh tab, vẽ lại khi dữ liệu đổi.
 import {
-  state, view, subscribe, notify, loadCache, saveNow, startSync, flush, refresh, addMonths, monthOf, todayISO,
+  state, view, subscribe, notify, loadCache, saveNow, startSync, retryRejected, refresh, addMonths, monthOf, todayISO,
   addFixedForMonth, debtorGroups, fmtShort, isLoggedIn, isAuthBlocked, onAuthLost, pendingCount, onStorageFull,
 } from './core.js';
 import { $, $$, initActs, onAct } from './ui/dom.js';
@@ -105,7 +105,7 @@ function initShellActs() {
       view.ym = step ? addMonths(view.ym, step) : monthOf(todayISO());
       render();
     },
-    'sync-now': () => { if (isAuthBlocked()) relogin(); else { flush(); refresh(); } },
+    'sync-now': () => { if (isAuthBlocked()) relogin(); else { retryRejected(); refresh(); } },
     'open-login': () => (isAuthBlocked() ? relogin() : openLogin({ dismissible: true })),
     'add-fixed': () => {
       const r = addFixedForMonth(view.ym);

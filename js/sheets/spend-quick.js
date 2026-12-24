@@ -106,10 +106,8 @@ function applySuggestion(v) {
   refresh();
 }
 
-function save(row, label) {
-  const undo = addTx(row);
-  if (!$('#q-form')) { savedToast(fmtAmount(row.so_tien), label, undo); return; }
-  closeSheet();
+function showSaved(row, label, undo) {
+  if ($('#q-form')) closeSheet();
   savedToast(fmtAmount(row.so_tien), label, undo);
 }
 
@@ -132,7 +130,8 @@ export function bindQuickPane() {
       f.classList.remove('is-shake'); void f.offsetWidth; f.classList.add('is-shake');
       refresh(); input.focus(); return;
     }
-    save({ so_tien: r.so_tien, nhom: r.nhom, nguon: r.nguon, ngay: r.ngay, ghi_chu: r.ghi_chu }, r.ghi_chu || r.nhom);
+    const row = { so_tien: r.so_tien, nhom: r.nhom, nguon: r.nguon, ngay: r.ngay, ghi_chu: r.ghi_chu };
+    showSaved(row, r.ghi_chu || r.nhom, addTx(row));
   });
   refresh();
 }
@@ -145,5 +144,7 @@ export function quickSave(el) {
   el.classList.add('is-saved');
   const own = b.nguon && sources().includes(b.nguon) ? b.nguon : '';
   const nguon = pick.nguon || own || lastSourceFor(state, b.nhom, sources());
-  setTimeout(() => save({ so_tien: b.so_tien, nhom: b.nhom, nguon, ngay: pick.ngay, ghi_chu: b.ghi_chu }, b.ghi_chu || b.nhom), 140);
+  const row = { so_tien: b.so_tien, nhom: b.nhom, nguon, ngay: pick.ngay, ghi_chu: b.ghi_chu };
+  const undo = addTx(row); // lưu ngay; chỉ phần đóng sheet mới chờ hiệu ứng nhấn, đóng app giữa chừng không mất khoản
+  setTimeout(() => showSaved(row, b.ghi_chu || b.nhom, undo), 140);
 }

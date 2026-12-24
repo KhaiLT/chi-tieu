@@ -1,12 +1,12 @@
 // Màn Nợ: tổng đang chờ thu, thẻ theo người (vuốt phải = đã trả hết), từng khoản có nút đã trả, nút Nhắc nợ.
 import {
   state, debtorGroups, recentlyPaid, debtKindLabel, reminderText, markPaid, deleteDebt, deleteBill,
-  fmtShort, fmtDayMonth, fmtVND,
+  fmtShort, fmtDayMonth, fmtVND, isRejected,
 } from '../core.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
 import { $, esc, money, readout, countTo, copyText, onAct, initial, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { syncPill, statusBanner } from '../ui/parts.js';
+import { syncPill, statusBanner, REJECTED_TAG } from '../ui/parts.js';
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -17,7 +17,7 @@ function itemHTML(d, who) {
   const desc = d.ghi_chu ? esc(d.ghi_chu) : debtKindLabel(d.loai);
   return `<li class="ditem">
     <span class="ditem-date">${fmtDayMonth(d.ngay)}</span>
-    <button class="ditem-desc" type="button" data-act="debt-detail" data-id="${esc(d.id)}" aria-label="${desc}, ${debtKindLabel(d.loai)}, ${d.age} ngày">${desc}${d.ghi_chu ? `<small>${debtKindLabel(d.loai)}</small>` : ''}</button>
+    <button class="ditem-desc" type="button" data-act="debt-detail" data-id="${esc(d.id)}" aria-label="${desc}, ${debtKindLabel(d.loai)}, ${d.age} ngày">${desc}${d.ghi_chu ? `<small>${debtKindLabel(d.loai)}</small>` : ''}${isRejected('debt', d.id) ? REJECTED_TAG : ''}</button>
     ${money(d.so_tien)}
     <button class="paid-btn" type="button" data-act="pay-one" data-id="${esc(d.id)}"
       aria-label="${esc(who)} đã trả ${fmtShort(d.so_tien)} ngày ${fmtDayMonth(d.ngay)}">${icon('check')}</button>
