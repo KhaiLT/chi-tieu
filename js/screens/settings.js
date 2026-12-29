@@ -1,6 +1,6 @@
 // Màn Cài đặt: danh sách tóm tắt; chạm một dòng mở sheet sửa riêng phần đó (bản nháp + nút Lưu, lưu xong có hoàn tác).
 import {
-  state, categories, sources, fixedItems, saveSettings, refresh, pendingCount, getSession,
+  state, categories, sources, fixedItems, VARIABLE_FIXED, saveSettings, refresh, pendingCount, getSession,
   fmtVND, creditCards, cardUndoDefaults,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
@@ -11,9 +11,10 @@ import { toast } from '../ui/toast.js';
 import { cardsCount } from '../sheets/quick-cards-sheet.js';
 import { initLogout } from '../sheets/logout-sheet.js';
 import {
-  dots, undots, summaryHTML, planBody, budgetsBody, fixedBody,
+  dots, undots, summaryHTML, budgetsBody, fixedBody,
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
+import { planDraft, planBody, planPatch } from './settings-plan.js';
 import { reminderLabel } from '../card-reminders.js';
 import { calendarState } from '../card-calendar.js';
 
@@ -37,6 +38,7 @@ let kind = '';
 function freshDraft() {
   return {
     thu_nhap: state.settings.thu_nhap, tiet_kiem: state.settings.tiet_kiem,
+    ...planDraft(),
     budgets: state.budgets.map((b) => ({ ...b })),
     ...sourcesDraft(),
     allSources: sources(), // khoản cố định có thể trả bằng thẻ
@@ -60,7 +62,7 @@ export function renderSettings(root) {
 function totals() {
   const allowed = draft.thu_nhap - draft.tiet_kiem;
   const a = $('#s-allowed');
-  if (a) a.textContent = fmtVND(allowed);
+  if (a) a.textContent = fmtVND((draft.luong_ky ?? draft.thu_nhap) - draft.tiet_kiem);
   const fx = $('#s-fx-total');
   if (fx) fx.textContent = fmtVND(draft.fixed.reduce((s, f) => s + f.so_tien, 0));
   const el = $('#s-bud-total');
@@ -111,22 +113,28 @@ export function openSettingsEditor(k) {
 function onInput(e) {
   if (!draft) return;
   const t = e.target;
-  if (t.inputMode === 'numeric') {
+  if (t.inputMode === 'numeric' && t.dataset.field === 'luong_ky' && !t.value.trim()) {
+    draft.luong_ky = null; // để trống: tháng / kỳ này dùng thu nhập mặc định
+  } else if (t.inputMode === 'numeric') {
     const v = undots(t.value);
-    t.value = dots(v);
+    t.value = dots(v) || (t.dataset.field === 'luong_ky' ? '0' : ''); // lương kỳ = 0 khác với để trống
     if (t.dataset.field) draft[t.dataset.field] = v;
     if (t.dataset.bud) draft.budgets[Number(t.dataset.bud)].ngan_sach_thang = v;
-    if (t.dataset.fx) draft.fixed[Number(t.dataset.fx)].so_tien = v;
+    if (t.dataset.fx) draft.fixed[Number(t.dataset.fx)][t.dataset.k] = v; // so_tien hoặc han (ngày trả)
     if (t.dataset.bal) { draft.bal[t.dataset.bal] = v; draft.balTouched.add(t.dataset.bal); }
   } else if (t.dataset.fx) {
     if (t.dataset.k === 'ten' && t.value.includes('|')) t.value = t.value.replace(/\|/g, ' '); // "|" ngăn cách các cột khi lưu
-    draft.fixed[Number(t.dataset.fx)][t.dataset.k] = t.value;
+    draft.fixed[Number(t.dataset.fx)][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
   } else return;
   totals();
 }
 
 const fixedLines = (list) => list.filter((f) => f.ten.trim() && f.so_tien > 0)
-  .map((f) => [f.ten.trim(), f.so_tien, f.nhom, f.nguon].join(' | ')).join('\n');
+  .map((f) => {
+    const han = Math.min(31, Math.max(0, f.han || 0)); // 0 = ngày nhận lương
+    const extra = han ? [f.bien_dong ? VARIABLE_FIXED : '', han] : f.bien_dong ? [VARIABLE_FIXED] : [];
+    return [f.ten.trim(), f.so_tien, f.nhom, f.nguon, ...extra].join(' | ');
+  }).join('\n');
 
 /**
  * Mỗi sheet chỉ gửi phần của nó, và chỉ khi thật sự khác dữ liệu hiện tại (so sau khi chuẩn hoá):
@@ -134,7 +142,7 @@ const fixedLines = (list) => list.filter((f) => f.ten.trim() && f.so_tien > 0)
  */
 function patchFor(k) {
   const now = freshDraft();
-  if (k === 'plan') return [{ thu_nhap: draft.thu_nhap, tiet_kiem: draft.tiet_kiem }, []];
+  if (k === 'plan') return [planPatch(draft), []];
   if (k === 'budgets') return [{}, draft.budgets];
   if (k === 'sources') return [sourcesPatch(draft), []];
   const lines = fixedLines(draft.fixed);
@@ -164,7 +172,7 @@ export function initSettings() {
   initLogout();
   const body = sheetBody();
   body.addEventListener('input', onInput);
-  body.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') onInput(e); });
+  body.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') onInput(e); });
   body.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 's-new-src') { e.preventDefault(); addSource(); }
   });

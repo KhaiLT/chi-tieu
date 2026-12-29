@@ -1,6 +1,7 @@
 // Khởi động giao diện mới: điều hướng theo hash (#tong-quan, #no, #lich-su, #cai-dat, #ghi), thanh tab, vẽ lại khi dữ liệu đổi.
 import {
-  state, view, subscribe, notify, loadCache, saveNow, startSync, retryRejected, refresh, addMonths, monthOf, todayISO,
+  state, view, subscribe, notify, loadCache, saveNow, startSync, retryRejected, refresh, todayISO,
+  viewPeriod, goPeriod, setCycleView,
   addFixedForMonth, debtorGroups, fmtShort, isLoggedIn, isAuthBlocked, onAuthLost, pendingCount, onStorageFull,
 } from './core.js';
 import { $, $$, initActs, onAct } from './ui/dom.js';
@@ -54,6 +55,7 @@ function updateTabs() {
 }
 
 function render() {
+  viewPeriod();
   try { ROUTES[current].render($(`#v-${current}`)); } catch (e) { console.error('Lỗi vẽ màn hình', current, e); }
   updateTabs();
 }
@@ -100,18 +102,15 @@ function relogin(code) {
 
 function initShellActs() {
   onAct({
-    month: (el) => {
-      const step = Number(el.dataset.step);
-      view.ym = step ? addMonths(view.ym, step) : monthOf(todayISO());
-      render();
-    },
+    month: (el) => goPeriod(Number(el.dataset.step)),
+    'pay-cycle': (el) => setCycleView(el.dataset.on === '1'),
     'sync-now': () => { if (isAuthBlocked()) relogin(); else { retryRejected(); refresh(); } },
     'open-login': () => (isAuthBlocked() ? relogin() : openLogin({ dismissible: true })),
     'add-fixed': () => {
-      const r = addFixedForMonth(view.ym);
+      const r = addFixedForMonth(viewPeriod());
       if (r.count) toast(`Đã thêm <b>${r.count} khoản cố định</b> · ${fmtShort(r.total)}`, { undo: r.undo });
     },
-    'open-report': () => openReport(view.ym),
+    'open-report': () => openReport(viewPeriod()),
     'scroll-to': (el) => document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     'close-sheet-go': (el) => { closeSheet(); location.hash = `#${el.dataset.to}`; },
   });
@@ -124,11 +123,10 @@ function initShellActs() {
 
 let today = todayISO();
 
-/** App để mở qua nửa đêm: tháng đang xem và mức tiêu của ngày chuyển sang hôm nay. */
+/** App để mở qua nửa đêm: mức tiêu của ngày (và kỳ đang xem, nếu là kỳ hiện tại) chuyển sang hôm nay. */
 function checkDayChange() {
   const now = todayISO();
   if (now === today) return;
-  if (view.ym === monthOf(today)) view.ym = monthOf(now);
   today = now;
   notify();
 }

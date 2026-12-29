@@ -1,10 +1,14 @@
 // Màn Lịch sử: sổ ghi theo ngày, tìm kiếm, vuốt trái để xoá, chạm để sửa, xuất CSV.
 import {
-  state, view, monthOf, sumAmount, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx, isRejected,
+  state, view, sumAmount, activePayday, periodRange, inPeriod, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx, isRejected,
 } from '../core.js';
 import { $, esc, money, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { syncPill, monthSwitch, statusBanner, REJECTED_TAG } from '../ui/parts.js';
+import { syncPill, monthSwitch, periodToggle, periodWord, statusBanner, REJECTED_TAG } from '../ui/parts.js';
+
+const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+/** Giao dịch của tháng / kỳ lương đang xem. */
+const viewRows = () => inPeriod(state.tx, periodRange(view.ym, activePayday()));
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -33,12 +37,12 @@ export function rowHTML(r) {
 
 function listHTML() {
   const q = stripAccents(query.trim());
-  const rows = state.tx.filter((r) => monthOf(r.ngay) === view.ym && matches(r, q))
+  const rows = viewRows().filter((r) => matches(r, q))
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).localeCompare(String(a.tao_luc)));
   if (!rows.length) {
     return q
       ? `<div class="empty">${icon('search')}<h2>Không tìm thấy “${esc(query.trim())}”</h2><p>Thử từ khác, hoặc tìm theo số tiền như 35K.</p></div>`
-      : `<div class="empty">${icon('ledger')}<h2>Tháng này chưa có khoản nào</h2><p>Các khoản bạn ghi sẽ hiện ở đây, mới nhất ở trên.</p>
+      : `<div class="empty">${icon('ledger')}<h2>${cap(periodWord())} này chưa có khoản nào</h2><p>Các khoản bạn ghi sẽ hiện ở đây, mới nhất ở trên.</p>
          <button class="btn btn--primary" data-act="open-entry">${icon('plus')}Ghi khoản chi</button></div>`;
   }
   const days = new Map();
@@ -47,7 +51,7 @@ function listHTML() {
   return sum + [...days].map(([day, list]) => `<section class="day" aria-label="${fmtDayHeader(day)}">
       <h2 class="day-head"><span>${fmtDayHeader(day)}</span>${money(sumAmount(list))}</h2>
       <ul class="rows">${list.map(rowHTML).join('')}</ul></section>`).join('')
-    + `<div class="hist-foot"><button class="btn" data-act="export-csv">${icon('download')}Xuất CSV tháng này</button></div>`;
+    + `<div class="hist-foot"><button class="btn" data-act="export-csv">${icon('download')}Xuất CSV ${periodWord()} này</button></div>`;
 }
 
 export function renderHistory(root) {
@@ -60,15 +64,15 @@ export function renderHistory(root) {
     $('#hist-q', root).addEventListener('input', (e) => { query = e.target.value; $('#hist-list', root).innerHTML = listHTML(); });
   }
   $('#hist-head', root).innerHTML = `${monthSwitch()}${syncPill()}`;
-  $('#hist-banner', root).innerHTML = statusBanner();
+  $('#hist-banner', root).innerHTML = periodToggle() + statusBanner();
   $('#hist-list', root).innerHTML = listHTML();
 }
 
 function exportCSV() {
-  const rows = state.tx.filter((r) => monthOf(r.ngay) === view.ym);
-  if (!rows.length) { toast('Tháng này chưa có khoản nào để xuất'); return; }
+  const rows = viewRows();
+  if (!rows.length) { toast(`${cap(periodWord())} này chưa có khoản nào để xuất`); return; }
   const blob = new Blob([`﻿${toCSV(rows)}`], { type: 'text/csv;charset=utf-8' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `chi-tieu-${view.ym}.csv` });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `chi-tieu-${periodWord() === 'kỳ' ? 'ky-luong-' : ''}${view.ym}.csv` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast(`Đã xuất <b>${rows.length} khoản</b> ra file CSV`);

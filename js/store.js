@@ -1,7 +1,9 @@
 // Trạng thái dữ liệu trong bộ nhớ + cache localStorage + thông báo vẽ lại.
 import { DEFAULT_SETTINGS, DEFAULT_BUDGETS, OTHER_CATEGORY } from './defaults.js';
-import { todayISO, monthOf } from './format.js';
+import { todayISO, monthOf, addMonths as addMonthsYm } from './format.js';
 import { parseCreditCards, cardNames } from './calc-credit-cards.js';
+import { paydayOf, periodOf } from './calc-pay-period.js';
+import { fixedStatus } from './calc-month.js';
 
 import {
   CACHE_KEY, LEGACY_CACHE_KEY, readJSON, writeJSON, lockWrites, removeKey, scopedKey,
@@ -29,8 +31,38 @@ export const state = {
   fetchedAt: 0,
 };
 
-/** Trạng thái giao diện: tháng đang xem, giao dịch đang sửa. */
-export const view = { ym: monthOf(todayISO()), editingId: null };
+const CYCLE_KEY = 'ct.ui.pay-cycle';
+/**
+ * Trạng thái giao diện: kỳ đang xem (ym = tháng, hoặc kỳ lương bắt đầu trong tháng ym), đang xem kỳ hiện tại không
+ * (atNow: qua ngày lương / nửa đêm thì tự sang kỳ mới), xem theo kỳ lương hay tháng (nhớ trên máy này), giao dịch đang sửa.
+ */
+export const view = { ym: monthOf(todayISO()), atNow: true, cycle: readJSON(CYCLE_KEY, false) === true, editingId: null };
+
+/** Ngày lương dùng để cắt kỳ đang xem: 1 (tháng dương lịch) nếu đang xem theo tháng hoặc chưa đặt ngày lương. */
+export const activePayday = () => (view.cycle ? paydayOf(state.settings) : 1);
+export const hasPayCycle = () => paydayOf(state.settings) > 1;
+export const currentPeriod = (today = todayISO()) => periodOf(today, activePayday());
+
+/** Kỳ đang xem; đang ở kỳ hiện tại thì luôn theo hôm nay. */
+export function viewPeriod() {
+  const now = currentPeriod();
+  // Kỳ đang xem có thể vừa thành kỳ hiện tại (đổi cách tính, đổi ngày lương, qua ngày): bám theo hôm nay từ đây
+  if (view.atNow || view.ym === now) { view.ym = now; view.atNow = true; }
+  return view.ym;
+}
+
+export function goPeriod(step) {
+  view.ym = step ? addMonthsYm(viewPeriod(), step) : currentPeriod();
+  view.atNow = view.ym === currentPeriod();
+  notify();
+}
+
+export function setCycleView(on) {
+  view.cycle = Boolean(on);
+  writeJSON(CYCLE_KEY, view.cycle);
+  viewPeriod();
+  notify();
+}
 
 const listeners = new Set();
 let frame = 0;
@@ -139,10 +171,18 @@ export function sources() {
 }
 
 /** Khoản cố định: mỗi dòng "Tên | số tiền | nhóm | nguồn". */
+/** Cột thứ năm của một dòng khoản cố định: số tiền thay đổi mỗi tháng, số đã nhập là tạm tính. Cột thứ sáu: ngày trả. */
+export const VARIABLE_FIXED = 'thay đổi';
+
+/** Tình trạng khoản cố định của kỳ đang xem, theo cách xem (tháng / kỳ lương) và ngày lương hiện tại. */
+export const fixedForView = (ym = view.ym) => fixedStatus(state, ym, fixedItems(), { payday: activePayday(), defaultDue: paydayOf(state.settings) });
+
 export function fixedItems() {
   return String(state.settings.khoan_co_dinh || '').split('\n').map((line) => {
-    const [ten, tien, nhom, nguon] = line.split('|').map((s) => (s || '').trim());
-    return { ten, so_tien: Math.round(Number(String(tien).replace(/[^\d]/g, ''))) || 0, nhom, nguon };
+    const [ten, tien, nhom, nguon, kieu, ngay] = line.split('|').map((s) => (s || '').trim());
+    const so_tien = Math.round(Number(String(tien).replace(/[^\d]/g, ''))) || 0;
+    const han = Math.round(Number(ngay)) || 0; // ngày trả hằng tháng; 0 = ngày nhận lương
+    return { ten, so_tien, nhom, nguon, bien_dong: kieu === VARIABLE_FIXED, han: han >= 1 && han <= 31 ? han : 0 };
   }).filter((f) => f.ten && f.so_tien > 0);
 }
 

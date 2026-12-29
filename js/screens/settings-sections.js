@@ -8,7 +8,7 @@ import { selectOptions } from '../ui/parts.js';
 export const dots = (n) => (n ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
 export const undots = (s) => Number(String(s).replace(/\D/g, '')) || 0;
 
-const moneyInput = (id, value, attrs = '') => `<input class="input" id="${id}" inputmode="numeric" autocomplete="off" value="${dots(value)}" placeholder="0" ${attrs}>`;
+export const moneyInput = (id, value, attrs = '') => `<input class="input" id="${id}" inputmode="numeric" autocomplete="off" value="${dots(value)}" placeholder="0" ${attrs}>`;
 const delBtn = (act, i, label) => `<button class="icon-btn" type="button" data-act="${act}" data-i="${i}" aria-label="${esc(label)}">${icon('close')}</button>`;
 
 /* ───── Danh sách tóm tắt ───── */
@@ -53,14 +53,6 @@ export function summaryHTML(v) {
 
 /* ───── Nội dung các sheet sửa (đọc từ bản nháp d) ───── */
 
-export function planBody(d) {
-  return `<div class="group-box">
-      <div class="set-row"><label for="s-income">Thu nhập</label>${moneyInput('s-income', d.thu_nhap, 'data-field="thu_nhap"')}</div>
-      <div class="set-row"><label for="s-save">Để dành</label>${moneyInput('s-save', d.tiet_kiem, 'data-field="tiet_kiem"')}</div>
-    </div>
-    <div class="set-total"><span>Được tiêu</span><b class="money" id="s-allowed">${fmtVND(d.thu_nhap - d.tiet_kiem)}</b></div>`;
-}
-
 export function budgetsBody(d) {
   const rows = d.budgets.map((b, i) => `<div class="set-row"><label for="s-bud-${i}">${esc(b.nhom)}</label>
       ${moneyInput(`s-bud-${i}`, b.ngan_sach_thang, `data-bud="${i}"`)}</div>`).join('');
@@ -79,8 +71,13 @@ export function fixedBody(d, cats) {
       <div class="sub">
         <select class="input" data-fx="${i}" data-k="nhom" aria-label="Nhóm của ${esc(f.ten)}">${pickOptions(cats, f.nhom)}</select>
         <select class="input" data-fx="${i}" data-k="nguon" aria-label="Nguồn của ${esc(f.ten)}">${pickOptions(d.allSources, f.nguon)}</select>
+        <label class="fx-var"><input type="checkbox" data-fx="${i}" data-k="bien_dong"${f.bien_dong ? ' checked' : ''}>
+          <span>Thay đổi mỗi tháng <small>số trên là tạm tính, nhắc nhập số thật</small></span></label>
+        <label class="fx-due">Ngày trả hằng tháng <input class="input" inputmode="numeric" maxlength="2" autocomplete="off"
+          value="${f.han || ''}" placeholder="${d.ngay_luong}" data-fx="${i}" data-k="han" aria-describedby="s-fx-due-note"></label>
       </div></div>`).join('');
   return `<div class="group-box">${rows}
       <div class="set-row"><button class="btn btn--ghost" type="button" data-act="set-fx-add">${icon('plus')}Thêm khoản</button></div>
-    </div><div class="set-total"><span>Mỗi tháng</span><b class="money" id="s-fx-total"></b></div>`;
+    </div><p class="group-note" id="s-fx-due-note">Bấm Thêm ở Tổng quan thì mỗi khoản được ghi vào ngày trả của nó; để trống là ngày nhận lương (ngày ${d.ngay_luong}).</p>
+    <div class="set-total"><span>Mỗi tháng</span><b class="money" id="s-fx-total"></b></div>`;
 }

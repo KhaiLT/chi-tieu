@@ -353,6 +353,67 @@ await step('Link từ thông báo #the-tin-dung/<thẻ>/tra mở sẵn phần x�
   assert.equal(await p.evaluate(() => location.hash), '#tong-quan');
 });
 
+await step('Kỳ lương: ngày lương 10 → nút Tháng | Kỳ lương, kỳ 10/12 – 9/1; lương thực nhận của kỳ đổi số còn được tiêu', async () => {
+  const p = await open('demo&payday=10&screen=settings', { today: '2026-12-20' });
+  await p.click('.tab[data-route="tong-quan"]');
+  await pause(900);
+  assert.equal(await text(p, '.period-range'), '1/12 – 31/12');
+  await p.click('[data-act=pay-cycle][data-on="1"]');
+  await pause(900);
+  assert.match(await text(p, '.month-switch h1'), /^Kỳ 12/);
+  assert.equal(await text(p, '.period-range'), '10/12 – 9/1');
+  assert.equal(await text(p, '.today-days'), '21 ngày nữa', '20/12 → 9/1');
+  const before = num(await text(p, '#hero-num'));
+  await p.click('[data-act=month][data-step="-1"]');
+  await pause(300);
+  assert.equal(await text(p, '.period-range'), '10/11 – 9/12');
+  await p.click('[data-act=month][data-step="0"]');
+  await pause(300);
+  await p.click('.tab[data-route="cai-dat"]');
+  await pause(500);
+  await openSheetBy(p, '[data-act=set-open][data-kind=plan]');
+  assert.match(await text(p, 'label[for=s-income-ky]'), /Lương thực nhận kỳ 12/);
+  await p.type('#s-income-ky', '23000000');
+  assert.match(await text(p, '#s-allowed'), /18\.000\.000/, '23tr − 5tr để dành');
+  await p.click('[data-act=set-save]');
+  await pause(600);
+  await p.click('.tab[data-route="tong-quan"]');
+  await pause(1200);
+  assert.equal(num(await text(p, '#hero-num')) - before, 2000000, 'lương kỳ này cao hơn mặc định 2tr');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Khoản thay đổi mỗi tháng, trả ngày 27: thêm ghi số tạm tính vào 27/12, Tổng quan nhắc, nhập số thật ở sheet Sửa thì hết nhắc', async () => {
+  const p = await open('demo&screen=settings', { today: '2026-12-20' });
+  await openSheetBy(p, '[data-act=set-open][data-kind=fixed]');
+  await p.click('[data-act=set-fx-add]');
+  await pause(200);
+  const i = await p.$$eval('.set-row--fixed', (rows) => rows.length - 1);
+  await p.type(`#s-fx-name-${i}`, 'Điện nước');
+  await p.type(`#s-fx-amt-${i}`, '597000');
+  await p.click(`[data-fx="${i}"][data-k=bien_dong]`);
+  await p.type(`[data-fx="${i}"][data-k=han]`, '27');
+  await p.click('[data-act=set-save]');
+  await pause(600);
+  await p.click('.tab[data-route="tong-quan"]');
+  await pause(900);
+  await p.click('[data-act=add-fixed]');
+  await pause(900);
+  const nudge = await p.$$eval('.nudge', (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ')).find((t) => /tạm tính/.test(t)) || '');
+  assert.match(nudge, /Điện nước tháng 12 đang tạm tính 597K/);
+  await openSheetBy(p, '.nudge [data-act=edit-tx]');
+  assert.equal(await p.$eval('#d-note', (el) => el.value), 'Điện nước', 'ô ghi chú không hiện đuôi tạm tính');
+  assert.equal(await p.$eval('#d-ngay', (el) => el.value), '2026-12-27', 'ghi vào ngày trả, kể cả khi ngày đó chưa tới');
+  assert.match(await text(p, '#sheet'), /Số đang là tạm tính/);
+  await p.click('#d-amt', { clickCount: 3 });
+  await p.type('#d-amt', '612');
+  await p.click('#d-form [type=submit]');
+  await pause(900);
+  assert.equal(await p.$$eval('.nudge', (els) => els.some((el) => /tạm tính/.test(el.innerText))), false, 'đã chốt thì hết nhắc');
+  assert.doesNotMatch(await text(p, '.nudges, #v-tong-quan'), /khoản cố định chưa thêm/, 'không nhắc thêm lại Điện nước');
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

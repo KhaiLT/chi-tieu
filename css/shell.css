@@ -15,6 +15,13 @@ body {
 .month-switch { display: flex; flex: none; align-items: center; margin: 0 auto 0 -10px; }
 .month-switch h1 { min-width: 0; padding: 0 2px; white-space: nowrap; }
 .month-switch h1 small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.period-bar { display: flex; align-items: center; gap: var(--s3); margin: calc(-1 * var(--s1)) 0 var(--s3); }
+.period-bar .seg { flex: none; }
+.period-bar .seg button { position: relative; min-height: 32px; padding: 0 var(--s3); font-size: var(--fs-small); }
+/* Nhìn gọn 32px nhưng vùng chạm vẫn đủ 44px */
+.period-bar .seg button::after { content: ''; position: absolute; inset: -6px 0; }
+.period-bar .seg button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1), var(--bevel); }
+.period-range { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .sync {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;

@@ -18,11 +18,12 @@ var SHEETS = {
   },
 };
 var BOOL_FIELDS = { co_dinh: true, da_tra: true };
-var NUMBER_SETTINGS = { thu_nhap: true, tiet_kiem: true };
+var NUMBER_SETTINGS = { thu_nhap: true, tiet_kiem: true, ngay_luong: true };
 // the_nhanh: thẻ ghi nhanh người dùng tự sửa, mỗi dòng "Tên | số tiền | nhóm | nguồn" (không có dòng = lưới tự học)
 // the_tin_dung: thẻ tín dụng, mỗi dòng "id | tên | ngày tất toán | miễn lãi | ngày chốt | hạn mức | màu | viết tắt | bắt đầu | tên cũ"
 // so_du: số dư tài khoản nhập tay, mỗi dòng "Nguồn | số dư | lúc cập nhật"
-var SETTING_KEYS = ['thu_nhap', 'tiet_kiem', 'danh_sach_nguon', 'khoan_co_dinh', 'the_nhanh', 'the_tin_dung', 'so_du'];
+// ngay_luong: ngày nhận lương (1–31) để xem theo kỳ lương; thu_nhap_ky: lương thực nhận từng kỳ, mỗi dòng "yyyy-mm | số tiền"
+var SETTING_KEYS = ['thu_nhap', 'tiet_kiem', 'danh_sach_nguon', 'khoan_co_dinh', 'the_nhanh', 'the_tin_dung', 'so_du', 'ngay_luong', 'thu_nhap_ky'];
 var MAX_SETTING_LEN = 5000; // danh sách nhiều dòng (khoản cố định, thẻ ghi nhanh) dài hơn hẳn một ô giao dịch
 var MAX_OPS = 100;
 

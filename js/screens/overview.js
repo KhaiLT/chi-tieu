@@ -1,12 +1,12 @@
 // Màn Tổng quan: "Còn được tiêu" là nhân vật chính, rồi ô Hôm nay, thanh đo, dải chỉ số, nhắc việc, ngân sách, nguồn tiền.
 import {
-  state, view, monthStats, streakInfo, fixedStatus, fixedItems, debtorGroups, isLoading,
-  fmtShort, monthOf, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel,
+  state, view, monthStats, streakInfo, fixedForView, debtorGroups, isLoading,
+  fmtShort, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel, todayISO, activePayday, inPeriod,
 } from '../core.js';
 import { cashHTML } from '../sheets/credit-cards-sheet.js';
 import { $, esc, countTo, readout, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { syncPill, monthSwitch, statusBanner, getStatus } from '../ui/parts.js';
+import { syncPill, monthSwitch, periodToggle, periodWord, statusBanner, getStatus } from '../ui/parts.js';
 import { budgetsHTML, sourcesHTML } from './overview-sections.js';
 import { todayHTML, todayStats, missingFixedTotal } from './overview-today.js';
 
@@ -14,16 +14,18 @@ const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(1, a / b)) : 0);
 
 function heroText(s, exhausted = false) {
   const over = s.remaining < 0;
+  const w = periodWord();
+  const W = w === 'kỳ' ? 'Kỳ' : 'Tháng';
   const label = {
     current: over ? 'Đã tiêu quá kế hoạch' : 'Còn được tiêu',
-    past: over ? 'Tháng này đã tiêu quá' : 'Tháng này còn dư',
-    future: 'Được tiêu tháng này',
+    past: over ? `${W} này đã tiêu quá` : `${W} này còn dư`,
+    future: `Được tiêu ${w} này`,
   }[s.phase];
   // Tháng hiện tại chưa vượt: ô Hôm nay nói thay dòng phụ, không lặp chữ
   const sub = {
     current: over ? `Đang lấy vào tiền để dành · còn ${s.daysLeft} ngày` : (exhausted ? 'Phần còn lại dành cho khoản cố định chưa thêm' : ''),
     past: `Dùng <b>${fmtShort(s.used)}</b> / ${fmtShort(s.allowed)}`,
-    future: `${fmtShort(state.settings.thu_nhap)} thu nhập − ${fmtShort(state.settings.tiet_kiem)} để dành`,
+    future: `${fmtShort(s.income)} thu nhập − ${fmtShort(state.settings.tiet_kiem)} để dành`,
   }[s.phase];
   return { over, label, sub, value: s.phase === 'future' ? s.allowed : Math.abs(s.remaining) };
 }
@@ -62,7 +64,7 @@ const countdown = (x) => (x.overdue ? `quá hạn ${-x.daysToDue} ngày` : x.day
 function creditReadout(s, cards) {
   if (s.phase !== 'current' || !cards.length) {
     const forOthers = s.creditForOthers ? `, gồm ${fmtShort(s.creditForOthers)} quẹt hộ người khác` : '';
-    return `<button class="readout" type="button" data-act="open-credit" aria-label="Quẹt thẻ tín dụng tháng này ${fmtShort(s.credit)}${forOthers}">
+    return `<button class="readout" type="button" data-act="open-credit" aria-label="Quẹt thẻ tín dụng ${periodWord()} này ${fmtShort(s.credit)}${forOthers}">
       <span class="eyebrow">Thẻ tín dụng</span><span class="readout-v">${fmtShort(s.credit)}</span></button>`;
   }
   const pending = cards.reduce((a, x) => a + x.pending, 0);
@@ -98,14 +100,19 @@ function nudgesHTML(s, cards = []) {
     out.push(`<div class="nudge"><p><b>${esc(legacy.card.ten)}</b>: đặt ngày tất toán, ngày chốt</p>
       <button class="btn btn--sm" data-act="cc-edit" data-id="${esc(legacy.card.id)}">${icon('card')}Đặt</button></div>`);
   }
-  const missing = s.phase === 'future' ? [] : fixedStatus(state, view.ym, fixedItems()).filter((f) => !f.added);
+  const missing = s.phase === 'future' ? [] : fixedForView().filter((f) => !f.added);
   if (missing.length) {
     const total = missing.reduce((a, f) => a + f.so_tien, 0);
     out.push(`<div class="nudge"><p><b>${missing.length} khoản cố định</b> chưa thêm · ${fmtShort(total)}</p>
       <button class="btn btn--sm" data-act="add-fixed">${icon('repeat')}Thêm</button></div>`);
   }
+  // Khoản thay đổi mỗi tháng đang ghi số tạm tính: mở sheet Sửa để nhập số trên hoá đơn
+  fixedForView().filter((f) => f.estimate).forEach(({ ten, estimate }) => {
+    out.push(`<div class="nudge"><p><b>${esc(ten)}</b> tháng ${Number(estimate.ngay.slice(5, 7))} đang tạm tính ${fmtShort(estimate.so_tien)}</p>
+      <button class="btn btn--sm" data-act="edit-tx" data-id="${esc(estimate.id)}">${icon('pencil')}Nhập số thật</button></div>`);
+  });
   if (s.phase === 'past' || (s.phase === 'current' && s.daysLeft <= 3)) {
-    out.push(`<div class="nudge"><p><b>Báo cáo tháng ${Number(view.ym.slice(5))}</b></p>
+    out.push(`<div class="nudge"><p><b>Báo cáo ${periodWord()} ${Number(view.ym.slice(5))}</b></p>
       <button class="btn btn--sm" data-act="open-report">${icon('report')}Báo cáo</button></div>`);
   }
   return out.join('');
@@ -124,14 +131,14 @@ function skeletonHTML() {
 }
 
 export function renderOverview(root) {
-  const head = `<header class="vhead">${monthSwitch()}${syncPill()}</header>${statusBanner()}`;
+  const head = `<header class="vhead">${monthSwitch()}${syncPill()}</header>${periodToggle()}${statusBanner()}`;
   if (!state.hasData && (isLoading() || getStatus().kind === 'syncing')) { root.innerHTML = head + skeletonHTML(); return; }
-  const s = monthStats(state, view.ym);
+  const s = monthStats(state, view.ym, todayISO(), activePayday());
   const day = s.phase === 'current' ? todayStats() : null;
   const h = heroText(s, Boolean(day?.exhausted));
   const cards = s.phase === 'current' ? cardStatuses() : [];
   const cash = s.phase === 'current' ? cashHTML(cashPosition(cards)) : '';
-  const isEmpty = !s.txs.length && s.phase === 'current' && !state.debts.some((d) => monthOf(d.ngay) === view.ym);
+  const isEmpty = !s.txs.length && s.phase === 'current' && !inPeriod(state.debts, s.period).length;
   renderKeepingOpen(root, `${head}
     <section class="hero" aria-labelledby="hero-label">
       <p class="eyebrow" id="hero-label">${h.label}</p>

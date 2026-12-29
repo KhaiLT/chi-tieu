@@ -1,5 +1,5 @@
 // Phần dưới của Tổng quan: ngân sách theo nhóm (nhóm cần chú ý lên đầu) và thống kê nguồn tiền.
-import { state, view, byCategory, bySource, sources, fmtShort } from '../core.js';
+import { state, view, byCategory, bySource, sources, fmtShort, activePayday } from '../core.js';
 import { esc, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -17,7 +17,7 @@ export function budRow(r, t) {
 }
 
 export function budgetsHTML(s) {
-  const rows = byCategory(state, view.ym, state.budgets);
+  const rows = byCategory(state, view.ym, state.budgets, activePayday());
   const t = s.phase === 'current' ? s.dayNum / s.dim : 0;
   const rank = { over: 0, warn: 1, ok: 2 };
   const ratio = (r) => (r.budget ? r.spent / r.budget : 9);
@@ -39,7 +39,7 @@ export function budgetsHTML(s) {
 const SHADES = [88, 58, 36, 22, 14];
 
 export function sourcesHTML(s) {
-  const list = bySource(state, view.ym, sources()).filter((x) => x.total > 0 || x.credit);
+  const list = bySource(state, view.ym, sources(), activePayday()).filter((x) => x.total > 0 || x.credit);
   if (!list.some((x) => x.total > 0)) return '';
   let shade = 0;
   const colored = list.map((x) => ({ ...x, c: x.credit ? '' : `color-mix(in srgb, var(--ink) ${SHADES[shade++ % SHADES.length]}%, var(--surface-2))` }));
