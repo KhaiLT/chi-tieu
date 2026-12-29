@@ -115,7 +115,8 @@ export const fixedLines = (list) => list.filter((f) => f.ten.trim() && f.so_tien
   }).join('\n');
 
 /** Đoán nhóm từ tên khoản bằng cùng bộ từ khoá với ô gõ nhanh, chỉ trong các nhóm người dùng đang có. */
-export const guessFixedGroup = (name, cats) => parseQuick(name, { categories: cats, sources: [] }).nhom || null;
+// Tên khoản cố định gõ ở Cài đặt thường có dấu, và đoán sai thì sai mỗi tháng: chỉ nhận từ khoá khớp đúng dấu ("Phí an ninh" không thành "Ăn uống").
+export const guessFixedGroup = (name, cats) => parseQuick(name, { categories: cats, sources: [], strictAccents: true }).nhom || null;
 
 /** Khoản mới thêm: gõ tên tới đâu đoán nhóm tới đó ("Điện nước" → "Nhà, điện nước"), cập nhật luôn ô chọn nhóm. */
 export function autoGroup(f, i) {

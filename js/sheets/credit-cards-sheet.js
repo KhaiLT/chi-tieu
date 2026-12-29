@@ -4,7 +4,7 @@ import {
   cardStatuses, cashPosition, accounts, payCard, lastPaySource, paymentsOf, state, subscribe,
   fmtVND, fmtShort, fmtDayMonth, dueLabel,
 } from '../core.js';
-import { $, esc, onAct } from '../ui/dom.js';
+import { $, esc, onAct, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
@@ -98,7 +98,7 @@ function bodyHTML() {
 
 function redraw(focusSel) {
   const y = sheetBody().scrollTop;
-  sheetBody().innerHTML = shown = bodyHTML();
+  renderKeepingOpen(sheetBody(), shown = bodyHTML()); // "Tiền khả dụng" đang mở thì vẫn mở sau khi tất toán / đồng bộ
   sheetBody().scrollTop = y;
   if (focusSel) $(focusSel)?.focus({ preventScroll: true });
 }

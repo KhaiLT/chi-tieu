@@ -97,7 +97,7 @@ svg { flex: none; }
 .lbl + .help-text { margin-top: var(--s2); }
 .amt > .help-text { margin-top: 0; }
 .lbl + .help-text + .group-box { margin-top: var(--s2); }
-.help { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px; padding: 0; border: 0; background: none; color: var(--muted); }
+.help { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px; padding: 0; border: 0; background: none; color: var(--muted); }
 .help svg { width: 18px; height: 18px; }
 .help[aria-expanded='true'] { color: var(--ink); }
 .help-text { padding: var(--s2) var(--s3); border-radius: var(--r-xs); background: var(--surface-2); font-size: 14px; line-height: 1.4; color: var(--ink-2); }

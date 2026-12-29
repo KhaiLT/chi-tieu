@@ -93,3 +93,12 @@ test('đoán nhóm theo tên khoản cố định, chỉ trong các nhóm đang 
   assert.equal(guessFixedGroup('Điện nước', ['Ăn uống', 'Nhà cửa']), null, 'không có nhóm hợp thì giữ nguyên lựa chọn');
   assert.equal(guessFixedGroup('Học phí', cats), null);
 });
+
+test('đoán nhóm khoản cố định: "tiền điện thoại" không phải tiền điện; "an" không dấu không thành "ăn"', () => {
+  const cats = ['Ăn uống', 'Nhà, điện nước', 'Dịch vụ, đăng ký'];
+  assert.equal(guessFixedGroup('Tiền điện thoại', cats), 'Dịch vụ, đăng ký');
+  assert.equal(guessFixedGroup('Tiền điện', cats), 'Nhà, điện nước');
+  assert.equal(guessFixedGroup('Phí an ninh', cats), null);
+  assert.equal(guessFixedGroup('Quỹ an sinh', cats), null);
+  assert.equal(guessFixedGroup('Ăn trưa công ty', cats), 'Ăn uống', 'gõ có dấu vẫn đoán');
+});

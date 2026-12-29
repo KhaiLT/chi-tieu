@@ -34,6 +34,8 @@
 .fx-line { display: flex; align-items: center; justify-content: flex-start; min-height: var(--tap); font-weight: 500; }
 .fx-line > input { margin-left: auto; }
 .fx-line > .input { width: 72px; text-align: center; }
+/* Cả hàng cao 44px đều bật được công tắc, không riêng dòng chữ */
+.fx-line.switch > label { align-self: stretch; display: flex; align-items: center; }
 .set-total { display: flex; justify-content: space-between; padding: var(--s3) 2px; font-weight: 600; }
 /* Dòng tóm tắt: biểu tượng · tên · giá trị · mũi tên; chạm mở sheet sửa */
 .set-link {

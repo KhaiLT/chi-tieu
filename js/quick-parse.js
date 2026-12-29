@@ -27,22 +27,22 @@ export function parseAmountToken(token) {
 }
 
 const hasAccent = (w) => stripAccents(w) !== w;
-const wordMatch = (word, kw) => word === kw || (!hasAccent(word) && word === stripAccents(kw));
+const wordMatch = (word, kw, strict) => word === kw || (!strict && !hasAccent(word) && word === stripAccents(kw));
 
 /** Tìm cụm từ khoá trong mảng từ; trả [vị trí, độ dài] hoặc null. */
-function findPhrase(words, phrase) {
+function findPhrase(words, phrase, strict = false) {
   const kws = phrase.split(' ');
   for (let i = 0; i + kws.length <= words.length; i++) {
-    if (kws.every((kw, j) => words[i + j] && wordMatch(words[i + j], kw))) return [i, kws.length];
+    if (kws.every((kw, j) => words[i + j] && wordMatch(words[i + j], kw, strict))) return [i, kws.length];
   }
   return null;
 }
 
 /** Áp danh sách quy tắc theo thứ tự; trả { name, pos } của quy tắc đầu tiên khớp. */
-function matchRules(words, rules) {
+function matchRules(words, rules, strict = false) {
   for (const [name, keywords] of rules) {
     for (const kw of keywords) {
-      const pos = findPhrase(words, kw);
+      const pos = findPhrase(words, kw, strict);
       if (pos) return { name, pos };
     }
   }
@@ -63,7 +63,7 @@ function longestMatch(words, rules) {
 
 /**
  * @param {string} text  câu người dùng gõ
- * @param {{categories:string[], sources:string[], cardRules?:Array, creditFallback?:string}} ctx  danh sách hiện có;
+ * @param {{categories:string[], sources:string[], cardRules?:Array, creditFallback?:string, strictAccents?:boolean}} ctx  danh sách hiện có;
  *   cardRules: từ khoá riêng của từng thẻ tín dụng; creditFallback: thẻ dùng khi chỉ gõ "thẻ" chung chung
  */
 export function parseQuick(text, ctx = {}) {
@@ -95,7 +95,7 @@ export function parseQuick(text, ctx = {}) {
   // 3) Nhóm chi (từ khoá vẫn giữ lại trong ghi chú). Chỉ dò nhóm người dùng đang có: "cơm" là "Ăn trưa" với người này,
   //    "Ăn uống" với người khác.
   const catRules = ctx.categories ? CATEGORY_RULES.filter(([n]) => ctx.categories.includes(n)) : CATEGORY_RULES;
-  const cat = matchRules(words, catRules);
+  const cat = matchRules(words, catRules, ctx.strictAccents); // strictAccents: "an" không khớp "ăn"
   const nhom = cat ? cat.name : null;
 
   const ghi_chu = capitalize(tokens.filter((_, i) => !used[i]).join(' '));
