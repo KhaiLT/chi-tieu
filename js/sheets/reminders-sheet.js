@@ -36,7 +36,7 @@ function bodyHTML() {
       <p><b>3 ngày trước hạn tất toán</b>9:00</p>
       <p><b>Đúng ngày tất toán</b>8:30</p>
     </div>
-    <p class="group-note">iPhone không cho web chạy nền: nhắc hiện khi bạn mở app vào hoặc sau giờ hẹn. Muốn nhắc đúng giờ, bật thêm Google Lịch bên dưới.</p>
+    <p class="group-note">iPhone chỉ hiện nhắc khi bạn mở app. Muốn đúng giờ, bật lịch bên dưới.</p>
     ${rows ? `<h3 class="rem-h">Mốc gần nhất</h3><ul class="rem-list">${rows}</ul>` : ''}
     ${calendarSectionHTML()}
     <div class="sheet-foot">

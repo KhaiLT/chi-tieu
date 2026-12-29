@@ -3,12 +3,13 @@
 :root {
   color-scheme: light dark;
 
-  /* Màu nền & bề mặt — xám nhôm */
-  --bg: light-dark(#e9eaec, #141517);
-  --surface: light-dark(#f5f6f7, #1c1e21);
-  --surface-2: light-dark(#dfe1e4, #26292d);
-  --raised: light-dark(#fbfbfc, #202326);
-  --line: light-dark(#cdd0d5, #2f3237);
+  /* Màu nền & bề mặt — trung tính sáng */
+  --bg: light-dark(#f2f3f5, #141517);
+  --surface: light-dark(#ffffff, #1c1e21);
+  --surface-2: light-dark(#e8eaed, #26292d);
+  --raised: light-dark(#ffffff, #202326);
+  --field: light-dark(#ffffff, #141517); /* ô nhập: sáng hơn nền để không giống ô bị khoá */
+  --line: light-dark(#dcdfe3, #2f3237);
   --line-strong: light-dark(#a6aab1, #4b5057);
 
   /* Chữ */
@@ -57,8 +58,8 @@
 
   /* Bo góc */
   --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
+  --r-sm: 12px;
+  --r-md: 16px;
   --r-lg: 20px;
   --r-sheet: 26px;
 

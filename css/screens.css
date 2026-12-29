@@ -6,21 +6,34 @@
 .group-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
 .group-note { padding: var(--s2) 2px 0; font-size: var(--fs-small); color: var(--muted); line-height: 1.4; }
 .set-row { display: flex; align-items: center; gap: var(--s3); min-height: 56px; }
-.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row + .set-row, .help-text + .set-row { border-top: 1px solid var(--line); }
 .set-row > label, .set-row > span:first-child { flex: 1; min-width: 0; font-weight: 500; }
-.set-row .input { width: 148px; min-height: 40px; text-align: right; font-variant-numeric: tabular-nums; background: var(--bg); }
+.set-row .input { width: 148px; min-height: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .set-row .input--wide { width: 100%; text-align: left; }
 .set-row .icon-btn { margin-right: -10px; color: var(--muted); }
 .set-row--stack { display: grid; gap: var(--s2); padding: var(--s3) 0; }
-.set-row--fixed { display: grid; grid-template-columns: 1fr 112px 32px; gap: var(--s2); padding: var(--s3) 0; align-items: center; }
-.set-row--fixed .input { width: 100%; }
-.set-row--fixed .sub { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
-.set-row--fixed select.input { min-height: 36px; padding: 0 2px; border: 0; background: none; text-align: left; font-size: 16px; color: var(--muted); }
-.set-row--fixed .fx-var { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); font-size: 15px; color: var(--ink-2); }
-.fx-var input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
-.fx-var small { display: block; font-size: var(--fs-small); color: var(--muted); }
-.set-row--fixed .fx-due { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--tap); font-size: 15px; color: var(--ink-2); }
-.fx-due .input { width: 64px; text-align: center; }
+.set-row .money-in { flex: none; width: min(146px, 41vw); }
+.set-row .money-in .input { width: 100%; }
+.set-row .input--day { width: 72px; text-align: center; }
+.set-k { flex: 1; min-width: 0; display: flex; align-items: center; font-weight: 500; }
+.group-box > .help-text { margin-bottom: var(--s3); }
+/* Khoản cố định: dòng gọn, chạm để mở phần sửa */
+.set-row--fixed + .set-row--fixed { border-top: 1px solid var(--line); }
+.set-row--fixed > summary { display: flex; align-items: center; gap: var(--s2); min-height: 64px; list-style: none; cursor: pointer; }
+.set-row--fixed > summary::-webkit-details-marker { display: none; }
+.set-row--fixed > summary svg { width: 18px; height: 18px; color: var(--muted); transition: transform var(--dur-state) var(--ease-out); }
+.set-row--fixed[open] > summary svg { transform: rotate(180deg); }
+.set-row--fixed > summary .money { font-weight: 600; }
+.fx-t { flex: 1; min-width: 0; display: grid; }
+.fx-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-t b { font-weight: 500; }
+.fx-t small { font-size: var(--fs-small); color: var(--muted); }
+.fx-edit { display: grid; gap: var(--s3); padding: var(--s1) 0 var(--s4); }
+.fx-edit .money-in .input { text-align: left; }
+.fx-edit > .btn { justify-self: start; min-height: var(--tap); }
+.fx-line { display: flex; align-items: center; justify-content: flex-start; min-height: var(--tap); font-weight: 500; }
+.fx-line > input { margin-left: auto; }
+.fx-line > .input { width: 72px; text-align: center; }
 .set-total { display: flex; justify-content: space-between; padding: var(--s3) 2px; font-weight: 600; }
 /* Dòng tóm tắt: biểu tượng · tên · giá trị · mũi tên; chạm mở sheet sửa */
 .set-link {
@@ -34,7 +47,7 @@
 .set-link-v .is-over { color: var(--danger); font-weight: 600; }
 .set-chev { flex: none; width: 18px; height: 18px; margin-right: -4px; color: var(--line-strong); }
 .set-link:active { background: var(--surface-2); }
-.sheet .group-box { margin-bottom: var(--s2); }
+.sheet .group-box { margin-bottom: var(--s3); }
 .set-total.is-over { color: var(--danger); }
 
 /* Báo cáo cuối tháng */

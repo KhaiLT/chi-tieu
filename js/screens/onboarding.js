@@ -61,8 +61,8 @@ function draw() {
   drawnStep = step; // vẽ lại trong cùng bước (chạm chip) thì giữ chỗ đang cuộn
   if (step === 1) {
     const calc = () => { $('#ob-calc').innerHTML = incomeCalc(readAmount('ob-inc', 1e6), readAmount('ob-save', 1e6)); };
-    bindAmountField('ob-inc', { unit: 1e6, empty: 'Ví dụ: 21 là 21.000.000đ', onChange: calc });
-    bindAmountField('ob-save', { unit: 1e6, empty: 'Không để dành thì để trống', onChange: calc });
+    bindAmountField('ob-inc', { unit: 1e6, onChange: calc });
+    bindAmountField('ob-save', { unit: 1e6, onChange: calc });
     calc();
   }
 }

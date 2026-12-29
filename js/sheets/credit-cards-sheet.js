@@ -25,11 +25,11 @@ export function dueText(s) {
 export function cashHTML(pos) {
   if (!pos) return '';
   const neg = pos.value < 0;
-  return `<div class="cash" role="group" aria-label="Tiền thực sự khả dụng ${fmtVND(pos.value)}: số dư ${fmtShort(pos.cash)}, trừ dư nợ thẻ ${fmtShort(pos.debt)}, trừ để dành ${fmtShort(pos.saving)}">
-    <div class="cash-top" aria-hidden="true"><span class="eyebrow">Tiền khả dụng</span>
-      <b class="cash-v${neg ? ' is-over' : ''}">${fmtVND(pos.value)}</b></div>
-    <p class="cash-eq" aria-hidden="true"><span>Số dư <b>${fmtShort(pos.cash)}</b></span><span>− thẻ <b>${fmtShort(pos.debt)}</b></span><span>− để dành <b>${fmtShort(pos.saving)}</b></span></p>
-  </div>`;
+  return `<details class="cash" data-key="cash"><summary><span class="eyebrow">Tiền khả dụng</span>
+      <b class="cash-v${neg ? ' is-over' : ''}">${fmtVND(pos.value)}</b>${icon('chev-d')}</summary>
+    <dl class="cash-eq"><div><dt>Số dư tài khoản</dt><dd>${fmtVND(pos.cash)}</dd></div>
+      <div><dt>Nợ thẻ tín dụng</dt><dd>−${fmtVND(pos.debt)}</dd></div><div><dt>Để dành</dt><dd>−${fmtVND(pos.saving)}</dd></div></dl>
+  </details>`;
 }
 
 function payHTML(s) {

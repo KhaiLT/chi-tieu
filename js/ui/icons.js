@@ -24,6 +24,7 @@ const P = {
   sync: '<path d="M19.5 8A8 8 0 0 0 5 9M4.5 16A8 8 0 0 0 19 15"/><path d="M19.5 4v4h-4M4.5 20v-4h4"/>',
   alert: '<path d="M12 4l8.5 15h-17z"/><path d="M12 10v4M12 16.8v.2"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.8a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7M12 16.4v.2"/>',
   download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
   report: '<path d="M4.5 20V4.5M4.5 20h15"/><path d="M8.5 16v-4M12.5 16V8M16.5 16v-6"/>',
   pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',

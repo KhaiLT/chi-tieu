@@ -219,6 +219,7 @@ App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể và
 
 ### Khoản cố định thay đổi mỗi tháng
 
+- Thêm khoản mới: gõ tên tới đâu app đoán nhóm tới đó ("Điện nước", "Tiền nhà" → "Nhà, điện nước"; "Netflix" → "Dịch vụ, đăng ký"), cùng bộ từ khoá với ô gõ nhanh. Tự chọn nhóm khác thì app thôi đoán.
 - Khoản như điện nước: trong Cài đặt → Khoản cố định, bật **Thay đổi mỗi tháng**. Số tiền nhập ở đó là số tạm tính.
 - Bấm **Thêm** thì khoản này được ghi theo số tạm tính, ghi chú có đuôi `(tạm tính)`, nên tiền vẫn được giữ chỗ.
 - Tổng quan nhắc "Điện nước tháng 12 đang tạm tính 597K". Bấm **Nhập số thật**, sửa số theo hoá đơn rồi Lưu: đuôi `(tạm tính)` tự bỏ và hết nhắc.
@@ -402,7 +403,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 18 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 21 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 

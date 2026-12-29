@@ -19,7 +19,7 @@ const has = (list, n) => list.some((x) => same(x, n));
 function peopleHTML(single) {
   const all = [];
   [...people, ...knownPeople(state.debts).slice(0, 8)].forEach((n) => { if (!has(all, n)) all.push(n); });
-  if (!all.length) return '<span class="small muted">Chưa có ai. Gõ tên ở dưới.</span>';
+  if (!all.length) return '<span class="small muted">Gõ tên ở dưới</span>';
   return all.map((n) => {
     const on = has(people, n);
     return `<button type="button" class="chip" aria-pressed="${on}" data-act="${single ? 'loan-person' : 'bill-person'}" data-name="${esc(n)}">
@@ -29,11 +29,11 @@ function peopleHTML(single) {
 
 function personPicker(single) {
   return `<fieldset class="form-grid" style="border:0;padding:0;margin:0">
-    <legend class="eyebrow" style="margin-bottom:8px">${single ? 'Cho ai vay' : 'Ăn cùng ai (không tính bạn)'}</legend>
+    <legend class="eyebrow" style="margin-bottom:8px">${single ? 'Cho ai vay' : 'Ăn cùng ai'}</legend>
     <div class="people" id="people">${peopleHTML(single)}</div>
     <div class="add-person">
       <label class="sr-only" for="p-name">Thêm tên</label>
-      <input class="input" id="p-name" type="text" autocapitalize="words" enterkeyhint="done" placeholder="${single ? 'Tên người vay' : 'Thêm tên, cách nhau dấu phẩy'}">
+      <input class="input" id="p-name" type="text" autocapitalize="words" enterkeyhint="done" placeholder="${single ? 'Tên người vay' : 'Tên khác: Minh, Tuấn'}">
       <button type="button" class="btn" data-act="add-person" data-single="${single ? 1 : ''}">Thêm</button>
     </div></fieldset>`;
 }
@@ -42,11 +42,11 @@ export function billPaneHTML() {
   people = [];
   pick.nhom = pick.nhom || FRIENDS_CATEGORY;
   return `<form class="entry" id="b-form" autocomplete="off" novalidate>
-    ${amountFieldHTML({ id: 'b-amt', label: 'Tổng hoá đơn bạn đã trả' })}
+    ${amountFieldHTML({ id: 'b-amt', label: 'Tổng hoá đơn' })}
     ${personPicker(false)}
     <label class="switch"><span>Tính cả phần của tôi</span><input type="checkbox" id="b-me" checked></label>
     ${chipsHTML('b')}
-    <label class="field"><span>Ghi chú</span><input class="input" id="b-note" type="text" placeholder="Ví dụ: Lẩu tối thứ Sáu"></label>
+    <label class="field"><span>Ghi chú</span><input class="input" id="b-note" type="text" placeholder="Không bắt buộc"></label>
     <div class="split" id="b-split" aria-live="polite"></div>
     <div class="sheet-foot"><button type="submit" class="btn btn--primary btn--lg" id="b-save">Lưu bill</button></div>
   </form>`;
@@ -56,16 +56,11 @@ export function loanPaneHTML() {
   people = [];
   return `<form class="entry" id="l-form" autocomplete="off" novalidate>
     ${personPicker(true)}
-    ${amountFieldHTML({ id: 'l-amt', label: 'Số tiền cho vay' })}
+    ${amountFieldHTML({ id: 'l-amt', label: 'Số tiền', help: 'Tạm trừ vào số còn được tiêu, tới khi được trả.' })}
     ${chipsHTML('l', {}, { nhom: false })}
-    <label class="field"><span>Ghi chú</span><input class="input" id="l-note" type="text" placeholder="Tuỳ chọn"></label>
-    <p class="credit-note" id="l-info">${icon('info')}<span>Tạm trừ vào số còn được tiêu, tới khi được trả.</span></p>
+    <label class="field"><span>Ghi chú</span><input class="input" id="l-note" type="text" placeholder="Không bắt buộc"></label>
     <div class="sheet-foot"><button type="submit" class="btn btn--primary btn--lg" id="l-save">Ghi cho vay</button></div>
   </form>`;
-}
-
-function cell(label, value, note = '') {
-  return `<div><span class="eyebrow">${label}</span><b>${value}</b>${note ? `<div class="split-note">${note}</div>` : ''}</div>`;
 }
 
 function renderSplit() {
@@ -73,11 +68,11 @@ function renderSplit() {
   const total = readAmount('b-amt');
   const me = $('#b-me').checked;
   const s = splitBill(total, people.length, me);
+  const parts = s ? [`Thu về <b>${fmtAmount(s.collect)}</b>`, s.mine ? `phần bạn <b>${fmtAmount(s.mine)}</b>` : 'không tính phần bạn'] : [];
   $('#b-split').innerHTML = s
-    ? cell('Mỗi người trả bạn', fmtVND(s.per)) + cell('Số người', `${s.n}`, me ? 'gồm cả bạn' : 'không tính bạn')
-      + cell('Thu về', fmtVND(s.collect), `${people.length} khoản nợ`) + cell('Phần của bạn', fmtVND(s.mine), s.mine ? `vào chi tiêu · ${esc(pick.nhom)}` : 'không tính vào chi tiêu')
-    : cell('Mỗi người trả bạn', '—') + cell('Số người', '—') + cell('Thu về', '—') + cell('Phần của bạn', '—', !total ? 'Nhập tổng hoá đơn' : 'Chọn người ăn cùng');
-  $('#b-save').textContent = s ? `Lưu bill · thu ${fmtAmount(s.collect)}` : 'Lưu bill';
+    ? `<div><span class="eyebrow">Mỗi người trả bạn</span><b class="split-per">${fmtVND(s.per)}</b></div><p class="split-note">${parts.join(' · ')}</p>` : '';
+  // Nút còn khoá thì tự nói bước đang thiếu
+  $('#b-save').textContent = s ? `Lưu bill · thu ${fmtAmount(s.collect)}` : (total ? 'Chọn người ăn cùng' : 'Nhập tổng hoá đơn');
   $('#b-save').disabled = !s;
 }
 
@@ -104,7 +99,7 @@ export function addPerson(el) {
 }
 
 export function bindBillPane() {
-  bindAmountField('b-amt', { getNhom: () => null, onChange: () => renderSplit() });
+  bindAmountField('b-amt', { habits: false, onChange: () => renderSplit() });
   bindChips('b', renderSplit);
   $('#b-me').addEventListener('change', renderSplit);
   $('#p-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPerson({ dataset: {} }); } });
@@ -124,7 +119,7 @@ export function bindBillPane() {
 }
 
 export function bindLoanPane() {
-  bindAmountField('l-amt', { getNhom: () => null, empty: 'Tính theo nghìn: gõ 500 là 500.000đ' });
+  bindAmountField('l-amt', { habits: false });
   bindChips('l', () => showChipGuess('l-nguon', pick.nguon || sources()[0], pick.nguon));
   showChipGuess('l-nguon', sources()[0], false);
   $('#p-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPerson({ dataset: { single: 1 } }); } });

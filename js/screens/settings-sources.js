@@ -5,7 +5,8 @@ import {
 } from '../core.js';
 import { esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { dots } from './settings-sections.js';
+import { helpBtn, helpText } from '../ui/help-tip.js';
+import { moneyInput } from './settings-sections.js';
 
 export function sourcesDraft() {
   return {
@@ -17,15 +18,15 @@ export function sourcesDraft() {
 
 export function sourcesBody(d) {
   const rows = d.sources.map((s, i) => `<div class="set-row"><span>${esc(s)}</span>
-      <input class="input" id="s-bal-${i}" inputmode="numeric" autocomplete="off" data-bal="${esc(s)}" value="${dots(d.bal[s] || 0)}"
-        placeholder="Số dư" aria-label="Số dư hiện tại của ${esc(s)}">
+      ${moneyInput(`s-bal-${i}`, d.bal[s] || 0, `data-bal="${esc(s)}" aria-label="Số dư hiện tại của ${esc(s)}"`, 'Số dư')}
       ${d.sources.length > 1 ? `<button class="icon-btn" type="button" data-act="set-src-del" data-i="${i}" aria-label="Bỏ nguồn ${esc(s)}">${icon('close')}</button>` : ''}</div>`).join('');
-  return `<div class="group-box">${rows}
+  return `<div class="lbl"><span class="eyebrow">Số dư hiện tại</span>${helpBtn('s-bal-help', 'Số dư hiện tại')}</div>
+    ${helpText('s-bal-help', 'Dùng để tính tiền khả dụng. App tự trừ khi bạn ghi chi; có tiền vào thì nhập lại số mới.')}
+    <div class="group-box">${rows}
       <div class="set-row"><label class="sr-only" for="s-new-src">Tên tài khoản mới</label>
         <input class="input input--wide" id="s-new-src" placeholder="Tài khoản mới, ví dụ VCB" enterkeyhint="done">
         <button class="btn btn--sm" type="button" data-act="set-src-add">Thêm</button></div>
-    </div>
-    <p class="group-note">Số dư dùng để tính tiền khả dụng. Khoản chi ghi sau lúc nhập tự trừ; có tiền vào thì nhập lại.</p>`;
+    </div>`;
 }
 
 /** Tên mới trùng tài khoản khác, tên thẻ tín dụng hoặc tên cũ của thẻ (khoản ghi bằng tên đó đang thuộc thẻ). */

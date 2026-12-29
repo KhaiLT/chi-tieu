@@ -1,7 +1,4 @@
 /* Khung app: tiêu đề màn hình, thanh tab, sheet, toast, trạng thái đồng bộ. */
-body {
-  background-image: repeating-linear-gradient(90deg, light-dark(rgba(255,255,255,.22), rgba(255,255,255,.012)) 0 1px, transparent 1px 3px);
-}
 .view {
   max-width: 560px; margin: 0 auto;
   padding: calc(var(--safe-t) + var(--s2)) calc(var(--gutter) + var(--safe-r)) calc(var(--tabbar-h) + var(--safe-b) + 96px) calc(var(--gutter) + var(--safe-l));

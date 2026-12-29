@@ -16,15 +16,15 @@ let editing = null; // giao dịch đang sửa (null = thêm mới)
 export function detailPaneHTML(tx = null) {
   editing = tx;
   const billNote = tx?.nhom_bill
-    ? `<p class="credit-note">${icon('split')}<span>Đây là phần của bạn trong một bill chia. Xoá ở đây chỉ xoá phần này; muốn bỏ cả bill thì chọn "Huỷ cả bill".</span></p>` : '';
+    ? `<p class="credit-note">${icon('split')}<span>Phần của bạn trong bill chia. <b>Xoá</b> chỉ bỏ phần này.</span></p>` : '';
   return `<form class="entry" id="d-form" autocomplete="off" novalidate>
     ${amountFieldHTML({ id: 'd-amt', value: tx?.so_tien || 0 })}
     ${chipsHTML('d')}
     ${cardPickHTML('d-cc')}
     <p class="small" id="d-msg" role="alert" hidden></p>
     <label class="field"><span>Ghi chú</span>
-      <input class="input" id="d-note" type="text" placeholder="Tuỳ chọn, ví dụ: Cơm gà Hải Nam" value="${esc(withoutEstimateMark(tx?.ghi_chu || ''))}"></label>
-    ${isEstimate(tx) ? `<p class="credit-note">${icon('repeat')}<span>Số đang là tạm tính. Sửa thành số trên hoá đơn rồi bấm Lưu để chốt.</span></p>` : ''}
+      <input class="input" id="d-note" type="text" placeholder="Không bắt buộc" value="${esc(withoutEstimateMark(tx?.ghi_chu || ''))}"></label>
+    ${isEstimate(tx) ? `<p class="credit-note">${icon('repeat')}<span>Số đang là tạm tính, sửa theo hoá đơn rồi Lưu.</span></p>` : ''}
     ${billNote}
     ${tx ? '' : '<div class="entry-foot"><button type="button" class="link-btn" data-act="spend-quick">Quay lại gõ nhanh</button></div>'}
     <div class="sheet-foot">

@@ -81,3 +81,15 @@ test('ngày trả trước ngày lương: xem theo kỳ thì khoản thuộc th�
   assert.equal(st[0].ngay, '2027-01-05');
   assert.equal(st[0].added, false, 'dòng 5/12 thuộc kỳ 11, kỳ 12 cần khoản ngày 5/1');
 });
+
+const { guessFixedGroup } = await import('../js/screens/settings-sections.js');
+
+test('đoán nhóm theo tên khoản cố định, chỉ trong các nhóm đang có', () => {
+  const cats = ['Ăn uống', 'Cà phê, nước uống', 'Nhà, điện nước', 'Dịch vụ, đăng ký', 'Trả góp'];
+  assert.equal(guessFixedGroup('Điện nước', cats), 'Nhà, điện nước', 'không rơi vào "nước" của Cà phê, nước uống');
+  assert.equal(guessFixedGroup('Tiền nhà', cats), 'Nhà, điện nước', '"tiền" không bị hiểu là nguồn Tiền mặt');
+  assert.equal(guessFixedGroup('Netflix', cats), 'Dịch vụ, đăng ký');
+  assert.equal(guessFixedGroup('Trả góp TikTok', cats), 'Trả góp');
+  assert.equal(guessFixedGroup('Điện nước', ['Ăn uống', 'Nhà cửa']), null, 'không có nhóm hợp thì giữ nguyên lựa chọn');
+  assert.equal(guessFixedGroup('Học phí', cats), null);
+});

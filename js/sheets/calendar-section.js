@@ -43,13 +43,18 @@ function statusHTML(st) {
 /** Link lịch đăng ký: mở thẳng app Lịch, hoặc sao chép để dán vào Google Lịch. */
 const icsHTML = (url) => `<div class="cal-actions">
     <a class="btn btn--primary" href="${esc(webcalUrl(url))}">${icon('calendar')}<span>Thêm vào Lịch iPhone</span></a>
-    <button class="btn" type="button" data-act="cal-copy" data-url="${esc(url)}">Sao chép link</button></div>`;
+    <button class="btn" type="button" data-act="cal-copy" data-url="${esc(url)}">Sao chép link</button></div>
+    <p class="group-note">Link là của riêng bạn, đừng chia sẻ.</p>`;
 
-const ADMIN_NOTE = 'Trên iPhone: dùng app Google Lịch, hoặc thêm tài khoản Google ở <b>Cài đặt → Lịch → Tài khoản</b> và bật lịch “Hạn thẻ tín dụng”. App tự cập nhật lịch mỗi khi bạn ghi chi hay tất toán.';
-const ICS_NOTE = `Để lịch iPhone nhắc: <b>Cài đặt → Lịch → Tài khoản → Lịch đã đăng ký → Hạn thẻ tín dụng</b>, tắt <b>Xoá cảnh báo</b>.
-  Google Lịch (Android, máy tính): <b>Thêm lịch → Từ URL</b>, dán link, rồi vào cài đặt lịch “Hạn thẻ tín dụng” đặt <b>thông báo mặc định</b>
-  (Google Lịch bỏ qua nhắc có sẵn trong link). Lịch đăng ký tự tải lại định kỳ: iPhone khoảng mỗi giờ, Google Lịch có thể chậm tới 1 ngày.
-  Link là riêng của bạn, đừng chia sẻ.`;
+const guide = (title, body, open = false) => `<details class="more guide"${open ? ' open' : ''}><summary><span>${title}</span>${icon('chev-d')}</summary><div>${body}</div></details>`;
+const ADMIN_GUIDE = guide('Xem lịch trên iPhone', `<p>Dùng app Google Lịch, hoặc:</p>
+  <ol><li>Vào <b>Cài đặt → Lịch → Tài khoản</b>, thêm tài khoản Google.</li><li>Bật lịch “Hạn thẻ tín dụng”.</li></ol>
+  <p>Lịch tự cập nhật mỗi khi bạn ghi chi hay tất toán.</p>`);
+// Mở sẵn: bỏ qua bước này thì lịch đã đăng ký không nhắc gì cả
+const ICS_GUIDE = guide('Bật nhắc trên iPhone', `<ol><li>Vào <b>Cài đặt → Lịch → Tài khoản → Lịch đã đăng ký → Hạn thẻ tín dụng</b>.</li>
+    <li>Tắt <b>Xoá cảnh báo</b>.</li></ol><p>Lịch tự tải lại khoảng mỗi giờ.</p>`, true)
+  + guide('Dùng với Google Lịch', `<ol><li>Chọn <b>Thêm lịch → Từ URL</b>, dán link.</li>
+    <li>Trong cài đặt lịch “Hạn thẻ tín dụng”, đặt <b>thông báo mặc định</b> (Google bỏ qua nhắc có sẵn trong link).</li></ol><p>Có thể cập nhật chậm tới 1 ngày.</p>`);
 
 export function calendarSectionHTML() {
   const st = calendarState();
@@ -63,11 +68,11 @@ export function calendarSectionHTML() {
       : `<div class="cal-actions"><button class="btn btn--primary" type="button" data-act="cal-on"${busy}>${icon('calendar')}<span>${admin ? 'Thêm vào Google Lịch' : 'Tạo lịch nhắc hạn thẻ'}</span></button></div>`;
   return `<h3 class="rem-h">${admin ? 'Google Lịch' : 'Lịch trên điện thoại'}</h3>
     <div class="group-box cal-box">
-      <p class="cal-lead">Ngày chốt và hạn tất toán (kèm số tiền) vào lịch riêng <b>Hạn thẻ tín dụng</b>. Lịch tự nhắc đúng giờ kể cả khi không mở app.</p>
+      <p class="cal-lead">Nhắc đúng giờ ngày chốt và hạn trả, kể cả khi không mở app.</p>
       ${st.on ? statusHTML(st) : ''}
       ${actions}
     </div>
-    <p class="group-note">${admin ? ADMIN_NOTE : ICS_NOTE}</p>`;
+    ${!st.on ? '' : admin ? ADMIN_GUIDE : ICS_GUIDE}`;
 }
 
 /** @param {(focusSel?:string)=>void} redraw vẽ lại sheet chứa phần này */

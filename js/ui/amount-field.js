@@ -3,8 +3,10 @@
 import { fmtVND, fmtShort, state, todayISO } from '../core.js';
 import { amountSuggestions, parseAmountInput, amountInputText } from '../calc-amount-suggest.js';
 import { $, esc } from './dom.js';
+import { helpBtn, helpText } from './help-tip.js';
 
 const SUFFIX = { 1000: '.000đ', 1000000: ' triệu' };
+const UNIT_SAY = { 1000: 'Tính theo nghìn đồng', 1000000: 'Tính theo triệu đồng' };
 
 /** Số tiền ngắn gọn mà không làm tròn: 45K, 1,5tr; không rút gọn được chính xác thì hiện đủ
  * (fmtShort làm tròn 1.500đ thành "2K", 1.550.000đ thành "1,6tr"). */
@@ -21,15 +23,17 @@ export function suggestHTML(list, hint = '') {
   return (hint ? `<span class="sug-hint">${esc(hint)}</span>` : '') + chips;
 }
 
-export function amountFieldHTML({ id, value = 0, label = 'Số tiền', unit = 1000 }) {
+export function amountFieldHTML({ id, value = 0, label = 'Số tiền', unit = 1000, help = '' }) {
   const shown = amountInputText(value, unit);
   return `<div class="amt">
-    <label class="eyebrow" for="${id}">${esc(label)}</label>
+    <div class="lbl"><label class="eyebrow" for="${id}">${esc(label)}</label>${help ? helpBtn(`${id}-help`, label) : ''}</div>
+    ${help ? helpText(`${id}-help`, help) : ''}
     <div class="amt-box" data-for="${id}">
-      <input id="${id}" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" value="${shown}" maxlength="15" aria-describedby="${id}-out">
+      <input id="${id}" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" value="${shown}" maxlength="15" aria-describedby="${help ? `${id}-help ` : ''}${id}-unit ${id}-out">
       <span class="amt-unit" aria-hidden="true">${SUFFIX[unit] || ''}</span>
       <span class="amt-mirror" aria-hidden="true"></span>
     </div>
+    <span class="sr-only" id="${id}-unit">${UNIT_SAY[unit] || ''}</span>
     <output class="amt-out" id="${id}-out" for="${id}"></output>
     <div class="suggest" id="${id}-sug" role="group" aria-label="Gợi ý số tiền"></div>
   </div>`;
@@ -42,9 +46,10 @@ export function readAmount(id, unit = 1000) {
 
 /**
  * Gắn hành vi cho ô số tiền.
- * @param {{unit?:number, getNhom?:()=>string|null, onChange?:(v:number)=>void, empty?:string}} opt
+ * @param {{unit?:number, getNhom?:()=>string|null, onChange?:(v:number)=>void, habits?:boolean}} opt
+ * habits: ô còn trống thì gợi ý số hay chi (tắt cho hoá đơn chung, cho vay: số hay chi không liên quan)
  */
-export function bindAmountField(id, { unit = 1000, getNhom = () => null, onChange = () => {}, empty = 'Tính theo nghìn: gõ 35 là 35.000đ' } = {}) {
+export function bindAmountField(id, { unit = 1000, getNhom = () => null, onChange = () => {}, habits = true } = {}) {
   const input = $(`#${id}`);
   const box = input.closest('.amt-box');
   const unitEl = box.querySelector('.amt-unit');
@@ -73,9 +78,9 @@ export function bindAmountField(id, { unit = 1000, getNhom = () => null, onChang
     const v = t?.value || 0;
     // Ô đã hiện "35.000đ"; dòng quy đổi chỉ cần khi số trên ô chưa tự nói lên số tiền
     const plain = t?.kind === 'unit' && unit === 1000;
-    out.textContent = v ? (plain ? '' : `= ${fmtVND(v)}`) : (clean ? 'Chưa đọc được số tiền' : empty);
+    out.textContent = v ? (plain ? '' : `= ${fmtVND(v)}`) : (clean ? 'Chưa đọc được số tiền' : '');
     // Số hay dùng lấy từ chi tiêu: chỉ hợp với ô nhập khoản chi (theo nghìn), không hợp ô thu nhập/tiết kiệm
-    const list = amountSuggestions(clean, { tx: unit === 1000 ? state.tx : [], nhom: getNhom(), unit, today: todayISO() });
+    const list = !clean && !habits ? [] : amountSuggestions(clean, { tx: unit === 1000 ? state.tx : [], nhom: getNhom(), unit, today: todayISO() });
     sug.innerHTML = suggestHTML(list, clean ? '' : (list.length ? 'Hay dùng' : ''));
     onChange(v);
   };

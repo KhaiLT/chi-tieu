@@ -61,15 +61,14 @@ export function renderDebts(root) {
     ? `<section class="hero"><p class="eyebrow">Đang chờ thu</p><p class="hero-num hero-num--md" id="debt-num">${readout(total)}</p>
        <p class="hero-sub">${groups.length} người</p></section>`
     : `<div class="empty">${icon('people')}<h2>Không ai đang nợ bạn</h2>
-       <p>Trả trước cho cả bàn? Chia bill ngay lúc đó, app sẽ nhớ hộ ai còn nợ.</p></div>`;
+       <p>Chia bill xong, app nhớ hộ ai còn nợ.</p></div>`;
   renderKeepingOpen(root, `<header class="vhead"><h1>Ai đang nợ</h1>${syncPill()}</header>${statusBanner()}
     ${hero}
     <div class="debt-actions">
       <button class="btn" type="button" data-act="open-bill">${icon('split')}Chia bill</button>
       <button class="btn" type="button" data-act="open-loan">${icon('hand')}Cho vay</button>
     </div>
-    ${groups.length ? `<ul class="debtors" id="debtors">${groups.map(cardHTML).join('')}</ul>
-      <p class="small muted" style="margin-top:10px">Vuốt thẻ sang phải để đánh dấu đã trả hết.</p>` : ''}
+    ${groups.length ? `<ul class="debtors" id="debtors">${groups.map(cardHTML).join('')}</ul>` : ''}
     ${paidHTML()}`);
   if (groups.length) countTo($('#debt-num', root), total, 'debt-total');
 }

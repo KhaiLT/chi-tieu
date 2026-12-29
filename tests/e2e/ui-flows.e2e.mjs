@@ -98,6 +98,10 @@ await step('Gợi ý số tiền: gõ "cafe 4" → chạm 45K (hay dùng) thay �
   await p.click('#q-sug .sug[data-value="45000"]');
   assert.equal(await p.$eval('#q', (el) => el.value), 'cafe 45k');
   assert.equal(await text(p, '#q-save'), 'Ghi 45K');
+  // Không đoán được nhóm: ô Nhóm phải nói trước là sẽ vào "Khác"
+  await p.click('#q', { clickCount: 3 });
+  await p.type('#q', 'xyz 35');
+  assert.equal(await p.$eval('#q-nhom', (el) => el.closest('.chip').querySelector('.chip-v').textContent), 'Khác');
 });
 
 await step('Chia bill 900K với Minh + Tuấn (có tính tôi) → mỗi người 300K, tab Nợ tăng 600K', async () => {
@@ -411,6 +415,75 @@ await step('Khoản thay đổi mỗi tháng, trả ngày 27: thêm ghi số t�
   await pause(900);
   assert.equal(await p.$$eval('.nudge', (els) => els.some((el) => /tạm tính/.test(el.innerText))), false, 'đã chốt thì hết nhắc');
   assert.doesNotMatch(await text(p, '.nudges, #v-tong-quan'), /khoản cố định chưa thêm/, 'không nhắc thêm lại Điện nước');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Khoản cố định mới: gõ tên thì tự đoán nhóm; đã tự chọn nhóm thì không đổi nữa', async () => {
+  const p = await open('demo&screen=settings');
+  await openSheetBy(p, '[data-act=set-open][data-kind=fixed]');
+  await p.click('[data-act=set-fx-add]');
+  await pause(200);
+  const i = await p.$$eval('.set-row--fixed', (rows) => rows.length - 1);
+  const group = () => p.$eval(`select[data-fx="${i}"][data-k=nhom]`, (el) => el.value);
+  await p.type(`#s-fx-name-${i}`, 'Spotify');
+  assert.equal(await group(), 'Dịch vụ, đăng ký');
+  await p.select(`select[data-fx="${i}"][data-k=nhom]`, 'Bạn bè');
+  await p.click(`#s-fx-name-${i}`, { clickCount: 3 });
+  await p.type(`#s-fx-name-${i}`, 'Tiền điện');
+  assert.equal(await group(), 'Bạn bè', 'giữ nhóm người dùng đã chọn');
+  await p.type(`#s-fx-amt-${i}`, '59000');
+  await p.click('[data-act=set-save]');
+  await pause(600);
+  await openSheetBy(p, '[data-act=set-open][data-kind=fixed]');
+  assert.equal(await group(), 'Bạn bè', 'lưu đúng nhóm đã chọn');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Ô Nhóm / Trả bằng / Ngày hiện trọn viền, không phải cuộn ngang (390 và 320px, cả ba kiểu ghi)', async () => {
+  const p = await open();
+  for (const width of [390, 320]) {
+    await p.setViewport({ width, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: false });
+    await openSheetBy(p, '.tab-add');
+    for (const mode of ['chi', 'bill', 'loan']) {
+      await p.click(`[data-act=add-mode][data-mode=${mode}]`);
+      await pause(100);
+      // Mọi khung cha có cuộn/cắt trong sheet phải chừa ít nhất 1px quanh chip
+      const cut = await p.$$eval('.entry-chips .chip', (chips) => chips.filter((c) => {
+        const r = c.getBoundingClientRect();
+        for (let el = c.parentElement; el && el.id !== 'sheet-body'; el = el.parentElement) {
+          if (getComputedStyle(el).overflowY === 'visible') continue;
+          const b = el.getBoundingClientRect();
+          if (r.top - b.top < 1 || b.bottom - r.bottom < 1) return true;
+        }
+        return r.left < 0 || r.right > innerWidth;
+      }).map((c) => c.innerText));
+      assert.deepEqual(cut, [], `${mode} ${width}px`);
+    }
+    await p.click('[data-act=close-sheet]');
+    await pause(450);
+  }
+});
+
+await step('Giải thích ẩn sẵn, chạm "?" mới hiện; khoản cố định thu gọn, mở từng dòng để sửa', async () => {
+  const p = await open('demo&screen=settings');
+  await openSheetBy(p, '[data-act=set-open][data-kind=plan]');
+  assert.equal(await p.$eval('#s-payday-note', (el) => el.hidden), true);
+  await p.click('[aria-controls=s-payday-note]');
+  assert.equal(await p.$eval('#s-payday-note', (el) => el.hidden), false);
+  assert.equal(await p.$eval('[aria-controls=s-payday-note]', (el) => el.getAttribute('aria-expanded')), 'true');
+  await p.click('[data-act=close-sheet]');
+  await pause(450);
+  await openSheetBy(p, '[data-act=set-open][data-kind=fixed]');
+  assert.equal(await p.$$eval('.set-row--fixed[open]', (els) => els.length), 0);
+  await p.click('[data-fx-row="1"] > summary');
+  await p.click('#s-fx-amt-1', { clickCount: 3 });
+  await p.type('#s-fx-amt-1', '70000');
+  assert.match(await text(p, '[data-fx-row="1"] > summary'), /Netflix.*70\.000đ/, 'dòng tóm tắt đổi theo khi gõ');
+  const n = await p.$$eval('.set-row--fixed', (els) => els.length);
+  await p.click('[data-fx-row="1"] [data-act=set-fx-del]');
+  await pause(200);
+  assert.equal(await p.$$eval('.set-row--fixed', (els) => els.length), n - 1);
+  assert.doesNotMatch(await text(p, '.sheet'), /Netflix/);
   assert.deepEqual(p.errors, []);
 });
 

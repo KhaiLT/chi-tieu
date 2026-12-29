@@ -39,12 +39,11 @@ export function budgetsHTML(s) {
 const SHADES = [88, 58, 36, 22, 14];
 
 export function sourcesHTML(s) {
-  const list = bySource(state, view.ym, sources(), activePayday()).filter((x) => x.total > 0 || x.credit);
-  if (!list.some((x) => x.total > 0)) return '';
+  const list = bySource(state, view.ym, sources(), activePayday()).filter((x) => x.total > 0);
+  if (!list.length) return '';
   let shade = 0;
   const colored = list.map((x) => ({ ...x, c: x.credit ? '' : `color-mix(in srgb, var(--ink) ${SHADES[shade++ % SHADES.length]}%, var(--surface-2))` }));
-  const bar = colored.filter((x) => x.total > 0)
-    .map((x) => `<i class="${x.credit ? 'is-credit' : ''}" style="--p:${x.pct.toFixed(3)};--c:${x.c}"></i>`).join('');
+  const bar = colored.map((x) => `<i class="${x.credit ? 'is-credit' : ''}" style="--p:${x.pct.toFixed(3)};--c:${x.c}"></i>`).join('');
   const rows = colored.map((x) => `<li class="src">
       <i class="${x.credit ? 'is-credit' : ''}" style="--c:${x.c}" aria-hidden="true"></i>
       <span>${esc(x.nguon)}</span>${money(x.total, 'src-v')}</li>`).join('');
