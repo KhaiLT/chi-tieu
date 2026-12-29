@@ -1,9 +1,9 @@
 // Thao tác nghiệp vụ. Mỗi hàm ghi qua hàng đợi và trả về hàm hoàn tác.
-import { state, fixedItems } from './store.js';
+import { state, fixedForView } from './store.js';
 import { enqueue } from './sync.js';
 import { uid, todayISO } from './format.js';
 import { nowStamp } from './calc-habits.js';
-import { fixedStatus } from './calc-month.js';
+import { estimateNote } from './calc-month.js';
 import { splitBill } from './calc-debt.js';
 
 const upsert = (sheet, row) => ({ op: 'upsert', sheet, row: { ...row } });
@@ -39,11 +39,14 @@ export function deleteTx(id) {
   return () => enqueue([upsert('tx', old)]);
 }
 
-/** Thêm các khoản cố định còn thiếu của tháng (ghi vào ngày 1, không thêm trùng). */
+/**
+ * Thêm các khoản cố định còn thiếu của tháng `ym`, không thêm trùng. Ghi vào ngày nhận lương (ngày 1 nếu chưa đặt):
+ * ngày đó thuộc cả tháng ym lẫn kỳ lương ym, nên đúng với cả hai cách xem.
+ */
 export function addFixedForMonth(ym) {
-  const missing = fixedStatus(state, ym, fixedItems()).filter((f) => !f.added);
+  const missing = fixedForView(ym).filter((f) => !f.added);
   const rows = missing.map((f) => txRow({
-    ngay: `${ym}-01`, so_tien: f.so_tien, nhom: f.nhom, nguon: f.nguon, ghi_chu: f.ten, co_dinh: true,
+    ngay: f.ngay, so_tien: f.so_tien, nhom: f.nhom, nguon: f.nguon, ghi_chu: f.bien_dong ? estimateNote(f.ten) : f.ten, co_dinh: true,
   }));
   if (!rows.length) return { count: 0, total: 0, undo: null };
   enqueue(rows.map((r) => upsert('tx', r)));

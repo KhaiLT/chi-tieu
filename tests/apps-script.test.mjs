@@ -283,3 +283,13 @@ test('một lần gửi nhiều khoản: ghi gộp theo đoạn dòng liền nha
   assert.equal(byId.n29.so_tien, 1029);
   assert.equal(new Set(data.map((t) => t.id)).size, data.length, 'không có dòng trùng');
 });
+
+test('ngày nhận lương và lương thực nhận từng kỳ được lưu và đọc lại', () => {
+  const app = fresh();
+  const text = '2026-11 | 18000000\n2026-12 | 26000000';
+  const r = app.post({ session: app.S, ops: [{ op: 'settings', data: { ngay_luong: '10', thu_nhap_ky: text } }] });
+  assert.deepEqual([r.ok, r.applied], [true, 1]);
+  const s = app.post({ action: 'all', session: app.S }).data.settings;
+  assert.equal(s.ngay_luong, 10, 'lưu dạng số');
+  assert.equal(s.thu_nhap_ky, text);
+});

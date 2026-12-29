@@ -1,5 +1,7 @@
 // Mảnh giao diện dùng lại giữa các màn: trạng thái đồng bộ, chuyển tháng, chip chọn.
-import { syncStatus, rejectedOps, fmtShort, fmtDayMonth, todayISO, addDays, view, monthOf } from '../core.js';
+import {
+  syncStatus, rejectedOps, fmtShort, fmtDayMonth, todayISO, addDays, view, hasPayCycle, activePayday, periodRange,
+} from '../core.js';
 import { esc } from './dom.js';
 import { icon } from './icons.js';
 
@@ -54,17 +56,30 @@ function connectionBanner(s) {
   return '';
 }
 
-/** Tiêu đề có nút chuyển tháng (dùng chung cho Tổng quan và Lịch sử). */
+/** "tháng" hoặc "kỳ": chữ dùng trong tiêu đề và câu chữ theo cách xem đang chọn. */
+export const periodWord = () => (view.cycle && hasPayCycle() ? 'kỳ' : 'tháng');
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tiêu đề có nút chuyển tháng / kỳ lương (dùng chung cho Tổng quan và Lịch sử). Kỳ lương gọi theo tháng bắt đầu. */
 export function monthSwitch() {
   const [y, m] = view.ym.split('-');
-  const isNow = view.ym === monthOf(todayISO());
+  const word = cap(periodWord());
   const year = Number(y) !== new Date().getFullYear() ? `<small>${y}</small>` : '';
   return `<div class="month-switch">
-    <button class="icon-btn" type="button" data-act="month" data-step="-1" aria-label="Tháng trước">${icon('chev-l')}</button>
-    <h1 aria-live="polite">Tháng ${Number(m)}${year}</h1>
-    <button class="icon-btn" type="button" data-act="month" data-step="1" aria-label="Tháng sau">${icon('chev-r')}</button>
-    ${isNow ? '' : '<button class="btn btn--sm btn--ghost" type="button" data-act="month" data-step="0">Về tháng này</button>'}
+    <button class="icon-btn" type="button" data-act="month" data-step="-1" aria-label="${word} trước">${icon('chev-l')}</button>
+    <h1 aria-live="polite">${word} ${Number(m)}${year}</h1>
+    <button class="icon-btn" type="button" data-act="month" data-step="1" aria-label="${word} sau">${icon('chev-r')}</button>
+    ${view.atNow ? '' : `<button class="btn btn--sm btn--ghost" type="button" data-act="month" data-step="0">Về ${word.toLowerCase()} này</button>`}
   </div>`;
+}
+
+/** Chọn tính theo tháng hay theo kỳ lương; chỉ hiện khi đã đặt ngày nhận lương khác ngày 1. */
+export function periodToggle() {
+  if (!hasPayCycle()) return '';
+  const p = periodRange(view.ym, activePayday());
+  const btn = (on, label) => `<button type="button" data-act="pay-cycle" data-on="${on ? 1 : 0}" aria-pressed="${view.cycle === on}">${label}</button>`;
+  return `<div class="period-bar"><div class="seg" role="group" aria-label="Tính chi tiêu theo">${btn(false, 'Tháng')}${btn(true, 'Kỳ lương')}</div>
+    <span class="period-range">${fmtDayMonth(p.start)} – ${fmtDayMonth(p.end)}</span></div>`;
 }
 
 const options = (list, value) => list.map((o) => `<option value="${esc(o)}"${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('');

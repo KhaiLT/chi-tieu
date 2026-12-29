@@ -1,6 +1,6 @@
 // Chế độ chi tiết: số tiền lớn (theo nghìn) + gợi ý, chip nhóm/nguồn/ngày, ghi chú. Dùng chung cho Sửa giao dịch.
 import {
-  state, sources, lastSourceFor, addTx, updateTx, deleteTx, deleteBill, todayISO,
+  state, sources, lastSourceFor, addTx, updateTx, deleteTx, deleteBill, todayISO, isEstimate, withoutEstimateMark,
 } from '../core.js';
 import { $, esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -23,7 +23,8 @@ export function detailPaneHTML(tx = null) {
     ${cardPickHTML('d-cc')}
     <p class="small" id="d-msg" role="alert" hidden></p>
     <label class="field"><span>Ghi chú</span>
-      <input class="input" id="d-note" type="text" placeholder="Tuỳ chọn, ví dụ: Cơm gà Hải Nam" value="${esc(tx?.ghi_chu || '')}"></label>
+      <input class="input" id="d-note" type="text" placeholder="Tuỳ chọn, ví dụ: Cơm gà Hải Nam" value="${esc(withoutEstimateMark(tx?.ghi_chu || ''))}"></label>
+    ${isEstimate(tx) ? `<p class="credit-note">${icon('repeat')}<span>Số đang là tạm tính. Sửa thành số trên hoá đơn rồi bấm Lưu để chốt.</span></p>` : ''}
     ${billNote}
     ${tx ? '' : '<div class="entry-foot"><button type="button" class="link-btn" data-act="spend-quick">Quay lại gõ nhanh</button></div>'}
     <div class="sheet-foot">

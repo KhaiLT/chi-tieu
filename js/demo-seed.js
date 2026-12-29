@@ -1,6 +1,6 @@
 // Dữ liệu mẫu cho bản thiết kế (?demo=…&screen=…). Chỉ chạy trong bộ nhớ tạm — index.html đã thay localStorage.
 // Ngày tính lùi từ hôm nay để màn hình luôn "đang giữa tháng".
-import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf } from './core.js';
+import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf, setCycleView } from './core.js';
 import { DEMO_SETTINGS, DEMO_BUDGETS } from './demo-sample-data.js';
 import { setStatusOverride } from './ui/parts.js';
 import { $ } from './ui/dom.js';
@@ -105,11 +105,14 @@ export function seed(params) {
   writeJSON('ct.session', { token: '', uid: '', email: 'minh.an@gmail.com', role, ten: 'Minh An', onboarded: kind !== 'onboarding', sheetUrl: '#' });
   if (kind === 'onboarding' || kind === 'syncing') return;
   writeJSON('ct.ui.onboarded', true);
-  const settings = { ...DEMO_SETTINGS, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
+  // &payday=10: ngày nhận lương 10, có nút Tháng | Kỳ lương; &cycle: mở sẵn cách xem theo kỳ lương
+  const payday = params.get('payday') ? { ngay_luong: Number(params.get('payday')) } : {};
+  const settings = { ...DEMO_SETTINGS, ...payday, danh_sach_nguon: `${TK}, ${CASH}, ${VI}` };
   const base = { settings: params.has('legacy') ? { ...DEMO_SETTINGS } : { ...settings, the_tin_dung: CREDIT, so_du: BALANCES }, budgets: DEMO_BUDGETS };
   if (kind === 'empty') { setData({ ...base, tx: lastMonth(), debts: [] }); return; }
   const extra = kind === 'over' ? overspend() : [];
   setData({ ...base, tx: [...lastMonth(), ...thisMonth(), ...extra], debts: debts() });
+  if (params.has('cycle')) setCycleView(true);
 }
 
 const fire = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -162,7 +165,7 @@ export function show(params, api) {
   }
   if (screen === 'loan') { api.openAdd('loan'); $('[data-act=loan-person][data-name="Hà"]')?.click(); fire($('#l-amt'), '500'); }
   if (screen === 'edit') setTimeout(() => $('#v-lich-su [data-act=edit-tx]')?.click(), 60);
-  if (screen === 'report') { view.ym = addMonths(ym, -1); api.go('tong-quan'); api.openReport(view.ym); }
+  if (screen === 'report') { view.ym = addMonths(ym, -1); view.atNow = false; api.go('tong-quan'); api.openReport(view.ym); }
   if (screen === 'cards') api.openCards({ from: 'entry' });
   if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
   if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }

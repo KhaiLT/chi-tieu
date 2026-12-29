@@ -203,6 +203,26 @@ App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể và
 - Mức này chốt từ đầu ngày, nên không tụt theo từng khoản bạn ghi trong ngày.
 - Tiêu ít hơn thì phần dư được chia vào các ngày sau; tiêu quá thì các ngày sau bớt lại. Dòng **Mai** cho biết mức của ngày mai.
 - Khoản cố định trừ thẳng vào cả tháng; khoản cố định chưa thêm cũng được giữ chỗ trước.
+- Xem theo kỳ lương thì "tháng" ở trên là kỳ lương, và số ngày còn lại tính tới hết kỳ.
+
+### Kỳ lương và lương từng tháng
+- **Đặt ngày nhận lương:** **Cài đặt → Kế hoạch tháng → Ngày nhận lương** (ví dụ `10`). Để `1` là tính theo tháng như bình thường.
+- Đặt ngày khác 1 thì **Tổng quan** và **Lịch sử** có thêm nút **Tháng | Kỳ lương** ngay dưới tiêu đề, kèm khoảng ngày đang tính.
+  - **Kỳ lương** chạy từ ngày nhận lương tới hôm trước kỳ lương sau: lương ngày 10 thì **Kỳ 12** là 10/12 – 9/1
+    (gọi theo tháng bắt đầu). Tháng ngắn hơn ngày lương (lương ngày 31, tháng 2) thì lấy ngày cuối tháng.
+  - Theo kỳ lương: số còn được tiêu, mức hôm nay, ngân sách nhóm, theo nguồn, Lịch sử, CSV, Báo cáo đều tính trong kỳ.
+  - Mỗi máy nhớ cách xem riêng. Bảng **TongHop** trên Sheet và kỳ sao kê thẻ tín dụng không đổi.
+- **Lương thực nhận từng tháng:** tháng nào lương cao hơn hay thấp hơn (thưởng, tăng ca, nghỉ không lương…), mở
+  **Kế hoạch tháng** khi đang xem tháng / kỳ đó và nhập **Lương thực nhận**. Để trống là dùng thu nhập mỗi tháng.
+  Lương nhận ngày 10/12 thuộc cả *Tháng 12* lẫn *Kỳ 12*, nên nhập một lần là đúng cho cả hai cách xem.
+- Khoản cố định được thêm vào ngày trả của nó, chưa đặt thì ngày nhận lương (trước đây là ngày 1).
+
+### Khoản cố định thay đổi mỗi tháng
+
+- Khoản như điện nước: trong Cài đặt → Khoản cố định, bật **Thay đổi mỗi tháng**. Số tiền nhập ở đó là số tạm tính.
+- Bấm **Thêm** thì khoản này được ghi theo số tạm tính, ghi chú có đuôi `(tạm tính)`, nên tiền vẫn được giữ chỗ.
+- Tổng quan nhắc "Điện nước tháng 12 đang tạm tính 597K". Bấm **Nhập số thật**, sửa số theo hoá đơn rồi Lưu: đuôi `(tạm tính)` tự bỏ và hết nhắc.
+- **Ngày trả hằng tháng** (ví dụ 27): bấm Thêm thì khoản được ghi vào ngày đó trong tháng / kỳ đang xem, kể cả khi ngày đó chưa tới. Để trống là ngày nhận lương. Ngày trả trước ngày lương (ví dụ ngày 5, lương ngày 10) thì khi xem theo kỳ, khoản thuộc tháng sau vì được trả bằng lương kỳ này.
 
 ### Thẻ tín dụng
 Mỗi khoản quẹt thẻ được nhìn theo hai cách:
@@ -273,9 +293,10 @@ Khi dùng:
 - **CaiDat**: các khoá cài đặt, cũng sửa được trong màn Cài đặt của app:
   - `thu_nhap`, `tiet_kiem`.
   - `danh_sach_nguon`: các tài khoản, cách nhau bằng dấu phẩy; thẻ tín dụng nằm ở khoá riêng.
-  - `khoan_co_dinh` và `the_nhanh` (thẻ ghi nhanh): mỗi dòng `Tên | số tiền | nhóm | nguồn`.
+  - `khoan_co_dinh` và `the_nhanh` (thẻ ghi nhanh): mỗi dòng `Tên | số tiền | nhóm | nguồn`. Khoản cố định có thể thêm cột thứ năm `thay đổi` (số tiền là tạm tính) và cột thứ sáu là ngày trả, ví dụ `Điện nước | 597000 | Nhà, điện nước | Tài khoản | thay đổi | 27`.
   - `the_tin_dung`: mỗi dòng `id | tên | ngày tất toán | miễn lãi | ngày chốt | hạn mức | màu | viết tắt | bắt đầu theo dõi | tên cũ`.
   - `so_du`: mỗi dòng `Nguồn | số dư | lúc cập nhật`.
+  - `ngay_luong`: ngày nhận lương (1–31); `thu_nhap_ky`: lương thực nhận từng tháng / kỳ, mỗi dòng `yyyy-mm | số tiền`.
 
   Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
 - **TatToan**: các lần tất toán thẻ (`setup()` tạo sẵn). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
@@ -367,6 +388,7 @@ Khoá `localStorage` (phần `<uid>` là mã của tài khoản đang đăng nh�
 | `ct.u.<uid>.cache.v2` | bản sao dữ liệu, dạng gọn (tên cột một lần + mảng từng dòng); bộ nhớ đầy thì bị bỏ trước để hàng đợi luôn lưu được |
 | `ct.u.<uid>.queue` | hàng đợi thao tác chờ gửi |
 | `ct.u.<uid>.ui.onboarded` | đã xong thiết lập ban đầu trên máy này |
+| `ct.u.<uid>.ui.pay-cycle` | máy này đang xem theo kỳ lương (`true`) hay theo tháng |
 | `ct.u.<uid>.ui.quick-cards` | thẻ ghi nhanh khi chưa tải được từ Sheet |
 | `ct.u.<uid>.remind.on` · `.remind.sent` | nhắc hạn thẻ trên máy này · mốc đã nhắc |
 | `ct.u.<uid>.cal` | lịch: bật trên máy này, link lịch đăng ký, dấu của lần gửi gần nhất |
@@ -380,7 +402,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 16 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 18 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
@@ -392,4 +414,4 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
 | `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
-| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ |
+| khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ · `payday=10` đặt ngày nhận lương 10 · `cycle` mở sẵn cách xem theo kỳ lương |

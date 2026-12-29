@@ -1,5 +1,6 @@
-// Báo cáo cuối tháng (sheet cao): để dành được bao nhiêu so với mục tiêu, tiền đi đâu, nhóm vượt nhiều nhất.
-import { state, view, monthReport, byCategory, fmtShort, fmtVND, fmtMonth } from '../core.js';
+// Báo cáo cuối tháng / kỳ lương (sheet cao): để dành được bao nhiêu so với mục tiêu, tiền đi đâu, nhóm vượt nhiều nhất.
+import { state, view, monthReport, byCategory, fmtShort, fmtVND, activePayday, periodRange, fmtDayMonth } from '../core.js';
+import { periodWord } from '../ui/parts.js';
 import { esc, readout, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openSheet } from '../ui/sheet.js';
@@ -12,8 +13,12 @@ function verdict(r) {
 }
 
 export function openReport(ym = view.ym) {
-  const r = monthReport(state, ym, state.budgets);
-  const cats = byCategory(state, ym, state.budgets).filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);
+  const payday = activePayday();
+  const r = monthReport(state, ym, state.budgets, payday);
+  const range = periodRange(ym, payday);
+  const [y, m] = ym.split('-');
+  const title = `${periodWord()} ${Number(m)}/${y}`;
+  const cats = byCategory(state, ym, state.budgets, payday).filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);
   const max = cats[0]?.spent || 1;
   const p = r.income ? Math.min(1, r.spent / r.income) : 0;
   const t = r.income ? Math.max(0, Math.min(1, (r.income - r.target) / r.income)) : 0;
@@ -25,7 +30,7 @@ export function openReport(ym = view.ym) {
     ? `<p class="credit-note">${icon('people')}<span>Còn chờ thu <b class="money">${fmtVND(r.owedAll)}</b></span>
        <a class="btn btn--sm" href="#no" data-act="close-sheet-go" data-to="no">Xem</a></p>` : '';
 
-  openSheet(`<div class="sheet-head"><h2>Báo cáo ${fmtMonth(ym).toLowerCase()}</h2>
+  openSheet(`<div class="sheet-head"><h2>Báo cáo ${title}<small class="period-range"> · ${fmtDayMonth(range.start)} – ${fmtDayMonth(range.end)}</small></h2>
       <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
     <section class="report-hero">
       <p class="eyebrow">${r.actualSaving >= 0 ? 'Để dành được' : 'Chi vượt thu nhập'}</p>
@@ -42,5 +47,5 @@ export function openReport(ym = view.ym) {
         <div class="bud-bar" style="--p:${c.spent / max}" aria-hidden="true"><i></i></div></div>`).join('')}</div></section>
     <div class="sheet-foot"><button class="btn" type="button" data-act="export-csv">${icon('download')}Xuất CSV</button>
       <button class="btn btn--primary" type="button" data-act="close-sheet">Xong</button></div>`,
-  { size: 'tall', label: `Báo cáo ${fmtMonth(ym)}` });
+  { size: 'tall', label: `Báo cáo ${title}` });
 }

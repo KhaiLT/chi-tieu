@@ -1,7 +1,8 @@
 // Mức được tiêu trong ngày, có dồn ngày: chia đều phần còn lại cho các ngày còn lại của tháng.
 // Mức hôm nay chốt từ đầu ngày nên không tụt theo từng khoản vừa ghi; tiêu dư hay thiếu thì
 // sang ngày mai phần còn lại được chia lại (dư → mức mai cao hơn, vượt → mức mai thấp hơn).
-import { monthOf, daysInMonth, sumAmount as sum } from './format.js';
+import { daysBetween, sumAmount as sum } from './format.js';
+import { periodRange, periodOf, inPeriod, incomeFor } from './calc-pay-period.js';
 
 
 /**
@@ -12,14 +13,15 @@ const unpaidAtDayStart = (d, today) => !d.da_tra || String(d.ngay_tra || '') >= 
 
 /**
  * @param {{tx:object[], debts:object[], settings:object}} data
- * @param {string} today yyyy-mm-dd, thuộc tháng đang tính
- * @param {{reserve?: number}} opt reserve: khoản cố định tháng này chưa ghi (giữ chỗ trước, khỏi chia vào ngày)
+ * @param {string} today yyyy-mm-dd
+ * @param {{reserve?: number, payday?: number}} opt reserve: khoản cố định kỳ này chưa ghi (giữ chỗ trước, khỏi chia
+ *   vào ngày); payday: ngày nhận lương khi chia theo kỳ lương (1 = theo tháng dương lịch)
  */
-export function dailyBudget({ tx, debts, settings }, today, { reserve = 0 } = {}) {
-  const ym = monthOf(today);
-  const allowed = (Number(settings.thu_nhap) || 0) - (Number(settings.tiet_kiem) || 0);
-  const txs = tx.filter((r) => monthOf(r.ngay) === ym);
-  const debtsM = debts.filter((d) => monthOf(d.ngay) === ym);
+export function dailyBudget({ tx, debts, settings }, today, { reserve = 0, payday = 1 } = {}) {
+  const period = periodRange(periodOf(today, payday), payday);
+  const allowed = incomeFor(settings, period.ym) - (Number(settings.tiet_kiem) || 0);
+  const txs = inPeriod(tx, period);
+  const debtsM = inPeriod(debts, period);
 
   // Khoản cố định trừ thẳng vào cả tháng dù ghi ngày nào: không tính là "tiêu hôm nay"
   const fixed = sum(txs.filter((r) => r.co_dinh)) + Math.max(0, reserve);
@@ -30,8 +32,7 @@ export function dailyBudget({ tx, debts, settings }, today, { reserve = 0 } = {}
   const spentToday = sum(txs.filter((r) => !r.co_dinh && r.ngay === today))
     + sum(debtsM.filter((d) => d.ngay === today && !d.da_tra));
 
-  const dim = daysInMonth(ym);
-  const daysLeft = dim - Number(today.slice(8, 10)) + 1; // tính cả hôm nay
+  const daysLeft = daysBetween(today, period.end) + 1; // tính cả hôm nay
   const pool = allowed - fixed - before; // còn lại lúc đầu ngày
   const base = pool > 0 ? pool / daysLeft : 0;
   const leftToday = base - spentToday;

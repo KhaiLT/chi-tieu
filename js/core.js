@@ -7,6 +7,7 @@ export * from './sync.js';
 export * from './auth.js';
 export * from './actions.js';
 export * from './calc-month.js';
+export * from './calc-pay-period.js';
 export * from './calc-debt.js';
 export * from './calc-habits.js';
 export * from './quick-parse.js';
