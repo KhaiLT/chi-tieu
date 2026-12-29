@@ -81,7 +81,7 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 /* Nhắc việc trong dòng (hôm nay chưa ghi, khoản cố định, báo cáo) */
 .nudge {
   display: flex; align-items: center; gap: var(--s3); min-height: 60px; padding: var(--s2) var(--s2) var(--s2) var(--s4);
-  margin-bottom: var(--s2); border-radius: var(--r-md); border: 1px dashed var(--line-strong);
+  margin-bottom: var(--s2); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface);
 }
 .nudge p { flex: 1; font-size: 15px; line-height: 1.35; }
 .nudge p b { font-weight: 600; }

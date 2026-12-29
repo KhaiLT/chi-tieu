@@ -8,7 +8,7 @@ import { $, esc, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
-import { dots, undots } from '../screens/settings-sections.js';
+import { dots, undots, moneyInput } from '../screens/settings-sections.js';
 
 const COLOR_NAMES = { cam: 'Cam', do: 'Đỏ', xanh: 'Xanh dương', luc: 'Xanh lá', tim: 'Tím', xam: 'Xám' };
 let f = null; // bản nháp
@@ -41,7 +41,7 @@ function formHTML() {
       <p class="ccf-hint" id="ccf-hint" aria-live="polite"></p>
     </div>
     <div class="group-box">
-      <div class="set-row"><label for="ccf-hm">Hạn mức <small class="muted">(tuỳ chọn)</small></label>${num('ccf-hm', dots(f.han_muc), 'placeholder="0"')}</div>
+      <div class="set-row"><label for="ccf-hm">Hạn mức <small class="muted">(tuỳ chọn)</small></label>${moneyInput('ccf-hm', f.han_muc)}</div>
       <div class="set-row"><span id="ccf-c-l">Màu</span><div class="ccf-colors" role="group" aria-labelledby="ccf-c-l">${colors}</div></div>
     </div>
     <p class="small" id="ccf-msg" role="alert" hidden></p>

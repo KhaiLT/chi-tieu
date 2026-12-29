@@ -8,6 +8,7 @@ import { $, $$, initActs, onAct } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { initToast, toast } from './ui/toast.js';
 import { initSheet, closeSheet } from './ui/sheet.js';
+import { initHelp } from './ui/help-tip.js';
 import { initAddSheet, openAdd } from './sheets/add-sheet.js';
 import { openCards } from './sheets/quick-cards-sheet.js';
 import { renderOverview } from './screens/overview.js';
@@ -156,7 +157,7 @@ async function boot() {
   if (params.has('wire')) document.documentElement.classList.add('wire');
 
   drawTabbar();
-  initActs(); initToast(); initSheet(); initAddSheet(); initShellActs();
+  initActs(); initToast(); initSheet(); initHelp(); initAddSheet(); initShellActs();
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
   initCreditSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);

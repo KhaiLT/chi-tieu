@@ -42,6 +42,7 @@ svg { flex: none; }
 .btn:active { transform: scale(.96); }
 .btn:disabled { opacity: .4; transform: none; cursor: default; }
 .btn--primary { --bg-b: var(--accent); --fg-b: var(--on-accent); --bd-b: transparent; box-shadow: var(--bevel); }
+.btn--primary:disabled { --bg-b: var(--surface-2); --fg-b: var(--muted); opacity: 1; box-shadow: none; }
 .btn--ink { --bg-b: var(--ink); --fg-b: var(--on-ink); --bd-b: transparent; }
 .btn--ok { --bg-b: var(--ok-soft); --fg-b: var(--ok); --bd-b: transparent; }
 .btn--danger { --fg-b: var(--danger); --bd-b: color-mix(in srgb, var(--danger) 45%, transparent); }
@@ -67,8 +68,8 @@ svg { flex: none; }
 /* Ô nhập — luôn ≥ 16px để iOS không phóng to */
 .input, .field input, .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 0 var(--s3);
-  font-size: 17px; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--line); border-radius: var(--r-sm);
+  font-size: 17px; background: var(--field); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   appearance: none; -webkit-appearance: none;
 }
 .field textarea { padding: var(--s3); min-height: 96px; resize: vertical; line-height: 1.4; }
@@ -76,8 +77,34 @@ svg { flex: none; }
   outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .field { display: grid; gap: 6px; min-width: 0; }
-.field > span { font-size: var(--fs-small); font-weight: 500; color: var(--muted); }
+.field > :is(span, label) { font-size: var(--fs-small); font-weight: 500; color: var(--muted); }
 ::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+
+/* Mũi tên cho ô chọn gốc (appearance: none làm mất dấu hiệu bấm được) */
+.field select {
+  padding-right: 36px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-size: 6px 6px; background-position: right 19px center, right 13px center; background-repeat: no-repeat;
+}
+
+/* Ô tiền gõ đủ số đồng: đuôi "đ" nằm trong khung */
+.money-in { position: relative; }
+.money-in > i { position: absolute; right: 12px; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; color: var(--muted); pointer-events: none; }
+.money-in > .input { padding-right: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Nhãn kèm nút "?" mở giải thích; vùng chạm 44px, không làm dòng cao thêm */
+.lbl { display: flex; align-items: center; min-height: 20px; }
+.lbl + .help-text { margin-top: var(--s2); }
+.amt > .help-text { margin-top: 0; }
+.lbl + .help-text + .group-box { margin-top: var(--s2); }
+.help { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px; padding: 0; border: 0; background: none; color: var(--muted); }
+.help svg { width: 18px; height: 18px; }
+.help[aria-expanded='true'] { color: var(--ink); }
+.help-text { padding: var(--s2) var(--s3); border-radius: var(--r-xs); background: var(--surface-2); font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+
+/* Danh sách xổ xuống trên máy tính lấy màu từ đây; thiếu thì Chrome tự pha nền xám khó đọc ở giao diện tối */
+select { background-color: var(--field); color: var(--ink); }
+option { background-color: var(--raised); color: var(--ink); }
 
 /* Chip: chọn nhanh; chip-select phủ <select>/<input type=date> trong suốt lên trên để dùng bộ chọn gốc của iOS */
 .chip {
@@ -98,7 +125,7 @@ svg { flex: none; }
   border: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
 }
 .chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
-.chip-row { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.chip-row { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px; }
 .chip-row::-webkit-scrollbar { display: none; }
 
 /* Điều khiển phân đoạn */

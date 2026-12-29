@@ -17,17 +17,20 @@ import { cardPickHTML, updateCardPick, bindCardPick, cardParseCtx } from '../ui/
 export const pick = { nhom: null, nguon: null, ngay: todayISO() };
 export const resetPick = () => Object.assign(pick, { nhom: null, nguon: null, ngay: todayISO() });
 
+/** Chưa chọn nhóm: ô gõ nhanh tự đoán được, các form khác phải chọn. */
+const noGroup = (prefix) => (prefix === 'q' ? 'Tự nhận' : 'Chọn nhóm');
+
 export function chipsHTML(prefix, guess = {}, { nhom = true } = {}) {
   return `<div class="entry-chips">
-    ${nhom ? selectChip({ id: `${prefix}-nhom`, name: 'Nhóm chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: 'Nhóm: tự nhận', set: Boolean(pick.nhom), ic: 'tag' }) : ''}
-    ${selectChip({ id: `${prefix}-nguon`, name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: sources(), placeholder: 'Nguồn', set: Boolean(pick.nguon), ic: 'wallet' })}
-    ${dateChip({ id: `${prefix}-ngay`, value: pick.ngay, set: pick.ngay !== todayISO() })}
+    ${nhom ? selectChip({ id: `${prefix}-nhom`, k: 'Nhóm', name: 'Nhóm chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: noGroup(prefix), set: Boolean(pick.nhom) }) : ''}
+    ${selectChip({ id: `${prefix}-nguon`, k: 'Trả bằng', name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: sources(), placeholder: 'Chọn', set: Boolean(pick.nguon) })}
+    ${dateChip({ id: `${prefix}-ngay`, k: 'Ngày', value: pick.ngay, set: pick.ngay !== todayISO() })}
   </div>`;
 }
 
 export function bindChips(prefix, after = () => {}) {
-  bindChip(`${prefix}-nhom`, (v) => { pick.nhom = v || null; after(); }, (v) => v || 'Nhóm: tự nhận');
-  bindChip(`${prefix}-nguon`, (v) => { pick.nguon = v || null; after(); }, (v) => v || 'Nguồn');
+  bindChip(`${prefix}-nhom`, (v) => { pick.nhom = v || null; after(); }, (v) => v || noGroup(prefix));
+  bindChip(`${prefix}-nguon`, (v) => { pick.nguon = v || null; after(); }, (v) => v || 'Chọn');
   bindChip(`${prefix}-ngay`, (v) => { pick.ngay = v || todayISO(); after(); });
 }
 
@@ -50,7 +53,7 @@ export function quickPaneHTML() {
     <div class="qgrid" role="group" aria-label="Ghi nhanh 1 chạm">${quickGridHTML()}</div>
     ${chipsHTML('q')}
     ${cardPickHTML('q-cc')}
-    <p class="preview" id="q-preview" aria-live="polite"></p>
+    <p class="preview sr-only" id="q-preview" aria-live="polite"></p>
     <div class="suggest" id="q-sug" role="group" aria-label="Gợi ý số tiền"></div>
     <form class="composer" id="q-form" autocomplete="off">
       <label class="sr-only" for="q">Gõ khoản chi, ví dụ cafe 35 thẻ</label>
@@ -76,12 +79,14 @@ function refresh() {
   const text = $('#q').value.trim();
   const p = parsed();
   const r = resolve(p);
-  showChipGuess('q-nhom', pick.nhom || p.nhom || 'Nhóm: tự nhận', pick.nhom);
+  showChipGuess('q-nhom', pick.nhom || p.nhom || (p.so_tien ? r.nhom : noGroup('q')), pick.nhom);
   showChipGuess('q-nguon', r.nguon, pick.nguon);
   updateCardPick('q-cc', r.nguon, pick.ngay);
   const prev = $('#q-preview');
+  // Đủ số tiền thì ô Nhóm / Trả bằng và nút Ghi đã nói hết: dòng này chỉ còn cho VoiceOver
+  prev.classList.toggle('sr-only', !text || Boolean(p.so_tien));
   if (!text) prev.innerHTML = '';
-  else if (!p.so_tien) prev.innerHTML = '<span class="is-missing">Thêm số tiền, ví dụ: cafe 35</span>';
+  else if (!p.so_tien) prev.innerHTML = '<span class="is-missing">Thêm số tiền nữa nhé</span>';
   else {
     const guessNhom = pick.nhom || p.nhom ? '' : ' is-guess';
     prev.innerHTML = `<b>${fmtVND(p.so_tien)}</b><span class="${guessNhom}">${esc(r.nhom)}</span><span>${esc(r.nguon)}</span>`;

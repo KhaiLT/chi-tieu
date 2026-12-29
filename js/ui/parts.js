@@ -102,8 +102,9 @@ export function dayLabel(iso) {
   return fmtDayMonth(iso);
 }
 
-export function dateChip({ id, value, set = false }) {
-  return `<label class="chip${set ? ' is-on' : ''}">${icon('calendar')}<span class="chip-v">${dayLabel(value)}</span>
+export function dateChip({ id, k = '', value, set = false }) {
+  return `<label class="chip${set ? ' is-on' : ''}">${k ? `<span class="chip-k">${esc(k)}</span>` : icon('calendar')}
+    <span class="chip-v">${dayLabel(value)}</span>${k ? icon('chev-d') : ''}
     <input id="${id}" type="date" value="${esc(value)}" max="${todayISO()}" aria-label="Ngày chi"></label>`;
 }
 

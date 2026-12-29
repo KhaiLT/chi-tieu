@@ -51,8 +51,8 @@ function drawList() {
 }
 
 function sourceChip(value) {
-  return `<label class="chip${value ? ' is-on' : ''}">${icon('wallet')}<span class="chip-v">${esc(value || 'Nguồn hay dùng')}</span>${icon('chev-d')}
-    <select id="c-nguon" aria-label="Nguồn tiền"><option value="">Nguồn hay dùng</option>${selectOptions(sources(), value)}</select></label>`;
+  return `<label class="chip${value ? ' is-on' : ''}"><span class="chip-k">Trả bằng</span><span class="chip-v">${esc(value || 'Hay dùng')}</span>${icon('chev-d')}
+    <select id="c-nguon" aria-label="Nguồn tiền"><option value="">Hay dùng</option>${selectOptions(sources(), value)}</select></label>`;
 }
 
 function drawForm(i) {
@@ -64,7 +64,7 @@ function drawForm(i) {
         <input class="input" id="c-name" maxlength="40" enterkeyhint="next" placeholder="Bánh mì" value="${esc(c.ghi_chu)}"></label>
       ${amountFieldHTML({ id: 'c-amt', value: c.so_tien })}
       <div class="entry-chips">
-        ${selectChip({ id: 'c-nhom', name: 'Nhóm', value: c.nhom, list: categories(), placeholder: 'Chọn nhóm', set: Boolean(c.nhom), ic: 'tag' })}
+        ${selectChip({ id: 'c-nhom', k: 'Nhóm', value: c.nhom, list: categories(), placeholder: 'Chọn nhóm', set: Boolean(c.nhom) })}
         ${sourceChip(c.nguon)}
       </div>
       <p class="small form-msg" id="c-msg" role="alert" hidden></p>
@@ -82,9 +82,9 @@ function showMsg(text, focusId) {
 }
 
 function bindForm() {
-  const field = bindAmountField('c-amt', { getNhom: () => form.nhom || null, empty: '' });
+  const field = bindAmountField('c-amt', { getNhom: () => form.nhom || null });
   bindChip('c-nhom', (v) => { form.nhom = v; form.nhomPicked = Boolean(v); field.refresh(); showMsg(''); });
-  bindChip('c-nguon', (v) => { form.nguon = v; }, (v) => v || 'Nguồn hay dùng');
+  bindChip('c-nguon', (v) => { form.nguon = v; }, (v) => v || 'Hay dùng');
   // Gõ tên "cafe" → tự chọn nhóm Cà phê (chỉ khi người dùng chưa tự chọn nhóm)
   $('#c-name').addEventListener('input', (e) => {
     if (form.nhomPicked) return;

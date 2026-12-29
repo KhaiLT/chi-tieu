@@ -38,6 +38,7 @@ export const QUICK_AMOUNTS = [30, 35, 40, 80, 90, 100, 200, 450];
 export const CATEGORY_RULES = [
   ['Trả góp', ['trả góp']],
   ['Ăn với bạn gái', ['bạn gái', 'người yêu']],
+  ['Dịch vụ, đăng ký', ['điện thoại']], // trước "Nhà, điện nước": "tiền điện thoại" không phải tiền điện
   ['Nhà, điện nước', ['tiền nhà', 'điện nước', 'tiền điện', 'tiền nước', 'wifi', 'internet', 'tiền trọ', 'thuê nhà', 'phòng trọ', 'gas']],
   ['Con cái', ['sữa bột', 'sữa cho con', 'bỉm', 'tã', 'đồ chơi', 'học thêm', 'cho con']],
   ['Ăn tối, đi chợ', ['tối', 'đi chợ', 'chợ', 'siêu thị']],

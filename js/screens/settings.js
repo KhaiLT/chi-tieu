@@ -1,6 +1,6 @@
 // Màn Cài đặt: danh sách tóm tắt; chạm một dòng mở sheet sửa riêng phần đó (bản nháp + nút Lưu, lưu xong có hoàn tác).
 import {
-  state, categories, sources, fixedItems, VARIABLE_FIXED, saveSettings, refresh, pendingCount, getSession,
+  state, categories, sources, fixedItems, saveSettings, refresh, pendingCount, getSession,
   fmtVND, creditCards, cardUndoDefaults,
 } from '../core.js';
 import { $, esc, onAct } from '../ui/dom.js';
@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { cardsCount } from '../sheets/quick-cards-sheet.js';
 import { initLogout } from '../sheets/logout-sheet.js';
 import {
-  dots, undots, summaryHTML, budgetsBody, fixedBody,
+  dots, undots, summaryHTML, budgetsBody, fixedBody, fixedLines, autoGroup, updateFixedRow,
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
 import { planDraft, planBody, planPatch } from './settings-plan.js';
@@ -96,10 +96,10 @@ function drawEditor(focusId) {
   if (focusId) $(`#${focusId}`)?.focus({ preventScroll: true });
 }
 
-/** Sau khi xoá một dòng và vẽ lại: đưa focus tới nút xoá cùng vị trí (hoặc ô/nút thêm) để VoiceOver không lạc. */
-function focusAfterDelete(act, i, inputId, fallbackSel) {
+/** Sau khi xoá một dòng và vẽ lại: đưa focus tới nút xoá cùng vị trí (hoặc ô thêm) để VoiceOver không lạc. */
+function focusAfterDelete(act, i, inputId) {
   const btns = [...sheetBody().querySelectorAll(`[data-act=${act}]`)];
-  const target = btns[Math.min(i, btns.length - 1)] || (inputId && $(`#${inputId}`)) || (fallbackSel && $(fallbackSel));
+  const target = btns[Math.min(i, btns.length - 1)] || $(`#${inputId}`);
   target?.focus({ preventScroll: true });
 }
 
@@ -124,17 +124,14 @@ function onInput(e) {
     if (t.dataset.bal) { draft.bal[t.dataset.bal] = v; draft.balTouched.add(t.dataset.bal); }
   } else if (t.dataset.fx) {
     if (t.dataset.k === 'ten' && t.value.includes('|')) t.value = t.value.replace(/\|/g, ' '); // "|" ngăn cách các cột khi lưu
-    draft.fixed[Number(t.dataset.fx)][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
+    const f = draft.fixed[Number(t.dataset.fx)];
+    f[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.dataset.k === 'nhom') f.autoNhom = false; // đã tự chọn nhóm: thôi đoán theo tên
+    if (t.dataset.k === 'ten' && f.autoNhom) autoGroup(f, t.dataset.fx);
   } else return;
+  if (t.dataset.fx) updateFixedRow(draft, Number(t.dataset.fx));
   totals();
 }
-
-const fixedLines = (list) => list.filter((f) => f.ten.trim() && f.so_tien > 0)
-  .map((f) => {
-    const han = Math.min(31, Math.max(0, f.han || 0)); // 0 = ngày nhận lương
-    const extra = han ? [f.bien_dong ? VARIABLE_FIXED : '', han] : f.bien_dong ? [VARIABLE_FIXED] : [];
-    return [f.ten.trim(), f.so_tien, f.nhom, f.nguon, ...extra].join(' | ');
-  }).join('\n');
 
 /**
  * Mỗi sheet chỉ gửi phần của nó, và chỉ khi thật sự khác dữ liệu hiện tại (so sau khi chuẩn hoá):
@@ -172,6 +169,11 @@ export function initSettings() {
   initLogout();
   const body = sheetBody();
   body.addEventListener('input', onInput);
+  // Nhớ khoản nào đang mở để vẽ lại không gập mất (toggle không nổi bọt nên bắt ở pha capture)
+  body.addEventListener('toggle', (e) => {
+    const f = draft?.fixed[e.target.dataset?.fxRow];
+    if (f) f.open = e.target.open;
+  }, true);
   body.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') onInput(e); });
   body.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 's-new-src') { e.preventDefault(); addSource(); }
@@ -191,11 +193,15 @@ export function initSettings() {
       const i = Number(el.dataset.i);
       draft.fixed.splice(i, 1);
       drawEditor();
-      focusAfterDelete('set-fx-del', i, null, '[data-act=set-fx-add]');
+      const rows = sheetBody().querySelectorAll('.set-row--fixed > summary');
+      (rows[Math.min(i, rows.length - 1)] || $('[data-act=set-fx-add]')).focus({ preventScroll: true });
     },
     'set-fx-add': () => {
-      draft.fixed.push({ ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.allSources[0] });
-      drawEditor(`s-fx-name-${draft.fixed.length - 1}`);
+      draft.fixed.forEach((f) => { f.open = false; });
+      draft.fixed.push({ open: true, ten: '', so_tien: 0, nhom: categories()[0], nguon: draft.allSources[0], autoNhom: true });
+      const id = `s-fx-name-${draft.fixed.length - 1}`;
+      drawEditor(id);
+      $(`#${id}`).closest('details').scrollIntoView({ block: 'start' });
     },
     'sync-reload': async () => { const ok = await refresh(); toast(ok ? 'Đã tải dữ liệu mới nhất' : 'Chưa tải được, kiểm tra kết nối'); },
   });

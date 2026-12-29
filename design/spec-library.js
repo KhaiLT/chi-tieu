@@ -11,7 +11,7 @@ import { todayISO, addDays } from '../js/core.js';
 import { todayHTML } from '../js/screens/overview-today.js';
 
 const COLORS = [
-  ['--bg', 'Nền xám nhôm'], ['--surface', 'Bề mặt thẻ'], ['--surface-2', 'Bề mặt chìm'], ['--raised', 'Sheet'],
+  ['--bg', 'Nền xám sáng'], ['--surface', 'Bề mặt thẻ'], ['--surface-2', 'Bề mặt chìm'], ['--raised', 'Sheet'],
   ['--line', 'Đường kẻ'], ['--line-strong', 'Viền nút'], ['--ink', 'Chữ chính'], ['--ink-2', 'Chữ phụ'], ['--muted', 'Chữ mờ'],
   ['--accent', 'Cam: hành động, kim'], ['--accent-text', 'Cam dạng chữ'], ['--danger', 'Đỏ: chỉ khi vượt'], ['--ok', 'Xanh: đã trả'],
 ];

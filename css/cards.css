@@ -13,7 +13,7 @@
 }
 
 /* Chip chọn thẻ trong sheet Ghi */
-.cc-pick { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.cc-pick { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: -4px calc(-1 * var(--gutter)); padding: 4px var(--gutter); }
 .cc-pick::-webkit-scrollbar { display: none; }
 .cc-pick[hidden] { display: none; }
 .cc-chip {
@@ -42,12 +42,17 @@
 .readout-due.is-hot { background: var(--accent); color: var(--on-accent); }
 
 /* Tiền thực sự khả dụng */
-.cash { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--bevel); }
-.cash-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.cash { margin: 0 0 var(--s4); padding: 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
+.cash > summary { display: flex; align-items: center; gap: var(--s2); min-height: 56px; list-style: none; cursor: pointer; }
+.cash > summary::-webkit-details-marker { display: none; }
+.cash > summary .eyebrow { margin-right: auto; }
+.cash > summary svg { width: 18px; height: 18px; color: var(--muted); transition: transform var(--dur-state) var(--ease-out); }
+.cash[open] > summary svg { transform: rotate(180deg); }
 .cash-v { font-size: 22px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cash-v.is-over { color: var(--danger); }
-.cash-eq { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.cash-eq b { color: var(--ink-2); font-weight: 600; }
+.cash-eq { display: grid; gap: var(--s2); margin: 0; padding: var(--s1) 0 var(--s4); font-size: 15px; color: var(--muted); }
+.cash-eq > div { display: flex; justify-content: space-between; }
+.cash-eq dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Sheet Thẻ tín dụng */
 .cc-sum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-bottom: var(--s3); }
@@ -114,6 +119,11 @@
 .rem-list li + li { border-top: 1px solid var(--line); }
 .rem-when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sheet .credit-note { margin: 0 0 var(--s3); }
+/* Hướng dẫn từng bước, đóng sẵn */
+.guide { margin-top: var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); }
+.guide > div { padding: var(--s3) var(--s4); font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.guide ol { padding-left: 1.2em; list-style: decimal; }
+.guide li + li, .guide ol + p, .guide p + ol { margin-top: var(--s2); }
 /* Google Lịch trong sheet Nhắc hạn thẻ */
 .cal-box { padding: var(--s3) var(--s4) var(--s4); }
 .cal-lead { font-size: 15px; line-height: 1.45; }

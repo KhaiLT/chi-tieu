@@ -4,7 +4,7 @@ import {
   cardStatuses, cashPosition, accounts, payCard, lastPaySource, paymentsOf, state, subscribe,
   fmtVND, fmtShort, fmtDayMonth, dueLabel,
 } from '../core.js';
-import { $, esc, onAct } from '../ui/dom.js';
+import { $, esc, onAct, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet, sheetBody } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
@@ -25,11 +25,11 @@ export function dueText(s) {
 export function cashHTML(pos) {
   if (!pos) return '';
   const neg = pos.value < 0;
-  return `<div class="cash" role="group" aria-label="Tiền thực sự khả dụng ${fmtVND(pos.value)}: số dư ${fmtShort(pos.cash)}, trừ dư nợ thẻ ${fmtShort(pos.debt)}, trừ để dành ${fmtShort(pos.saving)}">
-    <div class="cash-top" aria-hidden="true"><span class="eyebrow">Tiền khả dụng</span>
-      <b class="cash-v${neg ? ' is-over' : ''}">${fmtVND(pos.value)}</b></div>
-    <p class="cash-eq" aria-hidden="true"><span>Số dư <b>${fmtShort(pos.cash)}</b></span><span>− thẻ <b>${fmtShort(pos.debt)}</b></span><span>− để dành <b>${fmtShort(pos.saving)}</b></span></p>
-  </div>`;
+  return `<details class="cash" data-key="cash"><summary><span class="eyebrow">Tiền khả dụng</span>
+      <b class="cash-v${neg ? ' is-over' : ''}">${fmtVND(pos.value)}</b>${icon('chev-d')}</summary>
+    <dl class="cash-eq"><div><dt>Số dư tài khoản</dt><dd>${fmtVND(pos.cash)}</dd></div>
+      <div><dt>Nợ thẻ tín dụng</dt><dd>−${fmtVND(pos.debt)}</dd></div><div><dt>Để dành</dt><dd>−${fmtVND(pos.saving)}</dd></div></dl>
+  </details>`;
 }
 
 function payHTML(s) {
@@ -98,7 +98,7 @@ function bodyHTML() {
 
 function redraw(focusSel) {
   const y = sheetBody().scrollTop;
-  sheetBody().innerHTML = shown = bodyHTML();
+  renderKeepingOpen(sheetBody(), shown = bodyHTML()); // "Tiền khả dụng" đang mở thì vẫn mở sau khi tất toán / đồng bộ
   sheetBody().scrollTop = y;
   if (focusSel) $(focusSel)?.focus({ preventScroll: true });
 }
