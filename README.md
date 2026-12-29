@@ -97,6 +97,12 @@ Sửa file `.gs` xong phải tạo **phiên bản mới**, nếu không Web App 
 1. **Triển khai → Quản lý các lần triển khai**.
 2. Chọn bản đang dùng → **bút chì (Chỉnh sửa)** → **Phiên bản: Phiên bản mới** → **Triển khai**.
 
+**Thứ tự khi bản cập nhật có file `.gs` mới:** thêm file mới trước (**+ → Tập lệnh**, đặt đúng tên, dán nội dung),
+rồi mới dán đè các file cũ, sau cùng mới tạo phiên bản mới. Các file dùng chung hàm của nhau; dán file cũ trước khi
+có file mới thì app báo lỗi kiểu `readAll_ is not defined`. Gặp lỗi đó: thêm file còn thiếu, **Lưu**, tạo phiên bản
+mới. Dữ liệu không mất, khoản chờ gửi trên điện thoại tự gửi lại. Cột trái của Apps Script phải có đủ các file trong
+thư mục `apps-script/`.
+
 URL giữ nguyên. (Đừng dùng "Tùy chọn triển khai mới" — cách đó tạo URL mới, phải sửa lại `js/app-config.js`.)
 
 **Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng `VERSION` ở đầu
@@ -298,6 +304,7 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 | **Chưa đặt ADMIN_EMAIL** (khi chạy `setup` hoặc đăng nhập) | Làm bước 2 phần *Cài mới* rồi chạy lại `setup()`. |
 | **Không kết nối được** | Kiểm tra `js/app-config.js` có đúng URL kết thúc bằng `/exec`, và Web App chọn *Ai có quyền truy cập: Bất kỳ ai*. |
 | **Thiếu sheet … hãy chạy setup()** | Chạy lại `setup()`. |
+| **… is not defined** (ví dụ `readAll_ is not defined`) | Thiếu một file `.gs` trong Apps Script: thêm file còn thiếu theo thư mục `apps-script/`, **Lưu**, tạo phiên bản mới (bước 7). |
 | Sửa mã nhưng không thấy thay đổi / báo thao tác không hỗ trợ | Tạo phiên bản mới (bước 7). |
 | **Apps Script chưa được cấp quyền Google Lịch** | Chạy hàm `setupCalendar`, đồng ý quyền, tạo phiên bản mới. |
 | **Quản trị viên cần cập nhật Apps Script để dùng lịch** | Web App còn bản cũ: dán các file `.gs` mới, tạo phiên bản mới. |
