@@ -25,13 +25,13 @@ export function budgetsHTML(s) {
   const rest = rows.filter((r) => r.level === 'ok').sort((a, b) => ratio(b) - ratio(a));
   const head = attention.length
     ? `<ul class="bud-list">${attention.map((r) => budRow(r, t)).join('')}</ul>`
-    : `<p class="bud" style="color:var(--ink-2)">${icon('check')} Các nhóm đều ổn</p>`;
+    : `<p class="bud" style="color:var(--ink-2)">${icon('check')} Các danh mục đều ổn</p>`;
   const more = rest.length ? `<details class="more" data-key="buds-rest">
-      <summary><span>${rest.length} nhóm còn ổn</span>${icon('chev-d')}</summary>
+      <summary><span>${rest.length} danh mục còn ổn</span>${icon('chev-d')}</summary>
       <ul class="bud-list">${rest.map((r) => budRow(r, t)).join('')}</ul></details>` : '';
   const total = rows.reduce((a, r) => a + r.budget, 0);
   return `<section class="block" aria-labelledby="h-bud">
-    <div class="block-head"><h2 id="h-bud">Ngân sách nhóm</h2><span class="small">tổng ${fmtShort(total)}</span></div>
+    <div class="block-head"><h2 id="h-bud">Ngân sách theo danh mục</h2><span class="small">tổng ${fmtShort(total)}</span></div>
     <div class="buds">${head}${more}</div>
   </section>`;
 }

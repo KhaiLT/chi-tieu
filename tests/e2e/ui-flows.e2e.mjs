@@ -98,7 +98,7 @@ await step('Gợi ý số tiền: gõ "cafe 4" → chạm 45K (hay dùng) thay �
   await p.click('#q-sug .sug[data-value="45000"]');
   assert.equal(await p.$eval('#q', (el) => el.value), 'cafe 45k');
   assert.equal(await text(p, '#q-save'), 'Ghi 45K');
-  // Không đoán được nhóm: ô Nhóm phải nói trước là sẽ vào "Khác"
+  // Không đoán được nhóm: ô Danh mục phải nói trước là sẽ vào "Khác"
   await p.click('#q', { clickCount: 3 });
   await p.type('#q', 'xyz 35');
   assert.equal(await p.$eval('#q-nhom', (el) => el.closest('.chip').querySelector('.chip-v').textContent), 'Khác');
@@ -440,7 +440,7 @@ await step('Khoản cố định mới: gõ tên thì tự đoán nhóm; đã t�
   assert.deepEqual(p.errors, []);
 });
 
-await step('Ô Nhóm / Trả bằng / Ngày hiện trọn viền, không phải cuộn ngang (390 và 320px, cả ba kiểu ghi)', async () => {
+await step('Ô Danh mục / Nguồn tiền / Ngày hiện trọn viền, không phải cuộn ngang (390 và 320px, cả ba kiểu ghi)', async () => {
   const p = await open();
   for (const width of [390, 320]) {
     await p.setViewport({ width, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: false });
@@ -496,7 +496,7 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   await p.click('[data-act=add-person]');
   await p.type('#o-amt', '250');
   await p.click('#o-save');
-  assert.match(await text(p, '#o-msg'), /Chọn nhóm/, 'trả hộ cần nhóm');
+  assert.match(await text(p, '#o-msg'), /Chọn danh mục/, 'trả hộ cần danh mục');
   await p.select('#o-nhom', 'Ăn trưa');
   await p.click('#o-save');
   await pause(700);

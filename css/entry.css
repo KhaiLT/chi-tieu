@@ -33,6 +33,7 @@
 .entry-chips .chip-v { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .entry-chips .chip.is-on { background: var(--field); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
 .entry-chips .chip.is-on :is(.chip-k, svg) { color: var(--muted); }
+@media (max-width: 359px) { .entry-chips .chip svg { display: none; } }
 /* Bàn phím mở: giấu dòng phụ để lưới, xem trước, gợi ý và ô gõ vẫn nằm gọn trên bàn phím */
 .has-kb .entry-foot { display: none; }
 

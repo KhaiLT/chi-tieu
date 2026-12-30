@@ -16,7 +16,7 @@ function nameLifeHTML(d) {
   return `<h1>Chào bạn, mình gọi bạn là gì?</h1>
     <label class="field"><span>Tên gọi (không bắt buộc)</span>
       <input id="ob-ten" autocomplete="given-name" maxlength="60" enterkeyhint="next" value="${esc(d.ten)}" placeholder="Ví dụ: Minh"></label>
-    <p>Chọn kiểu sống để có sẵn nhóm chi tiêu.</p>
+    <p>Chọn kiểu sống để có sẵn danh mục chi tiêu.</p>
     <div class="ob-lifes" role="group" aria-label="Kiểu sống">${cards}</div>`;
 }
 
@@ -46,12 +46,12 @@ function catsHTML(d) {
   const toggle = d.fresh ? '' : `<label class="ob-switch"><input type="checkbox" id="ob-resplit" ${d.resplit ? 'checked' : ''}>
       <span>Chia lại ngân sách theo thu nhập (đang giữ ngân sách cũ)</span></label>`;
   return `<h1>Bạn hay chi vào đâu?</h1><p>Chạm để thêm hoặc bỏ. Sửa sau cũng được.</p>
-    <div class="ob-chips" role="group" aria-label="Nhóm chi tiêu">${chips}</div>
-    <div class="ob-add"><label class="sr-only" for="ob-new-cat">Tên nhóm mới</label>
-      <input class="input" id="ob-new-cat" maxlength="40" placeholder="Nhóm khác, ví dụ Cây cảnh" enterkeyhint="done">
+    <div class="ob-chips" role="group" aria-label="Danh mục chi tiêu">${chips}</div>
+    <div class="ob-add"><label class="sr-only" for="ob-new-cat">Tên danh mục mới</label>
+      <input class="input" id="ob-new-cat" maxlength="40" placeholder="Danh mục khác, ví dụ Cây cảnh" enterkeyhint="done">
       <button class="btn btn--sm" type="button" data-act="ob-cat-add">${icon('plus')}Thêm</button></div>
     ${toggle}
-    <p class="onboard-calc" aria-live="polite">${d.cats.length} nhóm · chia <b>${fmtVND(budgetTotal(d))}</b> mỗi tháng${d.locked.length ? '. Nhóm đang dùng được giữ nguyên.' : ''}</p>`;
+    <p class="onboard-calc" aria-live="polite">${d.cats.length} danh mục · chia <b>${fmtVND(budgetTotal(d))}</b> mỗi tháng${d.locked.length ? '. Danh mục đang dùng được giữ nguyên.' : ''}</p>`;
 }
 
 const budgetTotal = (d) => finalBudgets(d).reduce((a, b) => a + b.ngan_sach_thang, 0);

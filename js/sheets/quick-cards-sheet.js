@@ -51,7 +51,7 @@ function drawList() {
 }
 
 function sourceChip(value) {
-  return `<label class="chip${value ? ' is-on' : ''}"><span class="chip-k">Trả bằng</span><span class="chip-v">${esc(value || 'Hay dùng')}</span>${icon('chev-d')}
+  return `<label class="chip${value ? ' is-on' : ''}"><span class="chip-k">Nguồn tiền</span><span class="chip-v">${esc(value || 'Hay dùng')}</span>${icon('chev-d')}
     <select id="c-nguon" aria-label="Nguồn tiền"><option value="">Hay dùng</option>${selectOptions(sources(), value)}</select></label>`;
 }
 
@@ -64,7 +64,7 @@ function drawForm(i) {
         <input class="input" id="c-name" maxlength="40" enterkeyhint="next" placeholder="Bánh mì" value="${esc(c.ghi_chu)}"></label>
       ${amountFieldHTML({ id: 'c-amt', value: c.so_tien })}
       <div class="entry-chips">
-        ${selectChip({ id: 'c-nhom', k: 'Nhóm', value: c.nhom, list: categories(), placeholder: 'Chọn nhóm', set: Boolean(c.nhom) })}
+        ${selectChip({ id: 'c-nhom', k: 'Danh mục', value: c.nhom, list: categories(), placeholder: 'Chọn danh mục', set: Boolean(c.nhom) })}
         ${sourceChip(c.nguon)}
       </div>
       <p class="small form-msg" id="c-msg" role="alert" hidden></p>
@@ -104,7 +104,7 @@ function bindForm() {
     };
     if (!card.ghi_chu) return showMsg('Đặt tên cho thẻ', 'c-name');
     if (!card.so_tien) return showMsg('Nhập số tiền', 'c-amt');
-    if (!card.nhom) return showMsg('Chọn nhóm', 'c-nhom');
+    if (!card.nhom) return showMsg('Chọn danh mục', 'c-nhom');
     if (hasDuplicate(list, card, form.i)) return showMsg('Đã có thẻ giống hệt', 'c-name');
     if (form.i >= 0) list[form.i] = card; else list.push(card);
     removed = null;

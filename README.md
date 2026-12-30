@@ -4,9 +4,9 @@ Web app dùng trên iPhone (Safari → "Thêm vào Màn hình chính"), dữ li�
 Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`cafe 35 thẻ` → Enter).
 
 - Nhiều người dùng chung một bản cài: đăng nhập bằng **email + mã 6 số** (không mật khẩu), mỗi người một Google Sheet riêng.
-- Lần đầu đăng nhập: 6 bước thiết lập theo **kiểu sống** (sinh viên / đi làm / có gia đình) để có sẵn nhóm chi, ngân sách, nguồn tiền.
+- Lần đầu đăng nhập: 6 bước thiết lập theo **kiểu sống** (sinh viên / đi làm / có gia đình) để có sẵn danh mục chi, ngân sách, nguồn tiền.
 - 4 tab dưới đáy (Tổng quan · Nợ · Lịch sử · Cài đặt) và nút **+** ở giữa để ghi, dùng một tay được.
-- **Lịch sử** có ô tìm và bộ lọc **Nhóm · Trả bằng · Ngày** (mỗi lựa chọn kèm số khoản, kết hợp với ô tìm, **Bỏ lọc** ở dòng tổng). Đổi tháng / kỳ thì bỏ lọc ngày, giữ lọc nhóm và trả bằng. Xuất CSV vẫn xuất cả tháng / kỳ.
+- **Lịch sử** có ô tìm và bộ lọc **Danh mục · Nguồn tiền · Ngày** (mỗi lựa chọn kèm số khoản, kết hợp với ô tìm, **Bỏ lọc** ở dòng tổng). Đổi tháng / kỳ thì bỏ lọc ngày, giữ lọc danh mục và nguồn tiền. Xuất CSV vẫn xuất cả tháng / kỳ.
 - Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
 - Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
 - Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 6 giây.
@@ -174,9 +174,9 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 4 tab: **Chi tiêu · Chia b
 
 - **1 chạm:** chạm một thẻ trong lưới là lưu ngay (có Hoàn tác).
 - **Gõ 1 dòng:** gõ câu rồi Enter, dòng xem trước cho biết app hiểu thế nào.
-- **Nhập chi tiết:** ô số tiền lớn, chọn nhóm, nguồn, ngày, ghi chú.
+- **Nhập chi tiết:** ô số tiền lớn, chọn danh mục, nguồn, ngày, ghi chú.
 
-| Bạn gõ | App hiểu (với nhóm chọn sẵn kiểu "Đi làm, sống một mình") |
+| Bạn gõ | App hiểu (với danh mục chọn sẵn kiểu "Đi làm, sống một mình") |
 |---|---|
 | `cơm 90` | 90.000đ · Ăn uống |
 | `cafe 35 thẻ` | 35.000đ · Cà phê, nước uống · thẻ tín dụng nên dùng hôm nay (khi đã thêm thẻ) |
@@ -184,7 +184,7 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 4 tab: **Chi tiêu · Chia b
 | `shopee 320k momo` | 320.000đ · Mua sắm · Ví điện tử |
 | `quà cưới 1.5tr` | 1.500.000đ · Hiếu hỉ, quà |
 
-App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể vào nhóm khác nhau với từng người
+App chỉ dò những danh mục bạn đang có, nên cùng một câu có thể vào danh mục khác nhau với từng người
 (Sheet lập từ bản một người dùng vẫn nhận `cơm 90` là "Ăn trưa", `cát mèo` là "Mèo").
 
 - **Số tiền** (câu gõ nhanh và ô số tiền đọc giống nhau):
@@ -193,11 +193,11 @@ App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể và
   - Có đơn vị: `450k`, `1.5tr`, `2tr5`, `35000đ`.
   - Dải gợi ý dưới ô đưa các cách hiểu khác (35K · 350K · 3,5tr) và số tiền bạn hay dùng.
 - Gõ không dấu vẫn được: `ca phe 30`, `xang 50`.
-- Không nhận ra nhóm (hoặc bạn không có nhóm đó) → vào **Khác**. Không ghi nguồn → dùng nguồn bạn trả gần nhất cho nhóm đó.
+- Không nhận ra danh mục (hoặc bạn không có danh mục đó) → vào **Khác**. Không ghi nguồn → dùng nguồn bạn trả gần nhất cho danh mục đó.
 - Phần chữ còn lại thành ghi chú.
 
 ### Thẻ ghi nhanh
-- **Chưa sửa lần nào:** lưới tự học. Khoản nào bạn ghi giống nhau (cùng nhóm, số tiền, ghi chú) từ 2 lần trong 60 ngày sẽ tự lên lưới.
+- **Chưa sửa lần nào:** lưới tự học. Khoản nào bạn ghi giống nhau (cùng danh mục, số tiền, ghi chú) từ 2 lần trong 60 ngày sẽ tự lên lưới.
 - **Muốn tự quản:** bấm **+ → Sửa thẻ** (hoặc **Cài đặt → Thẻ ghi nhanh**).
   - Thêm, sửa hoặc xoá thẻ; xoá nhầm có Hoàn tác. Tối đa 8 thẻ.
   - Từ lần sửa đầu, lưới dùng đúng danh sách của bạn.
@@ -215,7 +215,7 @@ App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể và
 - Đặt ngày khác 1 thì **Tổng quan** và **Lịch sử** có thêm nút **Tháng | Kỳ lương** ngay dưới tiêu đề, kèm khoảng ngày đang tính.
   - **Kỳ lương** chạy từ ngày nhận lương tới hôm trước kỳ lương sau: lương ngày 10 thì **Kỳ 12** là 10/12 – 9/1
     (gọi theo tháng bắt đầu). Tháng ngắn hơn ngày lương (lương ngày 31, tháng 2) thì lấy ngày cuối tháng.
-  - Theo kỳ lương: số còn được tiêu, mức hôm nay, ngân sách nhóm, theo nguồn, Lịch sử, CSV, Báo cáo đều tính trong kỳ.
+  - Theo kỳ lương: số còn được tiêu, mức hôm nay, ngân sách danh mục, theo nguồn, Lịch sử, CSV, Báo cáo đều tính trong kỳ.
   - Mỗi máy nhớ cách xem riêng. Bảng **TongHop** trên Sheet và kỳ sao kê thẻ tín dụng không đổi.
 - **Lương thực nhận từng tháng:** tháng nào lương cao hơn hay thấp hơn (thưởng, tăng ca, nghỉ không lương…), mở
   **Kế hoạch tháng** khi đang xem tháng / kỳ đó và nhập **Lương thực nhận**. Để trống là dùng thu nhập mỗi tháng.
@@ -224,7 +224,7 @@ App chỉ dò những nhóm bạn đang có, nên cùng một câu có thể và
 
 ### Khoản cố định thay đổi mỗi tháng
 
-- Thêm khoản mới: gõ tên tới đâu app đoán nhóm tới đó ("Điện nước", "Tiền nhà" → "Nhà, điện nước"; "Netflix" → "Dịch vụ, đăng ký"), cùng bộ từ khoá với ô gõ nhanh. Tự chọn nhóm khác thì app thôi đoán.
+- Thêm khoản mới: gõ tên tới đâu app đoán danh mục tới đó ("Điện nước", "Tiền nhà" → "Nhà, điện nước"; "Netflix" → "Dịch vụ, đăng ký"), cùng bộ từ khoá với ô gõ nhanh. Tự chọn danh mục khác thì app thôi đoán.
 - Khoản như điện nước: trong Cài đặt → Khoản cố định, bật **Thay đổi mỗi tháng**. Số tiền nhập ở đó là số tạm tính.
 - Bấm **Thêm** thì khoản này được ghi theo số tạm tính, ghi chú có đuôi `(tạm tính)`, nên tiền vẫn được giữ chỗ.
 - Tổng quan nhắc "Điện nước tháng 12 đang tạm tính 597K". Bấm **Nhập số thật**, sửa số theo hoá đơn rồi Lưu: đuôi `(tạm tính)` tự bỏ và hết nhắc.
@@ -303,7 +303,7 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 | | Người khác trả hộ | Tôi vay tiền |
 |---|---|---|
 | Ví dụ | Bạn trả bữa trưa giúp, mình trả lại sau | Mượn 2 triệu |
-| Là khoản chi? | Có: ghi luôn khoản chi vào nhóm đã chọn, nguồn "Minh trả hộ" | Không |
+| Là khoản chi? | Có: ghi luôn khoản chi vào danh mục đã chọn, nguồn "Minh trả hộ" | Không |
 | Số dư tài khoản | Không đổi lúc ghi | Tăng ở tài khoản "Nhận vào" |
 | Khi trả | Trừ tài khoản "Trả lại bằng" | Trừ tài khoản "Nhận vào" |
 
@@ -337,13 +337,13 @@ Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuy
 - **Đối soát**: mở app ngân hàng (hoặc đếm ví), nhập số dư thật. App so với số nó tính:
   - **Khớp**: bấm Xong.
   - **Ít hơn app**: có khoản chi chưa ghi. Nhớ ra thì ghi khoản đó; không thì bấm **Ghi … là chi chưa rõ**, app ghi
-    một khoản nhóm **Khác**, ghi chú "Chi chưa rõ (đối soát)", trừ vào ngân sách. Hoặc **Chỉ sửa số dư** nếu không
+    một khoản danh mục **Khác**, ghi chú "Chi chưa rõ (đối soát)", trừ vào ngân sách. Hoặc **Chỉ sửa số dư** nếu không
     muốn tính là chi tiêu.
   - **Nhiều hơn app**: có tiền vào chưa ghi (lương, hoàn tiền, lãi…). Bấm **Cập nhật số dư**.
   - Tài khoản chưa có số dư: lần đối soát đầu là nhập số dư.
 - **Dòng tiền**: trong màn Tài khoản bấm **Dòng tiền kỳ này** (hoặc từ Báo cáo). Nút ‹ › xem các kỳ trước.
   - **Luồng tiền**: lương vào đâu, rồi chuyển đi đâu bao nhiêu (gom theo cặp tài khoản).
-  - Mỗi tài khoản: **Vào** (lương, chuyển đến, tiền vay), **Ra** (3 nhóm chi lớn nhất + nhóm khác, chi chưa rõ, trả thẻ,
+  - Mỗi tài khoản: **Vào** (lương, chuyển đến, tiền vay), **Ra** (3 danh mục chi lớn nhất + danh mục khác, chi chưa rõ, trả thẻ,
     chuyển đi, cho vay, trả nợ) và chênh lệch trong kỳ.
   - Tài khoản đã nhập số dư có **đầu kỳ ≈ / cuối kỳ ≈**: ước tính, tính lùi từ số dư hiện tại theo các khoản đã ghi;
     quên ghi hoặc dùng "Chỉ sửa số dư" trong kỳ thì lệch.
@@ -367,9 +367,9 @@ Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuy
 - **ChuyenTien**: các lần chuyển tiền giữa tài khoản của bạn (cột `tu`, `den`). Dòng tiền lương vào có `tu` trống,
   ghi chú `Lương kỳ yyyy-mm`; các lần chia ghi chú `Chia lương kỳ yyyy-mm`. Sheet cũ tự có trang này ở lần chuyển
   đầu tiên, không cần chạy lại `setup()`.
-- **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
-  ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
-- **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai — Sheet tạo trước khi có phần "Tôi nợ" thì chạy lại `setup()` để có bảng mới);
+- **NganSach**: thêm/đổi tên/xoá danh mục chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
+  ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá danh mục bạn vừa thêm trên Sheet.)
+- **TongHop**: bảng công thức theo tháng × danh mục, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai — Sheet tạo trước khi có phần "Tôi nợ" thì chạy lại `setup()` để có bảng mới);
   đổi ô **B1** để xem năm khác.
 
 Chỉ quản trị viên sửa trực tiếp được Sheet (mọi Sheet nằm trong Drive của quản trị viên). Người dùng khác chỉ có
@@ -424,8 +424,8 @@ js/store.js · sync.js              dữ liệu + cache theo từng tài khoản
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
 js/account-actions.js              chuyển tiền giữa tài khoản, đối soát số dư thật
 js/salary-actions.js               ghi lương và chia sang các tài khoản, thẻ nhắc lương
-js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá nhóm/nguồn, thẻ ghi nhanh mặc định
-js/onboarding-presets.js           danh mục nhóm, kiểu sống, chia ngân sách (hàm thuần)
+js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá danh mục/nguồn, thẻ ghi nhanh mặc định
+js/onboarding-presets.js           danh mục danh mục, kiểu sống, chia ngân sách (hàm thuần)
 js/onboarding-result.js            kết quả thiết lập ban đầu → thao tác gửi lên Sheet (chỉ phần đã đổi)
 js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày,
                                    kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng,
