@@ -1,0 +1,133 @@
+// Khoản tôi nợ người khác (người khác trả hộ, tôi vay tiền): không lẫn vào "đang chờ thu", tính đúng số dư và tiền khả dụng.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)),
+  removeItem: (k) => mem.delete(k), clear: () => mem.clear(),
+};
+mem.set('ct.session', JSON.stringify({ token: 't', uid: 'u1', email: 'a@example.com', onboarded: true }));
+
+const { debtorGroups, owedToMe, owedByMe, isMyDebt, debtKindLabel } = await import('../js/calc-debt.js');
+const { monthStats, monthReport } = await import('../js/calc-month.js');
+const { dailyBudget } = await import('../js/calc-daily-budget.js');
+const { currentBalance, availableCash } = await import('../js/calc-account-balances.js');
+const { cardStatus, parseCreditCards } = await import('../js/calc-credit-cards.js');
+
+const debt = (id, loai, so_tien, extra = {}) => ({
+  id, loai, so_tien, nguoi: 'Minh', ngay: '2026-12-20', nguon: 'TK', da_tra: false, ngay_tra: '', nhom_bill: '',
+  ghi_chu: '', tao_luc: '2026-12-20 12:00:00', ...extra,
+});
+const lent = debt('n1', 'cho_vay', 500000, { nguoi: 'Hà' });
+const paidFor = debt('n2', 'tra_ho', 300000);
+const borrowed = debt('n3', 'di_vay', 2000000, { nguoi: 'Lan' });
+const debts = [lent, paidFor, borrowed];
+const settings = { thu_nhap: 20000000, tiet_kiem: 0 };
+
+test('phân loại: trả hộ, vay tiền là khoản tôi nợ; chia bill, cho vay là khoản người khác nợ tôi', () => {
+  assert.deepEqual(owedToMe(debts).map((d) => d.id), ['n1']);
+  assert.deepEqual(owedByMe(debts).map((d) => d.id), ['n2', 'n3']);
+  assert.equal(isMyDebt({ loai: 'chia_bill' }), false);
+  assert.deepEqual(['tra_ho', 'di_vay', 'cho_vay', 'chia_bill'].map(debtKindLabel), ['Trả hộ', 'Vay tiền', 'Cho vay', 'Chia bill']);
+});
+
+test('nhóm theo người: mặc định chỉ người nợ tôi; mine chỉ người tôi nợ; khoản đã trả không hiện', () => {
+  assert.deepEqual(debtorGroups(debts, '2026-12-30').map((g) => g.nguoi), ['Hà']);
+  const mine = debtorGroups(debts, '2026-12-30', { mine: true });
+  assert.deepEqual(mine.map((g) => [g.nguoi, g.total]), [['Lan', 2000000], ['Minh', 300000]]);
+  assert.deepEqual(debtorGroups([{ ...borrowed, da_tra: true }], '2026-12-30', { mine: true }), []);
+});
+
+test('còn được tiêu và mức ngày: chỉ cho vay chưa thu bị trừ; khoản tôi nợ không trừ thêm (trả hộ đã là khoản chi)', () => {
+  const tx = [{ id: 't1', ngay: '2026-12-20', so_tien: 300000, nhom: 'Ăn uống', nguon: 'Minh trả hộ', co_dinh: false }];
+  const s = monthStats({ tx, debts, settings }, '2026-12', '2026-12-30');
+  assert.equal(s.remaining, 20000000 - 300000 - 500000);
+  assert.equal(s.owedAll, 500000, 'đang chờ thu không gồm khoản tôi nợ');
+  assert.equal(monthReport({ tx, debts, settings }, '2026-12', []).owedAll, 500000);
+  const withMine = dailyBudget({ tx, debts, settings }, '2026-12-30');
+  const without = dailyBudget({ tx, debts: [lent], settings }, '2026-12-30');
+  assert.deepEqual(withMine, without);
+});
+
+test('số dư: cho vay trừ, vay tiền cộng khi ghi sau lúc nhập số dư; trả nợ trừ từ ngày trả', () => {
+  const b = { nguon: 'TK', so_du: 10000000, luc: '2026-12-15 08:00:00' };
+  assert.equal(currentBalance(b, { debts }), 10000000 - 500000 + 2000000);
+  const repaid = [lent, { ...borrowed, da_tra: true, ngay_tra: '2026-12-28' }, { ...paidFor, da_tra: true, ngay_tra: '2026-12-29' }];
+  assert.equal(currentBalance(b, { debts: repaid }), 10000000 - 500000 + 2000000 - 2000000 - 300000);
+  // Nhập lại số dư sau khi trả: tiền vay và tiền trả đều đã nằm trong số mới
+  const later = { nguon: 'TK', so_du: 7000000, luc: '2026-12-30 09:00:00' };
+  assert.equal(currentBalance(later, { debts: repaid }), 7000000);
+  assert.equal(currentBalance({ ...b, nguon: 'Khác' }, { debts: repaid }), 10000000, 'nguồn khác không đổi');
+});
+
+test('tiền khả dụng trừ thêm tiền tôi còn nợ', () => {
+  const r = availableCash([{ current: 10000000 }], [{ total: 1000000 }], 2000000, 2300000);
+  assert.deepEqual(r, { cash: 10000000, debt: 1000000, saving: 2000000, owing: 2300000, value: 4700000 });
+  assert.equal(availableCash([{ current: 5 }], [], 0).owing, 0);
+});
+
+test('thẻ tín dụng: khoản tôi nợ ghi nguồn là thẻ không cộng vào dư nợ thẻ', () => {
+  const [card] = parseCreditCards({ the_tin_dung: 'c1 | VIB | 5 | 55 | 10 | 30000000 | xanh | VIB |  | ' });
+  const onCard = { ...borrowed, nguon: 'VIB' };
+  const a = cardStatus(card, { tx: [], debts: [onCard] }, '2026-12-30');
+  const b = cardStatus(card, { tx: [], debts: [] }, '2026-12-30');
+  assert.equal(a.total, b.total);
+});
+
+test('ghi "trả hộ": thêm khoản chi nguồn "<người> trả hộ" và khoản nợ trỏ tới nó; xoá khoản nợ xoá cả khoản chi', async () => {
+  const { state } = await import('../js/store.js');
+  const { addMyDebt, deleteDebt } = await import('../js/actions.js');
+  state.tx = []; state.debts = [];
+  const undo = addMyDebt({ kind: 'tra_ho', nguoi: 'Minh', so_tien: 250000, nguon: 'TK', ngay: '2026-12-30', nhom: 'Ăn uống' });
+  assert.equal(state.tx.length, 1);
+  assert.equal(state.tx[0].nguon, 'Minh trả hộ');
+  assert.equal(state.debts[0].loai, 'tra_ho');
+  assert.equal(state.debts[0].nhom_bill, state.tx[0].id);
+  const restore = deleteDebt(state.debts[0].id);
+  assert.deepEqual([state.tx.length, state.debts.length], [0, 0]);
+  restore();
+  assert.deepEqual([state.tx.length, state.debts.length], [1, 1]);
+  undo();
+  assert.deepEqual([state.tx.length, state.debts.length], [0, 0]);
+  addMyDebt({ kind: 'di_vay', nguoi: 'Lan', so_tien: 2000000, nguon: 'TK', ngay: '2026-12-30' });
+  assert.deepEqual([state.tx.length, state.debts[0].loai, state.debts[0].nhom_bill], [0, 'di_vay', '']);
+});
+
+test('trả nợ cùng ngày nhập lại số dư: so theo giờ trả, không trừ hai lần', () => {
+  const repaidAt = (t) => [{ ...borrowed, tao_luc: '2026-12-01 08:00:00', da_tra: true, ngay_tra: t }];
+  const b = { nguon: 'TK', so_du: 10000000, luc: '2026-12-30 15:00:00' };
+  assert.equal(currentBalance(b, { debts: repaidAt('2026-12-30 14:00:00') }), 10000000, 'trả trước lúc nhập: số mới đã gồm');
+  assert.equal(currentBalance(b, { debts: repaidAt('2026-12-30 16:00:00') }), 8000000, 'trả sau lúc nhập: trừ');
+  assert.equal(currentBalance(b, { debts: repaidAt('2026-12-30') }), 8000000, 'dữ liệu chỉ có ngày: coi như trả cuối ngày');
+  assert.equal(currentBalance(b, { debts: repaidAt('2026-12-29') }), 10000000);
+});
+
+test('sửa / xoá khoản chi "trả hộ" ở Lịch sử: khoản nợ đổi theo, nguồn giữ nguyên; đã trả rồi thì không đụng tới khoản nợ', async () => {
+  const { state } = await import('../js/store.js');
+  const { addMyDebt, updateTx, deleteTx, markPaid } = await import('../js/actions.js');
+  state.tx = []; state.debts = [];
+  addMyDebt({ kind: 'tra_ho', nguoi: 'Minh', so_tien: 300000, nguon: 'TK', ngay: '2026-12-30', nhom: 'Ăn uống' });
+  const txId = state.tx[0].id;
+  const undo = updateTx(txId, { so_tien: 350000, ngay: '2026-12-29', nguon: 'TK' });
+  assert.deepEqual([state.tx[0].so_tien, state.tx[0].nguon], [350000, 'Minh trả hộ']);
+  assert.deepEqual([state.debts[0].so_tien, state.debts[0].ngay], [350000, '2026-12-29']);
+  undo();
+  assert.deepEqual([state.tx[0].so_tien, state.debts[0].so_tien], [300000, 300000]);
+  const restore = deleteTx(txId);
+  assert.deepEqual([state.tx.length, state.debts.length], [0, 0]);
+  restore();
+  markPaid([state.debts[0].id]);
+  assert.match(state.debts[0].ngay_tra, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/, 'khoản tôi nợ lưu cả giờ trả');
+  deleteTx(txId);
+  assert.deepEqual([state.tx.length, state.debts.length], [0, 1], 'khoản nợ đã trả giữ lại làm lịch sử');
+});
+
+test('thẻ 1 chạm không học khoản "trả hộ" (sẽ ghi thành chi thường, mất khoản nợ)', async () => {
+  const { quickButtons } = await import('../js/calc-habits.js');
+  const row = (id) => ({ id, ngay: '2026-12-29', so_tien: 250000, nhom: 'Ăn uống', nguon: 'Minh trả hộ', ghi_chu: 'Minh trả hộ', co_dinh: false, tao_luc: `2026-12-29 1${id}:00:00` });
+  const learned = quickButtons({ tx: [row(1), row(2), row(3)] }, ['Ăn uống'], '2026-12-30');
+  assert.equal(learned.some((b) => b.ghi_chu === 'Minh trả hộ' && b.learned), false);
+  const normal = quickButtons({ tx: [1, 2, 3].map((i) => ({ ...row(i), nguon: 'TK' })) }, ['Ăn uống'], '2026-12-30');
+  assert.equal(normal.some((b) => b.ghi_chu === 'Minh trả hộ' && b.learned), true, 'đối chứng: nguồn thường thì vẫn học');
+});

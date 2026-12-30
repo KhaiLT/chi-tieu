@@ -1,6 +1,6 @@
 // Màn Tổng quan: "Còn được tiêu" là nhân vật chính, rồi ô Hôm nay, thanh đo, dải chỉ số, nhắc việc, ngân sách, nguồn tiền.
 import {
-  state, view, monthStats, streakInfo, fixedForView, debtorGroups, isLoading,
+  state, view, monthStats, streakInfo, fixedForView, debtorGroups, isLoading, owedToMe,
   fmtShort, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel, todayISO, activePayday, inPeriod,
 } from '../core.js';
 import { cashHTML } from '../sheets/credit-cards-sheet.js';
@@ -138,7 +138,7 @@ export function renderOverview(root) {
   const h = heroText(s, Boolean(day?.exhausted));
   const cards = s.phase === 'current' ? cardStatuses() : [];
   const cash = s.phase === 'current' ? cashHTML(cashPosition(cards)) : '';
-  const isEmpty = !s.txs.length && s.phase === 'current' && !inPeriod(state.debts, s.period).length;
+  const isEmpty = !s.txs.length && s.phase === 'current' && !inPeriod(owedToMe(state.debts), s.period).length;
   renderKeepingOpen(root, `${head}
     <section class="hero" aria-labelledby="hero-label">
       <p class="eyebrow" id="hero-label">${h.label}</p>

@@ -1,6 +1,7 @@
 // Thẻ tín dụng: đọc cấu hình thẻ, tính kỳ sao kê, hạn tất toán, số ngày miễn lãi và các mốc nhắc (hàm thuần).
 // Hai góc nhìn tách bạch: khoản quẹt thẻ trừ vào ngân sách tháng ngay ngày quẹt (calc-month),
 // còn ở đây khoản đó được gom theo kỳ sao kê để biết ngày nào cần chuẩn bị bao nhiêu tiền.
+import { owedToMe } from './calc-debt.js';
 import { parseISO, isoDate, addDays, daysBetween, stripAccents, sumAmount as sum } from './format.js';
 
 /** Tên nguồn kiểu cũ ("Thẻ tín dụng") trước khi có danh sách thẻ riêng. */
@@ -163,7 +164,7 @@ export function cardStatus(card, { tx = [], debts = [], payments = [] }, today) 
   const paid = paymentsOf(card, payments);
   const settled = maxStr(addDays(start, -1), paid[0]?.ky || ''); // mọi khoản tới ngày này đã trả
   // Quẹt cho cả bill (phần người khác nằm ở Công nợ) vẫn là tiền thẻ phải trả
-  const rows = [...tx, ...debts].filter((r) => names.has(r.nguon) && String(r.ngay) > settled);
+  const rows = [...tx, ...owedToMe(debts)].filter((r) => names.has(r.nguon) && String(r.ngay) > settled);
   const lastClose = lastCloseBefore(card, today);
   const closed = rows.filter((r) => r.ngay <= lastClose);
   const pending = sum(closed);

@@ -1,4 +1,4 @@
-// Sheet "Ghi": một chỗ duy nhất cho mọi cách nhập — Chi tiêu (1 chạm / gõ nhanh / chi tiết), Chia bill, Cho vay.
+// Sheet "Ghi": một chỗ duy nhất cho mọi cách nhập — Chi tiêu (1 chạm / gõ nhanh / chi tiết), Chia bill, Cho vay, Tôi nợ.
 import { $, $$, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
@@ -8,8 +8,9 @@ import { detailPaneHTML, bindDetailPane, openEdit, deleteEditing, cancelEditingB
 import {
   billPaneHTML, bindBillPane, loanPaneHTML, bindLoanPane, togglePerson, addPerson,
 } from './debt-forms.js';
+import { owePaneHTML, bindOwePane, setOweKind } from './owe-form.js';
 
-const MODES = [['chi', 'Chi tiêu'], ['bill', 'Chia bill'], ['loan', 'Cho vay']];
+const MODES = [['chi', 'Chi tiêu'], ['bill', 'Chia bill'], ['loan', 'Cho vay'], ['owe', 'Tôi nợ']];
 
 function headHTML(mode) {
   const tabs = MODES.map(([k, label]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === mode}"
@@ -31,6 +32,7 @@ function showMode(mode, { focus = false, detail = false } = {}) {
   const pane = $('#add-pane');
   if (mode === 'bill') { pane.innerHTML = billPaneHTML(); bindBillPane(); }
   else if (mode === 'loan') { pane.innerHTML = loanPaneHTML(); bindLoanPane(); }
+  else if (mode === 'owe') { pane.innerHTML = owePaneHTML(); bindOwePane(); }
   else if (detail) { pane.innerHTML = detailPaneHTML(null); bindDetailPane({ focus }); }
   else {
     pane.innerHTML = quickPaneHTML();
@@ -51,6 +53,8 @@ export function initAddSheet() {
     'open-entry': () => openAdd('chi', { focus: true }),
     'open-bill': () => openAdd('bill'),
     'open-loan': () => openAdd('loan'),
+    'open-owe': () => openAdd('owe'),
+    'owe-kind': setOweKind,
     'add-mode': (el) => { resetPick(); showMode(el.dataset.mode); },
     'spend-detail': () => showMode('chi', { detail: true, focus: true }),
     'spend-quick': () => showMode('chi', { focus: true }),

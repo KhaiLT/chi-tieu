@@ -67,7 +67,7 @@ function removeBlankDefaultSheet_(ss) {
   });
 }
 
-/** Bảng TongHop bằng công thức: tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người. */
+/** Bảng TongHop bằng công thức: tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai). */
 function buildSummary_(ss) {
   var sh = ss.getSheetByName('TongHop') || ss.insertSheet('TongHop');
   sh.clear();
@@ -106,8 +106,13 @@ function buildSummary_(ss) {
       }), ['=IF($A' + sr + '="","",SUM(B' + sr + ':M' + sr + '))']));
   }
   push([]);
-  push(['CÔNG NỢ CHƯA TRẢ THEO NGƯỜI']);
-  push(['=IFERROR(QUERY(CongNo!A:K,"select C, sum(D) where I = false and C <> \'\' group by C order by sum(D) desc label C \'Người\', sum(D) \'Còn nợ\'",1),"Chưa ai nợ")']);
+  // Cột G (loai): tra_ho, di_vay là mình nợ người khác. Hai bảng đặt cạnh nhau vì kết quả QUERY tràn xuống dưới.
+  push(['AI ĐANG NỢ MÌNH', '', '', 'MÌNH ĐANG NỢ']);
+  push([
+    '=IFERROR(QUERY(CongNo!A:K,"select C, sum(D) where I = false and C <> \'\' and G <> \'tra_ho\' and G <> \'di_vay\' group by C order by sum(D) desc label C \'Người\', sum(D) \'Còn nợ\'",1),"Chưa ai nợ")',
+    '', '',
+    '=IFERROR(QUERY(CongNo!A:K,"select C, sum(D) where I = false and C <> \'\' and (G = \'tra_ho\' or G = \'di_vay\') group by C order by sum(D) desc label C \'Người\', sum(D) \'Mình còn nợ\'",1),"Không nợ ai")',
+  ]);
 
   var isFormula = function (v) { return typeof v === 'string' && v.charAt(0) === '='; };
   var writeFormulas = function (convert) {

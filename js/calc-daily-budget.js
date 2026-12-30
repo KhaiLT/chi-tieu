@@ -1,6 +1,7 @@
 // Mức được tiêu trong ngày, có dồn ngày: chia đều phần còn lại cho các ngày còn lại của tháng.
 // Mức hôm nay chốt từ đầu ngày nên không tụt theo từng khoản vừa ghi; tiêu dư hay thiếu thì
 // sang ngày mai phần còn lại được chia lại (dư → mức mai cao hơn, vượt → mức mai thấp hơn).
+import { owedToMe } from './calc-debt.js';
 import { daysBetween, sumAmount as sum } from './format.js';
 import { periodRange, periodOf, inPeriod, incomeFor } from './calc-pay-period.js';
 
@@ -21,7 +22,7 @@ export function dailyBudget({ tx, debts, settings }, today, { reserve = 0, payda
   const period = periodRange(periodOf(today, payday), payday);
   const allowed = incomeFor(settings, period.ym) - (Number(settings.tiet_kiem) || 0);
   const txs = inPeriod(tx, period);
-  const debtsM = inPeriod(debts, period);
+  const debtsM = inPeriod(owedToMe(debts), period); // khoản tôi nợ không phải tiền đã ra khỏi túi
 
   // Khoản cố định trừ thẳng vào cả tháng dù ghi ngày nào: không tính là "tiêu hôm nay"
   const fixed = sum(txs.filter((r) => r.co_dinh)) + Math.max(0, reserve);

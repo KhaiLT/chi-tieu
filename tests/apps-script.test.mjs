@@ -172,7 +172,10 @@ test('TongHop có công thức SUMIFS theo tháng × nhóm, nguồn và QUERY c�
   assert.ok(all.includes('=$B$1&"-"&TEXT(12,"00")'));
   assert.ok(all.some((v) => v.startsWith('=IF($A5="","",SUMIFS(GiaoDich!$C:$C,GiaoDich!$D:$D,$A5,GiaoDich!$B:$B,B$4&"*"))')));
   assert.ok(all.some((v) => v.includes('GiaoDich!$E:$E')), 'có bảng theo nguồn');
-  assert.ok(all.some((v) => v.startsWith('=IFERROR(QUERY(CongNo!A:K')), 'có bảng công nợ');
+  const debts = all.filter((v) => v.startsWith('=IFERROR(QUERY(CongNo!A:K'));
+  assert.equal(debts.length, 2, 'hai bảng công nợ: ai nợ mình, mình nợ ai');
+  assert.ok(debts[0].includes("G <> 'tra_ho' and G <> 'di_vay'"), 'bảng ai nợ mình không lẫn khoản mình nợ');
+  assert.ok(debts[1].includes("(G = 'tra_ho' or G = 'di_vay')"));
 });
 
 test('TongHop tự ghi công thức bằng dấu ; khi Sheet ở khu vực Việt Nam', () => {

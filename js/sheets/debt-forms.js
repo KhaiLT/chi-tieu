@@ -27,13 +27,17 @@ function peopleHTML(single) {
   }).join('');
 }
 
-function personPicker(single) {
+/** Danh sách đã chọn: form "Tôi nợ" dùng chung ô chọn người (một người) với Cho vay. */
+export const chosenPeople = () => people;
+export const resetPeople = () => { people = []; };
+
+export function personPicker(single, legend = single ? 'Cho ai vay' : 'Ăn cùng ai', placeholder = single ? 'Tên người vay' : 'Tên khác: Minh, Tuấn') {
   return `<fieldset class="form-grid" style="border:0;padding:0;margin:0">
-    <legend class="eyebrow" style="margin-bottom:8px">${single ? 'Cho ai vay' : 'Ăn cùng ai'}</legend>
+    <legend class="eyebrow" style="margin-bottom:8px">${legend}</legend>
     <div class="people" id="people">${peopleHTML(single)}</div>
     <div class="add-person">
       <label class="sr-only" for="p-name">Thêm tên</label>
-      <input class="input" id="p-name" type="text" autocapitalize="words" enterkeyhint="done" placeholder="${single ? 'Tên người vay' : 'Tên khác: Minh, Tuấn'}">
+      <input class="input" id="p-name" type="text" autocapitalize="words" enterkeyhint="done" placeholder="${placeholder}">
       <button type="button" class="btn" data-act="add-person" data-single="${single ? 1 : ''}">Thêm</button>
     </div></fieldset>`;
 }

@@ -1,6 +1,6 @@
 // Chế độ chi tiết: số tiền lớn (theo nghìn) + gợi ý, chip nhóm/nguồn/ngày, ghi chú. Dùng chung cho Sửa giao dịch.
 import {
-  state, sources, lastSourceFor, addTx, updateTx, deleteTx, deleteBill, todayISO, isEstimate, withoutEstimateMark,
+  state, sources, lastSourceFor, addTx, updateTx, deleteTx, deleteBill, todayISO, isEstimate, withoutEstimateMark, linkedMyDebt,
 } from '../core.js';
 import { $, esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -17,6 +17,9 @@ export function detailPaneHTML(tx = null) {
   editing = tx;
   const billNote = tx?.nhom_bill
     ? `<p class="credit-note">${icon('split')}<span>Phần của bạn trong bill chia. <b>Xoá</b> chỉ bỏ phần này.</span></p>` : '';
+  const owe = tx ? linkedMyDebt(tx.id) : null;
+  const oweNote = owe
+    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(owe.nguoi)}</b> trả hộ, bạn còn nợ. Sửa số tiền, ngày thì khoản nợ đổi theo; nguồn giữ nguyên. <b>Xoá</b> thì xoá cả khoản nợ.</span></p>` : '';
   return `<form class="entry" id="d-form" autocomplete="off" novalidate>
     ${amountFieldHTML({ id: 'd-amt', value: tx?.so_tien || 0 })}
     ${chipsHTML('d')}
@@ -25,7 +28,7 @@ export function detailPaneHTML(tx = null) {
     <label class="field"><span>Ghi chú</span>
       <input class="input" id="d-note" type="text" placeholder="Không bắt buộc" value="${esc(withoutEstimateMark(tx?.ghi_chu || ''))}"></label>
     ${isEstimate(tx) ? `<p class="credit-note">${icon('repeat')}<span>Số đang là tạm tính, sửa theo hoá đơn rồi Lưu.</span></p>` : ''}
-    ${billNote}
+    ${billNote}${oweNote}
     ${tx ? '' : '<div class="entry-foot"><button type="button" class="link-btn" data-act="spend-quick">Quay lại gõ nhanh</button></div>'}
     <div class="sheet-foot">
       ${tx ? `<button type="button" class="btn btn--danger" data-act="tx-delete">${icon('trash')}<span>Xoá</span></button>` : ''}
