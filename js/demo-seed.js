@@ -3,7 +3,7 @@
 import { setData, writeJSON, view, todayISO, addDays, addMonths, monthOf, setCycleView } from './core.js';
 import { DEMO_SETTINGS, DEMO_BUDGETS } from './demo-sample-data.js';
 import { setStatusOverride } from './ui/parts.js';
-import { $ } from './ui/dom.js';
+import { $, runAct } from './ui/dom.js';
 import { toast } from './ui/toast.js';
 
 const T = todayISO();
@@ -168,6 +168,9 @@ export function show(params, api) {
   if (screen === 'edit') setTimeout(() => $('#v-lich-su [data-act=edit-tx]')?.click(), 60);
   if (screen === 'report') { view.ym = addMonths(ym, -1); view.atNow = false; api.go('tong-quan'); api.openReport(view.ym); }
   if (screen === 'cards') api.openCards({ from: 'entry' });
+  if (screen === 'accounts') runAct('open-accounts');
+  if (screen === 'transfer') runAct('acct-xfer');
+  if (screen === 'reconcile') { runAct('open-accounts'); $(`[data-act=acct-recon][data-src="${CASH}"]`)?.click(); fire($('#r-amt'), '1150000'); }
   if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
   if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }
   if (screen === 'credit-new') { api.openCreditSheet(); $('[data-act=cc-add]')?.click(); }

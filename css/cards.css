@@ -135,3 +135,35 @@
 ol.cal-fix { list-style: decimal; }
 .cal-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .cal-actions .btn { min-height: var(--tap); text-decoration: none; }
+
+/* Sheet Tài khoản: số dư từng tài khoản, chuyển tiền, đối soát */
+.cash-accts { margin: 0 0 var(--s3) calc(-1 * var(--s1)); color: var(--ink-2); }
+.cash-accts span { text-align: left; }
+.acct-sum { display: grid; gap: 2px; margin-bottom: var(--s2); }
+.acct-sum b { font-size: 22px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.acct-sum .small { margin: 0; color: var(--muted); }
+.acct-tip { margin: 0 0 var(--s3); line-height: 1.4; }
+.accts { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); margin-bottom: var(--s4); }
+.acct { display: flex; align-items: center; gap: var(--s3); min-height: 64px; }
+.acct + .acct { border-top: 1px solid var(--line); }
+.acct-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.acct-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-main small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.acct-v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.acct-v.is-over { color: var(--danger); }
+.acct .btn--sm { flex: none; min-height: var(--tap); }
+.xfers { display: grid; }
+.xfer { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.xfer + .xfer { border-top: 1px solid var(--line); }
+.xfer-t { flex: 1; min-width: 0; display: grid; }
+.xfer-t small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xfer .icon-btn { margin-right: -10px; color: var(--muted); }
+.xfer-pick { border: 0; margin: 0; padding: 0; min-width: 0; }
+.xfer-pick legend { padding: 0; margin-bottom: var(--s1); }
+.xfer-pick .chip-row { flex-wrap: wrap; overflow: visible; }
+.xfer-pick .chip:disabled { opacity: .4; cursor: not-allowed; }
+.xfer-pick .chip-k { margin-left: 6px; }
+.recon-now { padding-bottom: 0; }
+.recon-diff { min-height: 1.4em; margin: 0; line-height: 1.45; }
+.recon-diff svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; color: var(--ok); }
+.recon-btns { display: grid; gap: var(--s2); }

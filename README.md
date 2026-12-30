@@ -56,7 +56,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
    (tạo Sheet cho người dùng mới) và **gửi email** (thư mã đăng nhập).
 3. Nếu thấy "Google chưa xác minh ứng dụng này": **Nâng cao → Đi tới … (không an toàn)** → **Cho phép**.
    (Đây là mã do chính bạn dán vào, chạy dưới tài khoản của bạn.)
-4. Quay lại Sheet: có các trang **GiaoDich, CongNo, TatToan, CaiDat, NganSach, TongHop**, và hai trang ẩn
+4. Quay lại Sheet: có các trang **GiaoDich, CongNo, TatToan, ChuyenTien, CaiDat, NganSach, TongHop**, và hai trang ẩn
    **_NguoiDung** (danh sách người dùng), **_PhienDangNhap** (phiên đăng nhập, chỉ lưu bản băm).
 
 Chạy lại `setup()` bao nhiêu lần cũng được, không mất dữ liệu.
@@ -251,7 +251,7 @@ Khi dùng:
   Lần trả này không tính thêm vào chi tiêu tháng, vì khoản quẹt đã được tính lúc quẹt.
 - **Tiền khả dụng** = số dư tài khoản − dư nợ mọi thẻ − tiền để dành.
   - Nhập số dư ở **Cài đặt → Tài khoản & số dư**.
-  - Khoản chi ghi sau lúc nhập tự trừ. Khi có tiền vào (lương…), nhập lại số dư.
+  - Khoản chi ghi sau lúc nhập tự trừ. Khi có tiền vào (lương…), nhập lại số dư hoặc **Đối soát** (xem dưới).
 - **Dữ liệu cũ:** nguồn "Thẻ tín dụng" tự thành một thẻ, và Tổng quan nhắc bạn đặt ngày tất toán cho thẻ đó.
   Đổi tên thẻ thì các khoản đã ghi bằng tên cũ vẫn thuộc thẻ.
 
@@ -310,6 +310,27 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 - Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.
 - Lúc trả nợ được lưu cả giờ, nên nhập lại số dư ngay sau khi trả cũng không bị trừ hai lần.
 
+### Nhiều tài khoản: chuyển tiền và đối soát
+Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuyển tiền · Đối soát**. Chưa nhập số dư nào thì bấm
+**Theo dõi số dư từng tài khoản**. Mỗi tài khoản hiện số dư app đang tính.
+
+- **Chuyển tiền**: chọn **Từ**, **Đến**, nhập số tiền. Dùng cho mọi lần tiền đi giữa các tài khoản của bạn, ví dụ:
+  - nhận lương ở BIDV rồi chuyển sang TEC (tiết kiệm, tiền nhà, trả thẻ) và TP (chi hằng ngày);
+  - rút tiền mặt từ TP: chuyển TP → Tiền mặt.
+
+  Không tính là chi tiêu. App trừ tài khoản đi, cộng tài khoản đến, không phải nhập lại số dư. Ghi nhầm thì xoá ở
+  **Chuyển gần đây**.
+- **Đối soát**: mở app ngân hàng (hoặc đếm ví), nhập số dư thật. App so với số nó tính:
+  - **Khớp**: bấm Xong.
+  - **Ít hơn app**: có khoản chi chưa ghi. Nhớ ra thì ghi khoản đó; không thì bấm **Ghi … là chi chưa rõ**, app ghi
+    một khoản nhóm **Khác**, ghi chú "Chi chưa rõ (đối soát)", trừ vào ngân sách. Hoặc **Chỉ sửa số dư** nếu không
+    muốn tính là chi tiêu.
+  - **Nhiều hơn app**: có tiền vào chưa ghi (lương, hoàn tiền, lãi…). Bấm **Cập nhật số dư**.
+  - Tài khoản chưa có số dư: lần đối soát đầu là nhập số dư.
+- Dòng **Chi chưa rõ kỳ này** cho biết bạn quên ghi bao nhiêu. Đối soát mỗi tuần, nhất là tiền mặt, để con số này nhỏ.
+- Cập nhật từ bản cũ: tạo **phiên bản mới** cho Apps Script (mục *Khi sửa mã Apps Script*) trước khi đưa giao diện mới lên.
+  Web App cũ không biết trang ChuyenTien: lần chuyển vẫn hiện trên máy nhưng mang nhãn **Chưa lưu**.
+
 ### Sửa trực tiếp trên Google Sheet
 - **CaiDat**: các khoá cài đặt, cũng sửa được trong màn Cài đặt của app:
   - `thu_nhap`, `tiet_kiem`.
@@ -322,6 +343,8 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
   Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
 - **CongNo**: cột `loai` là `chia_bill`, `cho_vay` (người khác nợ mình) hoặc `tra_ho`, `di_vay` (mình nợ người khác).
 - **TatToan**: các lần tất toán thẻ (`setup()` tạo sẵn). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
+- **ChuyenTien**: các lần chuyển tiền giữa tài khoản của bạn (cột `tu`, `den`). Sheet cũ tự có trang này ở lần chuyển
+  đầu tiên, không cần chạy lại `setup()`.
 - **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
   ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
 - **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai — Sheet tạo trước khi có phần "Tôi nợ" thì chạy lại `setup()` để có bảng mới);
@@ -377,6 +400,7 @@ js/core.js                         cổng duy nhất giao diện dùng để g�
 js/api.js · auth.js                gọi Web App · phiên đăng nhập, đăng xuất, chuyển dữ liệu bản cũ
 js/store.js · sync.js              dữ liệu + cache theo từng tài khoản · hàng đợi offline, đồng bộ
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
+js/account-actions.js              chuyển tiền giữa tài khoản, đối soát số dư thật
 js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá nhóm/nguồn, thẻ ghi nhanh mặc định
 js/onboarding-presets.js           danh mục nhóm, kiểu sống, chia ngân sách (hàm thuần)
 js/onboarding-result.js            kết quả thiết lập ban đầu → thao tác gửi lên Sheet (chỉ phần đã đổi)
@@ -384,7 +408,7 @@ js/calc-*.js                       tính toán thuần (tháng, thói quen, côn
                                    kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng)
 js/quick-cards.js · credit-cards.js · card-reminders.js · card-calendar.js
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
-js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, nhắc hạn + lịch, Người dùng (quản trị viên)
+js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, Tài khoản (chuyển tiền, đối soát), nhắc hạn + lịch, Người dùng (quản trị viên)
 js/screens/                        Đăng nhập, Thiết lập ban đầu, Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo
 js/demo-seed.js · demo-sample-data.js   dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
@@ -424,7 +448,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 22 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 23 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
@@ -434,6 +458,6 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | Tham số | Giá trị |
 |---|---|
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `accounts` · `transfer` · `reconcile` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
 | khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ · `payday=10` đặt ngày nhận lương 10 · `cycle` mở sẵn cách xem theo kỳ lương |

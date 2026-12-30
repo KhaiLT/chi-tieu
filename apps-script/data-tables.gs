@@ -16,6 +16,13 @@ var SHEETS = {
     headers: ['id', 'the', 'ten_the', 'ky', 'so_tien', 'nguon', 'ngay', 'tao_luc'],
     optional: true,
   },
+  // Chuyển tiền giữa hai tài khoản của chính mình (lương BIDV → TEC, rút tiền mặt…): không phải khoản chi,
+  // chỉ trừ tài khoản "tu" và cộng tài khoản "den". Tự tạo khi ghi lần đầu như TatToan.
+  xfer: {
+    name: 'ChuyenTien',
+    headers: ['id', 'tu', 'den', 'so_tien', 'ghi_chu', 'ngay', 'tao_luc'],
+    optional: true,
+  },
 };
 var BOOL_FIELDS = { co_dinh: true, da_tra: true };
 var NUMBER_SETTINGS = { thu_nhap: true, tiet_kiem: true, ngay_luong: true };

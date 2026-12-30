@@ -25,6 +25,7 @@ export const state = {
   tx: [],
   debts: [],
   payments: [], // lần tất toán thẻ tín dụng (sheet TatToan)
+  transfers: [], // chuyển tiền giữa các tài khoản của mình (sheet ChuyenTien)
   settings: { ...DEFAULT_SETTINGS },
   budgets: DEFAULT_BUDGETS.map((b) => ({ ...b })),
   hasData: false, // đã có dữ liệu (từ cache hoặc từ Sheet)
@@ -91,7 +92,7 @@ const toBool = (v) => v === true || v === 'TRUE' || v === 'true';
 const normTx = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, co_dinh: toBool(r.co_dinh) });
 const normDebt = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0, da_tra: toBool(r.da_tra) });
 const normPay = (r) => ({ ...r, so_tien: Number(r.so_tien) || 0 });
-const LISTS = { tx: ['tx', normTx], debt: ['debts', normDebt], pay: ['payments', normPay] };
+const LISTS = { tx: ['tx', normTx], debt: ['debts', normDebt], pay: ['payments', normPay], xfer: ['transfers', normPay] };
 
 export function loadCache() {
   let c = unpackCache(readJSON(CACHE_KEY, null));
@@ -109,6 +110,7 @@ export function setData(data, fetchedAt = Date.now()) {
   state.tx = (data.tx || []).map(normTx);
   state.debts = (data.debts || []).map(normDebt);
   state.payments = (data.payments || []).map(normPay);
+  state.transfers = (data.transfers || []).map(normPay);
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
   state.settings.thu_nhap = Number(state.settings.thu_nhap) || 0;
   state.settings.tiet_kiem = Number(state.settings.tiet_kiem) || 0;

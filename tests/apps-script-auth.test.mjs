@@ -20,7 +20,7 @@ const loginNext = (app, email) => { const r = app.login(email); app.advance(61 *
 
 test('đăng nhập quản trị viên: thư có mã 6 số, nhận phiên và đúng Sheet chính', () => {
   const app = fresh();
-  assert.deepEqual(app.post({ action: 'login_start', email: '  Admin@Example.com ' }), { ok: true, v: 6 });
+  assert.deepEqual(app.post({ action: 'login_start', email: '  Admin@Example.com ' }), { ok: true, v: 7 });
   assert.equal(app.mails.length, 1);
   assert.equal(app.mails[0].to, ADMIN, 'email chuẩn hoá chữ thường');
   const code = app.lastCode(ADMIN);
@@ -94,7 +94,7 @@ test('người mới: tự tạo Sheet riêng, chia sẻ quyền xem; dữ liệ
   assert.equal(book.getName(), 'Chi tiêu – an@gmail.com');
   assert.deepEqual(book.viewers, ['an@gmail.com']);
   assert.equal(an.user.sheetUrl, book.getUrl());
-  assert.deepEqual(book.getSheets().map((s) => s.getName()), ['GiaoDich', 'CongNo', 'TatToan', 'CaiDat', 'NganSach', 'TongHop']);
+  assert.deepEqual(book.getSheets().map((s) => s.getName()), ['GiaoDich', 'CongNo', 'TatToan', 'ChuyenTien', 'CaiDat', 'NganSach', 'TongHop']);
 
   app.post({ session: admin, ops: [{ op: 'upsert', sheet: 'tx', row: tx('cua-admin') }] });
   app.post({ session: an.session, ops: [{ op: 'upsert', sheet: 'tx', row: tx('cua-an', 50000) }, { op: 'delete', sheet: 'tx', id: 'cua-admin' }] });
@@ -146,7 +146,7 @@ test('phiên: đăng xuất vô hiệu ngay; hết hạn sau 90 ngày không dù
   const app = fresh();
   const a = loginNext(app, ADMIN).session;
   const b = loginNext(app, ADMIN).session;
-  assert.deepEqual(app.post({ action: 'logout', session: a }), { ok: true, v: 6 });
+  assert.deepEqual(app.post({ action: 'logout', session: a }), { ok: true, v: 7 });
   assert.equal(all(app, a).error, 'session_expired', 'cache phiên cũng bị xoá');
   assert.equal(all(app, b).ok, true, 'máy khác vẫn đăng nhập');
   assert.equal(app.post({ action: 'logout', session: 'rác' }).ok, true);

@@ -25,7 +25,7 @@
  */
 
 /** Tăng khi thêm thao tác/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
-var API_VERSION = 6;
+var API_VERSION = 7;
 
 function doGet(e) {
   var q = (e && e.parameter) || {};
