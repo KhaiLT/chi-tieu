@@ -9,9 +9,11 @@
     "e2e": "node tests/e2e/sync-flow.e2e.mjs && node tests/e2e/ui-flows.e2e.mjs && node tests/e2e/no-lost-expense.e2e.mjs",
     "e2e:sync": "node tests/e2e/sync-flow.e2e.mjs",
     "e2e:ui": "node tests/e2e/ui-flows.e2e.mjs",
-    "e2e:no-loss": "node tests/e2e/no-lost-expense.e2e.mjs"
+    "e2e:no-loss": "node tests/e2e/no-lost-expense.e2e.mjs",
+    "deploy:gas": "clasp push -f && clasp deploy -i AKfycbw46FRSWnikYdLXF_gapMe1hLZ4iUulbuCe1qrqZLgkF3_gla8qlvxX98-SatdTZSeCmQ"
   },
   "devDependencies": {
+    "@google/clasp": "^3.4.1",
     "puppeteer-core": "^23.11.1"
   }
 }
