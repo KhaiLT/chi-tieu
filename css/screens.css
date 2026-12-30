@@ -161,3 +161,26 @@
 .wire body :is(.tabbar, .sheet, .readouts, .rows, .debtor, .buds, .srcs, .group-box, .qbtn, .amt-box, .input, .chip) { background-color: #fff !important; }
 
 /* Thanh lưu chỉ thuộc màn Cài đặt */
+
+.cf-open { margin: var(--s3) 0 0 calc(-1 * var(--s1)); color: var(--ink-2); }
+.cf-open span { text-align: left; }
+.cf-edges { display: grid; gap: var(--s2); }
+.cf-edges li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.cf-edges li > span:last-child { flex: 1 1 12em; }
+.cf-sep { color: var(--muted); }
+.cf-acct { margin-top: var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.cf-acct-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.cf-acct-head h3 { font-size: 17px; }
+.cf-net { font-weight: 600; color: var(--ok); }
+.cf-net.is-out { color: var(--danger); }
+.cf-edge-bal { margin: var(--s1) 0 0; color: var(--ink-2); }
+.cf-edge-bal .is-over { color: var(--danger); }
+.cf-lines { margin-top: var(--s3); }
+.cf-lines .eyebrow { display: flex; justify-content: space-between; }
+.cf-line { display: flex; justify-content: space-between; gap: var(--s2); min-height: 32px; align-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.cf-line + .cf-line { border-top: 1px solid var(--line); }
+.cf-line span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cf-line--unknown span:first-child { color: var(--danger); }
+.cf-note { margin-top: var(--s3); }
+.cf-cards { display: grid; gap: var(--s2); }
+.cf-cards li { display: grid; gap: 2px; font-size: 15px; }

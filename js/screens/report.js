@@ -40,6 +40,7 @@ export function openReport(ym = view.ym) {
         <i class="${over ? 'is-over' : ''}" style="--p:${p}"></i><b style="--t:${t}"></b></div>
       <div class="report-legend"><span>Đã chi <b>${fmtShort(r.spent)}</b></span><span>Mốc để dành <b>${fmtShort(r.target)}</b></span><span>Thu nhập <b>${fmtShort(r.income)}</b></span></div>
     </section>
+    <button class="link-btn cf-open" type="button" data-act="open-cashflow" data-ym="${ym}">${icon('wallet')}<span>Dòng tiền từng tài khoản</span></button>
     ${owed}${top}
     <section class="block"><div class="block-head"><h2>Tiền đi đâu</h2><span class="small">${cats.length} nhóm</span></div>
       <div class="rank">${cats.map((c) => `<div class="rank-row">

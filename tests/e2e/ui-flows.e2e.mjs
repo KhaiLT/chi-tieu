@@ -663,6 +663,45 @@ await step('Chia lương về sớm: trong 3 ngày trước ngày lương không
   assert.deepEqual(p.errors, []);
 });
 
+await step('Dòng tiền: luồng lương và chuyển tiền, vào / ra từng tài khoản, chuyển kỳ giữ tiêu điểm, mở từ Báo cáo', async () => {
+  const p = await open('demo&screen=accounts', { today: '2026-12-20' });
+  await p.click('.sheet [data-act=salary-open]');
+  await pause(200);
+  await p.type('#s-p1', '1000000');
+  await p.click('#s-form [type=submit]');
+  await pause(700);
+  await p.evaluate(() => document.querySelector('.cash [data-act=open-accounts]')?.click());
+  await p.waitForSelector('.sheet.is-open');
+  await pause(450);
+  await p.click('[data-act=open-cashflow]');
+  await pause(300);
+  assert.match(await text(p, '#sheet-title'), /Dòng tiền tháng 12\/2026/);
+  assert.match(await text(p, '.cf-edges'), /Lương → Tài khoản chính 21tr/);
+  assert.match(await text(p, '.cf-edges'), /Tài khoản chính → Tiền mặt 1tr/);
+  const card = (name) => p.$eval(`.cf-acct[aria-label="${name}"]`, (el) => el.innerText.replace(/\s+/g, ' '));
+  assert.match(await card('Tài khoản chính'), /Vào 21tr Lương 21\.000\.000đ/);
+  assert.match(await card('Tài khoản chính'), /Sang Tiền mặt 1\.000\.000đ/);
+  assert.match(await card('Tiền mặt'), /Từ Tài khoản chính 1\.000\.000đ/);
+  assert.match(await card('Tiền mặt'), /Đầu kỳ ≈ .* cuối kỳ ≈/);
+  assert.equal(await p.$eval('[data-act=cf-step][data-step="1"]', (b) => b.disabled), true, 'không xem kỳ tương lai');
+  await p.click('[data-act=cf-step][data-step="-1"]');
+  await pause(200);
+  assert.match(await text(p, '#sheet-title'), /Dòng tiền tháng 11\/2026/);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.step), '-1', 'chuyển kỳ giữ tiêu điểm ở nút');
+  await p.click('[data-act=cf-step][data-step="1"]');
+  await pause(200);
+  assert.match(await text(p, '#sheet-title'), /tháng 12\/2026/);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.step), '-1', 'nút Kỳ sau vừa bị tắt: tiêu điểm sang nút Kỳ trước');
+  await p.click('[data-act=close-sheet]');
+  await pause(450);
+  await p.evaluate(() => import('./js/screens/report.js').then((m) => m.openReport('2026-12')));
+  await pause(450);
+  await p.click('.sheet [data-act=open-cashflow]');
+  await pause(300);
+  assert.match(await text(p, '#sheet-title'), /Dòng tiền tháng 12\/2026/);
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

@@ -62,6 +62,7 @@ function listHTML() {
     <p class="small muted acct-tip">Chuyển tiền giữa các tài khoản của bạn không tính là chi tiêu. Thỉnh thoảng bấm
       <b>Đối soát</b> và nhập số dư thật để tìm khoản quên ghi.</p>
     <ul class="accts">${names.map(accountHTML).join('')}</ul>
+    <button class="link-btn cf-open" type="button" data-act="open-cashflow">${icon('report')}<span>Dòng tiền kỳ này</span></button>
     ${transfersHTML()}
     <div class="sheet-foot acct-foot">${canMove
     ? `<button class="btn btn--lg" type="button" data-act="salary-open">${icon('wallet')}<span>Chia lương</span></button>

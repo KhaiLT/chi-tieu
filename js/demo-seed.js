@@ -171,6 +171,7 @@ export function show(params, api) {
   if (screen === 'accounts') runAct('open-accounts');
   if (screen === 'transfer') runAct('acct-xfer');
   if (screen === 'salary') runAct('salary-open');
+  if (screen === 'cashflow') runAct('open-cashflow');
   if (screen === 'reconcile') { runAct('open-accounts'); $(`[data-act=acct-recon][data-src="${CASH}"]`)?.click(); fire($('#r-amt'), '1150000'); }
   if (screen === 'credit') api.openCreditSheet({ cardId: params.get('card') || '', pay: params.has('pay') });
   if (screen === 'credit-form') { api.openCreditSheet(); $('[data-act=cc-edit]')?.click(); }
