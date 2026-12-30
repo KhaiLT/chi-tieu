@@ -166,4 +166,9 @@ ol.cal-fix { list-style: decimal; }
 .recon-now { padding-bottom: 0; }
 .recon-diff { min-height: 1.4em; margin: 0; line-height: 1.45; }
 .recon-diff svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; color: var(--ok); }
+.recon-diff.is-over { color: var(--danger); }
 .recon-btns { display: grid; gap: var(--s2); }
+.acct-foot { flex-wrap: wrap; }
+.acct-foot .btn { flex: 1 1 9.5em; white-space: nowrap; }
+.salary-warn { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-md); line-height: 1.45;
+  background: color-mix(in srgb, var(--danger) 10%, transparent); }

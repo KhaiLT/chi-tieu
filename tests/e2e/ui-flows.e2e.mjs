@@ -401,6 +401,7 @@ await step('Khoản thay đổi mỗi tháng, trả ngày 27: thêm ghi số t�
   await pause(600);
   await p.click('.tab[data-route="tong-quan"]');
   await pause(900);
+  await p.$eval('[data-act=add-fixed]', (b) => b.scrollIntoView({ block: 'center' }));
   await p.click('[data-act=add-fixed]');
   await pause(900);
   const nudge = await p.$$eval('.nudge', (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ')).find((t) => /tạm tính/.test(t)) || '');
@@ -593,6 +594,72 @@ await step('Tài khoản: chuyển tiền đổi số dư hai tài khoản mà k
   await pause(700);
   await openAccts();
   assert.equal(await bal('Ví điện tử'), 300000, 'tài khoản chưa có số dư: đối soát là nhập số dư');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Chia lương: thẻ nhắc mở form, chặn chia quá lương, ghi lương vào tài khoản nhận và chia sang tài khoản khác', async () => {
+  const p = await open('demo', { today: '2026-12-20' });
+  assert.match(await text(p, '.nudge'), /Lương kỳ tháng \d+ đã về\?/);
+  const clear = (sel) => p.$eval(sel, (el) => { el.value = ''; el.dispatchEvent(new Event('input')); });
+  const bal = async (name) => num(await p.$eval(`[data-act=acct-recon][data-src="${name}"]`, (b) => b.closest('.acct').querySelector('.acct-v')?.textContent || ''));
+  const openAccts = async () => {
+    if (!await p.$eval('.cash', (d) => d.open)) { await p.click('.cash summary'); await pause(200); }
+    await p.$eval('.cash [data-act=open-accounts]', (b) => b.scrollIntoView({ block: 'center' }));
+    await openSheetBy(p, '.cash [data-act=open-accounts]');
+  };
+  await openAccts();
+  const [tk0, cash0] = [await bal('Tài khoản chính'), await bal('Tiền mặt')];
+  await p.click('[data-act=close-sheet]');
+  await pause(450);
+  await p.$eval('.nudge [data-act=salary-open]', (b) => b.scrollIntoView({ block: 'center' }));
+  await openSheetBy(p, '.nudge [data-act=salary-open]');
+  assert.equal(await p.$eval('#s-amt', (el) => el.value), '21.000.000', 'điền sẵn thu nhập mặc định');
+  await clear('#s-amt');
+  await p.type('#s-amt', '20000000');
+  await p.type('#s-p1', '25000000');
+  assert.match(await text(p, '#s-left'), /Chia nhiều hơn lương 5\.000\.000/);
+  await p.click('#s-form [type=submit]');
+  assert.match(await text(p, '#s-msg'), /nhiều hơn lương/);
+  await clear('#s-p1');
+  await p.type('#s-p1', '1.150.00');
+  await p.click('#s-form [type=submit]');
+  assert.match(await text(p, '#s-msg'), /Chưa đọc được số chia sang Tiền mặt/, 'số chia gõ sai không bị bỏ qua');
+  await clear('#s-p1');
+  await p.type('#s-p1', '1000000');
+  await p.type('#s-p2', '500000');
+  assert.match(await text(p, '#s-left'), /Còn lại ở Tài khoản chính 18\.500\.000/);
+  await p.click('[data-act=s-src][data-src="Tiền mặt"]');
+  assert.equal(await p.$('#s-p1'), null, 'tài khoản nhận lương không có ô chia');
+  assert.equal(await p.$eval('#s-p2', (el) => el.value), '500', 'đổi tài khoản nhận vẫn giữ số đã gõ');
+  await p.click('[data-act=s-src][data-src="Tài khoản chính"]');
+  assert.equal(await p.$eval('#s-p1', (el) => el.value), '1.000.000');
+  await p.click('#s-form [type=submit]');
+  await pause(700);
+  assert.match(await text(p, '#toast-msg'), /Đã ghi lương 20tr vào Tài khoản chính và chia sang 2 tài khoản/);
+  assert.equal(await p.$$eval('.nudge', (els) => els.some((e) => /Lương kỳ/.test(e.innerText))), false, 'ghi xong thì hết nhắc');
+  await openAccts();
+  assert.deepEqual([await bal('Tài khoản chính'), await bal('Tiền mặt')], [tk0 + 18500000, cash0 + 1000000]);
+  assert.match(await text(p, '.xfers'), /Lương → Tài khoản chính Lương kỳ tháng \d+\/\d{4} 20\.000\.000/);
+  assert.match(await text(p, '.xfers'), /Tài khoản chính → Tiền mặt Chia lương kỳ tháng \d+\/\d{4} 1\.000\.000/);
+  await p.click('[data-act=salary-open]');
+  await pause(200);
+  assert.match(await text(p, '#s-form'), /Kỳ tháng 12 đã ghi lương/);
+  assert.deepEqual([await p.$eval('#s-amt', (el) => el.value), await p.$eval('#s-p1', (el) => el.value)], ['20.000.000', '1.000.000'], 'lần sau điền sẵn theo lần trước');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Chia lương về sớm: trong 3 ngày trước ngày lương không nhắc, form cho chọn kỳ tới (mặc định) hoặc kỳ hiện tại', async () => {
+  const p = await open('demo&payday=10', { today: '2026-12-08' });
+  assert.equal(await p.$$eval('.nudge', (els) => els.some((e) => /Lương kỳ/.test(e.innerText))), false);
+  await p.evaluate(() => document.querySelector('[data-act=open-accounts]')?.click());
+  await p.waitForSelector('.sheet.is-open');
+  await pause(450);
+  await p.click('[data-act=salary-open]');
+  await pause(200);
+  assert.equal(await p.$eval('[data-act=s-ym][aria-pressed=true]', (b) => b.dataset.ym), '2026-12');
+  await p.click('[data-act=s-ym][data-ym="2026-11"]');
+  assert.match(await text(p, '#s-form'), /Lương thực nhận kỳ tháng 11/);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.ym), '2026-11', 'đổi kỳ giữ tiêu điểm ở nút kỳ');
   assert.deepEqual(p.errors, []);
 });
 

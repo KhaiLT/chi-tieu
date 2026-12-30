@@ -16,12 +16,12 @@ let nav = { back: () => {}, done: () => {} };
 
 const currentOf = (name) => balances().find((b) => b.nguon === name)?.current ?? null;
 
-const headHTML = (title) => `<div class="sheet-head">
+export const paneHeadHTML = (title) => `<div class="sheet-head">
     <button class="icon-btn" type="button" data-act="acct-back" aria-label="Quay lại">${icon('chev-l')}</button>
     <h2 id="sheet-title">${esc(title)}</h2>
     <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>`;
 
-function chipsHTML(act, chosen, off = '') {
+export function accountChipsHTML(act, chosen, off = '') {
   return accounts().map((a) => {
     const cur = currentOf(a);
     return `<button type="button" class="chip" data-act="${act}" data-src="${esc(a)}" aria-pressed="${a === chosen}"
@@ -43,11 +43,11 @@ export function transferPaneHTML() {
   const names = accounts();
   from = last?.tu || names[0] || '';
   to = last?.den || names.find((a) => a !== from) || '';
-  return `${headHTML('Chuyển tiền')}
+  return `${paneHeadHTML('Chuyển tiền')}
   <form class="entry" id="x-form" autocomplete="off" novalidate>
     <p class="small muted">Tiền chuyển giữa các tài khoản của bạn (nhận lương rồi chia, rút tiền mặt…) không tính là chi tiêu.</p>
-    <fieldset class="xfer-pick"><legend class="eyebrow">Từ</legend><div class="chip-row">${chipsHTML('x-from', from)}</div></fieldset>
-    <fieldset class="xfer-pick"><legend class="eyebrow">Đến</legend><div class="chip-row">${chipsHTML('x-to', to, from)}</div></fieldset>
+    <fieldset class="xfer-pick"><legend class="eyebrow">Từ</legend><div class="chip-row">${accountChipsHTML('x-from', from)}</div></fieldset>
+    <fieldset class="xfer-pick"><legend class="eyebrow">Đến</legend><div class="chip-row">${accountChipsHTML('x-to', to, from)}</div></fieldset>
     ${amountFieldHTML({ id: 'x-amt', label: 'Số tiền' })}
     <label class="field"><span>Ghi chú</span><input class="input" id="x-note" type="text" placeholder="Không bắt buộc"></label>
     <p class="small" id="x-msg" role="alert" hidden></p>
@@ -78,7 +78,7 @@ export function bindTransferPane() {
 export function reconcilePaneHTML(name) {
   recon = name;
   const cur = currentOf(name);
-  return `${headHTML(`Đối soát ${name}`)}
+  return `${paneHeadHTML(`Đối soát ${name}`)}
   <div class="entry">
     <p class="small muted">Mở app ngân hàng (hoặc đếm ví) rồi nhập đúng số dư đang có. App so với số nó tự tính để tìm khoản chưa ghi.</p>
     <dl class="cash-eq recon-now"><div><dt>App đang tính</dt><dd id="r-now">${cur === null ? 'Chưa có' : fmtVND(cur)}</dd></div></dl>

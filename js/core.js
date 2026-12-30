@@ -18,3 +18,5 @@ export * from './calc-card-reminders.js';
 export * from './calc-card-calendar.js';
 export * from './credit-cards.js';
 export * from './account-actions.js';
+export * from './calc-salary-split.js';
+export * from './salary-actions.js';

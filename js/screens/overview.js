@@ -1,7 +1,7 @@
 // Màn Tổng quan: "Còn được tiêu" là nhân vật chính, rồi ô Hôm nay, thanh đo, dải chỉ số, nhắc việc, ngân sách, nguồn tiền.
 import {
   state, view, monthStats, streakInfo, fixedForView, debtorGroups, isLoading, owedToMe,
-  fmtShort, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel, todayISO, activePayday, inPeriod,
+  fmtShort, sumAmount, cardStatuses, dueSoon, cashPosition, dueLabel, todayISO, activePayday, inPeriod, salaryNudge,
 } from '../core.js';
 import { cashHTML } from '../sheets/credit-cards-sheet.js';
 import { $, esc, countTo, readout, renderKeepingOpen } from '../ui/dom.js';
@@ -99,6 +99,12 @@ function nudgesHTML(s, cards = []) {
   if (legacy) {
     out.push(`<div class="nudge"><p><b>${esc(legacy.card.ten)}</b>: đặt ngày tất toán, ngày chốt</p>
       <button class="btn btn--sm" data-act="cc-edit" data-id="${esc(legacy.card.id)}">${icon('card')}Đặt</button></div>`);
+  }
+  const salaryYm = s.phase === 'current' ? salaryNudge() : '';
+  if (salaryYm) {
+    out.push(`<div class="nudge nudge--two"><p><b>Lương kỳ tháng ${Number(salaryYm.slice(5))}</b> đã về?</p>
+      <button class="btn btn--sm" data-act="salary-skip" data-ym="${salaryYm}">Để sau</button>
+      <button class="btn btn--sm" data-act="salary-open" data-ym="${salaryYm}">${icon('wallet')}Chia lương</button></div>`);
   }
   const missing = s.phase === 'future' ? [] : fixedForView().filter((f) => !f.added);
   if (missing.length) {
