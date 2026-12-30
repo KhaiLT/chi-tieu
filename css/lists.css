@@ -83,3 +83,7 @@
 .paid-row .money { color: var(--ok); font-weight: 600; }
 button.ditem-desc { min-height: var(--tap); padding: 0; border: 0; background: none; text-align: left; color: inherit; }
 button.ditem-desc:active { opacity: .6; }
+.search { flex-wrap: wrap; }
+.hist-filters { flex-basis: 100%; }
+.hist-filters .chip { flex-shrink: 0; max-width: 72vw; }
+.hist-sum .hist-clear { margin-left: var(--s2); font-size: 15px; }
