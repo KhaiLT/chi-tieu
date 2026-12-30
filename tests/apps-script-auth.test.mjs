@@ -20,7 +20,7 @@ const loginNext = (app, email) => { const r = app.login(email); app.advance(61 *
 
 test('đăng nhập quản trị viên: thư có mã 6 số, nhận phiên và đúng Sheet chính', () => {
   const app = fresh();
-  assert.deepEqual(app.post({ action: 'login_start', email: '  Admin@Example.com ' }), { ok: true, v: 7 });
+  assert.deepEqual(app.post({ action: 'login_start', email: '  Admin@Example.com ' }), { ok: true, v: 8 });
   assert.equal(app.mails.length, 1);
   assert.equal(app.mails[0].to, ADMIN, 'email chuẩn hoá chữ thường');
   const code = app.lastCode(ADMIN);
@@ -146,7 +146,7 @@ test('phiên: đăng xuất vô hiệu ngay; hết hạn sau 90 ngày không dù
   const app = fresh();
   const a = loginNext(app, ADMIN).session;
   const b = loginNext(app, ADMIN).session;
-  assert.deepEqual(app.post({ action: 'logout', session: a }), { ok: true, v: 7 });
+  assert.deepEqual(app.post({ action: 'logout', session: a }), { ok: true, v: 8 });
   assert.equal(all(app, a).error, 'session_expired', 'cache phiên cũng bị xoá');
   assert.equal(all(app, b).ok, true, 'máy khác vẫn đăng nhập');
   assert.equal(app.post({ action: 'logout', session: 'rác' }).ok, true);
@@ -159,7 +159,7 @@ test('phiên: đăng xuất vô hiệu ngay; hết hạn sau 90 ngày không dù
 test('mỗi người tối đa 10 phiên: đăng nhập máy thứ 11 thì phiên cũ nhất bị đăng xuất', () => {
   const app = fresh();
   const list = [];
-  for (let i = 0; i < 11; i++) { list.push(app.login(ADMIN).session); app.advance(3601e3); }
+  for (let i = 0; i < 11; i++) { list.push(app.login(ADMIN).session); app.advance(6 * 3600e3 + 1000); } // quá giới hạn mã mỗi 6 giờ
   app.advance(7 * 3600e3); // cache phiên hết hạn → kiểm tra lại trên bảng
   assert.equal(all(app, list[0]).error, 'session_expired');
   assert.ok(list.slice(1).every((s) => all(app, s).ok));
@@ -215,4 +215,50 @@ test('tên gọi dạng công thức không bao giờ thành công thức trong 
   const users = app.ss.getSheetByName('_NguoiDung');
   assert.equal(users.formulaInjections || 0, 0);
   assert.equal(all(app, an).user.ten, '=IMPORTXML("http://x","//a")');
+});
+
+test('nhiều yêu cầu gửi mã chồng nhau cho một email: chỉ một thư được gửi', () => {
+  const app = fresh();
+  const quota = app.ctx.MailApp.getRemainingDailyQuota;
+  let n = 0;
+  // Yêu cầu khác chen vào đúng lúc yêu cầu trước đang kiểm tra giới hạn, chưa kịp ghi dấu chờ
+  app.ctx.MailApp.getRemainingDailyQuota = () => {
+    if (++n < 20) app.post({ action: 'login_start', email: 'an@gmail.com' });
+    return quota();
+  };
+  assert.equal(app.post({ action: 'login_start', email: 'an@gmail.com' }).ok, true);
+  assert.equal(app.mails.length, 1);
+});
+
+test('gửi thư đăng nhập ngoài khoá chung: thư chậm không chặn người khác ghi', () => {
+  const app = fresh();
+  const send = app.ctx.MailApp.sendEmail;
+  let held = null;
+  app.ctx.MailApp.sendEmail = (o) => { held = app.lock.held; send(o); };
+  assert.equal(app.post({ action: 'login_start', email: ADMIN }).ok, true);
+  assert.equal(held, false);
+});
+
+test('một email đã đăng ký không đốt hết quota Gmail trong ngày dù xin mã liên tục', () => {
+  const app = fresh();
+  for (let i = 0; i < 24 * 60; i++) { app.post({ action: 'login_start', email: ADMIN }); app.advance(61e3); }
+  assert.ok(app.mails.length <= 40, `đã gửi ${app.mails.length} thư`);
+  app.advance(6 * 3600e3 + 1000);
+  assert.equal(app.post({ action: 'login_start', email: ADMIN }).ok, true, 'ngừng một lúc thì lại xin được mã');
+});
+
+test('mọi thay đổi trên Sheet được ghi hẳn trước khi nhả khoá, kể cả khi thao tác lỗi giữa chừng', () => {
+  const app = fresh();
+  const an = loginNext(app, 'an@gmail.com').session;
+  const admin = loginNext(app, ADMIN).session;
+  const lastTwo = (body) => { app.lock.trace.length = 0; const r = app.post(body); return [r, app.lock.trace.slice(-2)]; };
+  assert.deepEqual(lastTwo({ session: an, ops: [{ op: 'upsert', sheet: 'tx', row: tx('a') }] })[1], ['flush', 'release']);
+  assert.deepEqual(lastTwo({ action: 'admin_set', session: admin, email: 'an@gmail.com', status: 'locked' })[1], ['flush', 'release']);
+  const [bad, trace] = lastTwo({ session: an, ops: [] });
+  assert.equal(bad.error, 'account_locked', 'giữ đúng mã lỗi gốc');
+  assert.deepEqual(trace, ['flush', 'release']);
+
+  app.ctx.SpreadsheetApp.flush = () => { throw new Error('Service Spreadsheets timed out'); };
+  assert.equal(app.post({ session: admin, ops: [{ op: 'upsert', sheet: 'tx', row: tx('b') }] }).ok, false, 'ghi chưa chắc xong thì máy phải gửi lại');
+  assert.equal(app.lock.held, false, 'ghi lỗi vẫn nhả khoá');
 });

@@ -7,6 +7,8 @@ var OTP_TTL_SEC = 600;
 var OTP_MAX_TRIES = 5;
 var OTP_COOLDOWN_SEC = 60;
 var OTP_PER_HOUR = 5;
+var OTP_PER_WINDOW = 8; // để một email không tự dùng hết khoảng 100 thư/ngày của Gmail
+var OTP_WINDOW_SEC = 21600; // 6 giờ: CacheService không giữ được lâu hơn
 var MIN_MAIL_QUOTA = 10; // email chưa đăng ký chỉ được gửi khi quota Gmail còn trên mức này: phần còn lại dành cho người đã có tài khoản
 var NEW_EMAIL_OTP_PER_HOUR = 10; // tổng số mã gửi tới email chưa đăng ký mỗi giờ, chặn việc xoay vòng email rác để đốt quota
 var DAY_MS = 864e5;
@@ -41,6 +43,20 @@ function otpKey_(email) { return sha256Hex_('otp:' + email).slice(0, 40); }
 
 function loginStart_(body) {
   var email = normEmail_(body.email);
+  // Kiểm tra giới hạn và ghi bộ đếm trong khoá, nếu không nhiều yêu cầu cùng lúc đều thấy "chưa gửi". Gửi thư chậm nên để ngoài khoá.
+  var code = withLock_(function () { return reserveCode_(email); });
+  MailApp.sendEmail({
+    to: email,
+    name: 'Chi tiêu',
+    subject: code + ' là mã đăng nhập Chi tiêu',
+    body: 'Mã đăng nhập Chi tiêu của bạn: ' + code + '\n\nMã hết hạn sau 10 phút.\n'
+      + 'Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.',
+  });
+  return { ok: true };
+}
+
+/** Kiểm tra mọi giới hạn, tăng bộ đếm và lưu mã mới; trả về mã để gửi thư. Phải gọi trong khoá. */
+function reserveCode_(email) {
   var admin = adminEmail_();
   if (!admin) throw apiError_('no_admin', 'Quản trị viên chưa đặt ADMIN_EMAIL trong Script Properties');
   var cache = CacheService.getScriptCache();
@@ -48,6 +64,8 @@ function loginStart_(body) {
   if (cache.get('otpwait:' + key)) throw apiError_('rate_limited', 'Vừa gửi mã, đợi 1 phút rồi gửi lại');
   var sent = Number(cache.get('otpcount:' + key)) || 0;
   if (sent >= OTP_PER_HOUR) throw apiError_('rate_limited', 'Đã gửi quá nhiều mã, thử lại sau 1 giờ');
+  var sentWindow = Number(cache.get('otpwindow:' + key)) || 0;
+  if (sentWindow >= OTP_PER_WINDOW) throw apiError_('rate_limited', 'Đã gửi quá nhiều mã, thử lại sau 6 giờ');
   var user = findUser_(email);
   if (user && user.trang_thai === 'locked') throw apiError_('account_locked', 'Tài khoản đã bị khoá, hãy liên hệ quản trị viên');
   var known = Boolean(user) || email === admin;
@@ -59,20 +77,13 @@ function loginStart_(body) {
   if (MailApp.getRemainingDailyQuota() < (known ? 1 : MIN_MAIL_QUOTA)) {
     throw apiError_('mail_quota', 'Hôm nay đã gửi quá nhiều mã, hãy thử lại vào ngày mai');
   }
-  // Ghi dấu chờ trước khi gửi thư: nhiều yêu cầu dồn cùng lúc cho một email không gửi được nhiều thư.
   cache.put('otpwait:' + key, '1', OTP_COOLDOWN_SEC);
   cache.put('otpcount:' + key, String(sent + 1), 3600);
+  cache.put('otpwindow:' + key, String(sentWindow + 1), OTP_WINDOW_SEC);
   if (!known) cache.put('otpnew', String(strangers + 1), 3600);
   var code = randomCode_();
   cache.put('otp:' + key, JSON.stringify({ h: sha256Hex_(code + ':' + email), n: 0 }), OTP_TTL_SEC);
-  MailApp.sendEmail({
-    to: email,
-    name: 'Chi tiêu',
-    subject: code + ' là mã đăng nhập Chi tiêu',
-    body: 'Mã đăng nhập Chi tiêu của bạn: ' + code + '\n\nMã hết hạn sau 10 phút.\n'
-      + 'Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.',
-  });
-  return { ok: true };
+  return code;
 }
 
 function loginVerify_(body) {

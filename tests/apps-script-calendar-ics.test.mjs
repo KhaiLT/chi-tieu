@@ -95,3 +95,30 @@ test('lịch đăng ký: ký tự điều khiển bị bỏ, danh sách quá dà
   const huge = Array.from({ length: 60 }, (_, i) => ev(`k${i}`, 'x'.repeat(200), t0, [0], 'y'.repeat(1900)));
   assert.equal(send(huge).error, 'bad_request');
 });
+
+test('lịch đăng ký: tạo link mới thì link cũ rỗng ngay, link mới giữ đủ sự kiện và dùng tiếp ở lần gửi sau', () => {
+  const { app, session, ics, send } = setupUser();
+  const t0 = Date.now() + 3 * DAY;
+  const old = send([ev('a', 'Tất toán VIB', t0)]).key;
+  assert.match(ics(old).text, /VEVENT/); // link cũ đang nằm trong bộ nhớ đệm
+  const r = app.post({ action: 'ics_renew', session });
+  assert.equal(r.ok, true);
+  assert.match(r.key, /^[a-f0-9]{64}$/);
+  assert.notEqual(r.key, old);
+  assert.doesNotMatch(ics(old).text, /VEVENT/);
+  assert.match(ics(r.key).text, /Tất toán VIB/);
+  assert.equal([...app.props.keys()].filter((k) => k.startsWith('ICS_')).length, 1, 'không để lại khoá cũ');
+  assert.equal(send([ev('a', 'Tất toán VIB', t0)]).key, r.key);
+});
+
+test('lịch đăng ký: chỉ tạo link mới cho chính mình; cần đăng nhập; quản trị viên không có link', () => {
+  const { app, session, ics, send } = setupUser();
+  const t0 = Date.now() + 3 * DAY;
+  const binh = app.login('binh@gmail.com').session;
+  const kB = app.post({ action: 'calendar', session: binh, events: [ev('b', 'Thẻ của Bình', t0)] }).key;
+  send([ev('a', 'Thẻ của An', t0)]);
+  app.post({ action: 'ics_renew', session, email: 'binh@gmail.com' });
+  assert.match(ics(kB).text, /Thẻ của Bình/);
+  assert.equal(app.post({ action: 'ics_renew' }).error, 'unauthorized');
+  assert.equal(app.post({ action: 'ics_renew', session: app.login().session }).error, 'bad_request');
+});

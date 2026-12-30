@@ -3,7 +3,7 @@
  * được vào lịch của người khác. Thay vào đó máy gửi danh sách hạn thẻ lên (lưu trong Sheet riêng của người đó), và
  * lịch iPhone / Google Lịch của họ tự tải link GET ?action=ics&k=<khoá> định kỳ.
  * Khoá bí mật theo người, giữ nguyên qua các lần bật/tắt để lịch đã đăng ký trên mọi máy vẫn dùng tiếp; gỡ khỏi lịch chỉ làm
- * rỗng danh sách. Script Properties chỉ giữ bản băm → email.
+ * rỗng danh sách. Link bị lộ thì người dùng tự đổi khoá (renewIcs_). Script Properties chỉ giữ bản băm → email.
  */
 
 var ICS_SHEET = '_LichThe';
@@ -45,6 +45,23 @@ function syncIcs_(user, events, off) {
   SpreadsheetApp.flush();
   CacheService.getScriptCache().remove(icsLookupKey_(key));
   return { ok: true, mode: 'ics', calendar: CAL_NAME, total: list.length, key: key };
+}
+
+/** Đổi khoá khi link bị lộ: link cũ thành rỗng ngay, danh sách sự kiện giữ nguyên cho link mới. */
+function renewIcs_(user) {
+  if (user.vai_tro === 'admin') throw apiError_('bad_request', 'Quản trị viên dùng Google Lịch, không có link lịch');
+  var cell = icsSheet_(userSpreadsheet_(user)).getRange(1, 1);
+  var old = String(cell.getValue() || '');
+  var key = newToken_();
+  cell.setValue(key);
+  SpreadsheetApp.flush();
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty(icsLookupKey_(key), user.email);
+  if (old) {
+    props.deleteProperty(icsLookupKey_(old));
+    CacheService.getScriptCache().remove(icsLookupKey_(old));
+  }
+  return { ok: true, key: key };
 }
 
 /** Nội dung lịch cho GET; khoá sai / bị huỷ / tài khoản bị khoá → lịch rỗng (không lộ khoá nào còn hiệu lực). */

@@ -7,8 +7,10 @@ import { toast } from '../ui/toast.js';
 import { isConfigured } from '../sync.js';
 import { isAdmin } from '../auth.js';
 import {
-  calendarState, isCalendarBusy, enableCalendar, disableCalendar, syncCalendar, webcalUrl,
+  calendarState, isCalendarBusy, enableCalendar, disableCalendar, syncCalendar, webcalUrl, renewIcsLink,
 } from '../card-calendar.js';
+
+let confirmingNew = false; // đang hỏi lại trước khi đổi link: lịch đã đăng ký trên mọi máy phải thêm lại
 
 const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const when = (t) => `${hhmm(t)} ${fmtDayMonth(isoDate(new Date(t)))}`;
@@ -44,7 +46,12 @@ function statusHTML(st) {
 const icsHTML = (url) => `<div class="cal-actions">
     <a class="btn btn--primary" href="${esc(webcalUrl(url))}">${icon('calendar')}<span>Thêm vào Lịch iPhone</span></a>
     <button class="btn" type="button" data-act="cal-copy" data-url="${esc(url)}">Sao chép link</button></div>
-    <p class="group-note">Link là của riêng bạn, đừng chia sẻ.</p>`;
+    ${confirmingNew ? `<div role="group" aria-label="Xác nhận tạo link mới">
+      <p class="group-note">Link cũ sẽ ngừng hoạt động. Bạn cần thêm lại lịch trên mọi máy và xoá lịch cũ.</p>
+      <div class="cal-actions"><button class="btn" type="button" data-act="cal-new-cancel">Huỷ</button>
+        <button class="btn btn--danger" type="button" data-act="cal-new-ok">Tạo link mới</button></div></div>`
+    : `<p class="group-note">Link là của riêng bạn, đừng chia sẻ. Lỡ để lộ?
+      <button class="link-btn" type="button" data-act="cal-new">Tạo link mới</button></p>`}`;
 
 const guide = (title, body, open = false) => `<details class="more guide"${open ? ' open' : ''}><summary><span>${title}</span>${icon('chev-d')}</summary><div>${body}</div></details>`;
 const ADMIN_GUIDE = guide('Xem lịch trên iPhone', `<p>Dùng app Google Lịch, hoặc:</p>
@@ -81,15 +88,26 @@ export function initCalendarSection(redraw) {
     redraw(); // hiện "Đang đồng bộ…"
     const done = await p;
     redraw(focus);
-    if (done) toast(ok); else if (calendarState().err) toast(calendarState().err);
+    if (done) toast(ok); else if (calendarState().err) toast(esc(calendarState().err));
   };
   onAct({
     'cal-on': () => after(enableCalendar(), isAdmin() ? 'Đã thêm hạn thẻ vào Google Lịch' : 'Đã tạo lịch. Bấm "Thêm vào Lịch iPhone" để đăng ký', '[data-act=cal-sync]'),
     'cal-copy': async (el) => {
       try { await navigator.clipboard.writeText(el.dataset.url); toast('Đã sao chép link lịch'); } catch { toast('Không sao chép được, hãy giữ vào nút "Thêm vào Lịch iPhone" để sao chép'); }
     },
+    'cal-new': () => { confirmingNew = true; redraw('[data-act=cal-new-cancel]'); },
+    'cal-new-cancel': () => { confirmingNew = false; redraw('[data-act=cal-new]'); },
+    'cal-new-ok': async () => {
+      confirmingNew = false;
+      const p = renewIcsLink();
+      redraw();
+      const err = await p;
+      redraw('[data-act=cal-new]');
+      toast(err ? `Chưa đổi được link: ${esc(err)}` : 'Đã tạo link mới. Hãy thêm lại lịch trên các máy');
+    },
     'cal-sync': () => after(syncCalendar({ force: true }), isAdmin() ? 'Đã đồng bộ Google Lịch' : 'Đã cập nhật lịch', '[data-act=cal-sync]'),
     'cal-off': async () => {
+      confirmingNew = false;
       const removed = await disableCalendar();
       redraw('[data-act=cal-on]');
       toast(removed ? 'Đã gỡ các hạn sắp tới khỏi lịch' : 'Đã tắt; chưa gỡ được sự kiện cũ (không kết nối được)');

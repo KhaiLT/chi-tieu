@@ -175,11 +175,12 @@ export function loadAppsScript({ adminEmail = 'admin@example.com', separator = '
   const cache = fakeCache(clock);
   const calendar = { calendarAuth: true, calendars: [] };
   const mail = { quota: 100 };
+  const lock = { held: false, trace: [] };
   const ctx = vm.createContext({
     CalendarApp: fakeCalendarApp(calendar),
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ss,
-      flush() {},
+      flush() { lock.trace.push('flush'); },
       create(name) { const b = new FakeSpreadsheet(separator, `ss_${books.size}`, name); books.set(b.id, b); return b; },
       openById(id) { const b = books.get(id); if (!b) throw new Error(`Không tìm thấy bảng tính ${id}`); return b; },
     },
@@ -189,7 +190,11 @@ export function loadAppsScript({ adminEmail = 'admin@example.com', separator = '
     },
     CacheService: { getScriptCache: () => cache },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), deleteProperty: (k) => props.delete(k) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    // Một lần chạy khác đang giữ khoá thì không chờ được trong bộ giả (chạy tuần tự): báo hết giờ như Google
+    LockService: { getScriptLock: () => ({
+      waitLock() { if (lock.held) throw new Error('Lock timeout: another process was holding the lock for too long.'); lock.held = true; },
+      releaseLock() { lock.held = false; lock.trace.push('release'); },
+    }) },
     ContentService: {
       MimeType: { JSON: 'application/json', ICAL: 'text/calendar', TEXT: 'text/plain' },
       createTextOutput: (s) => ({ content: s, mime: 'text/plain', setMimeType(m) { this.mime = m; return this; }, getContent() { return this.content; }, getMimeType() { return this.mime; } }),
@@ -222,5 +227,5 @@ export function loadAppsScript({ adminEmail = 'admin@example.com', separator = '
     return post({ action: 'login_verify', email, code: lastCode(email), device });
   };
   const advance = (ms) => { clock.offset += ms; };
-  return { ctx, ss, books, props, logs, mails, mail, cache, clock, advance, get, post, login, lastCode, calendar };
+  return { ctx, ss, books, props, logs, mails, mail, lock, cache, clock, advance, get, post, login, lastCode, calendar };
 }
