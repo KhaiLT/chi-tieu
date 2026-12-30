@@ -312,7 +312,7 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 - Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.
 - Lúc trả nợ được lưu cả giờ, nên nhập lại số dư ngay sau khi trả cũng không bị trừ hai lần.
 
-### Nhiều tài khoản: chuyển tiền và đối soát
+### Nhiều tài khoản: chia lương, chuyển tiền và đối soát
 Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuyển tiền · Đối soát**. Chưa nhập số dư nào thì bấm
 **Theo dõi số dư từng tài khoản**. Mỗi tài khoản hiện số dư app đang tính.
 
@@ -322,6 +322,17 @@ Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuy
 
   Không tính là chi tiêu. App trừ tài khoản đi, cộng tài khoản đến, không phải nhập lại số dư. Ghi nhầm thì xoá ở
   **Chuyển gần đây**.
+- **Chia lương**: từ ngày lương, Tổng quan hỏi **Lương kỳ tháng … đã về?** (bấm **Để sau** thì ẩn đến hết kỳ); trong
+  màn Tài khoản cũng có nút **Chia lương**. Chọn tài khoản nhận lương, nhập lương thực nhận, nhập số chuyển sang từng
+  tài khoản khác; dòng **Còn lại ở …** tự tính, chia quá lương thì không lưu được. Bấm **Ghi lương và chia**:
+  - tài khoản nhận tăng đúng số lương, rồi ghi các lần chuyển sang tài khoản khác;
+  - số này thành lương thực nhận của kỳ (như ô ở Cài đặt → Kế hoạch);
+  - hoàn tác bỏ cả lượt. Ghi lại trong cùng kỳ thì thay lượt cũ (đã đối soát sau lượt cũ thì không cộng thêm lần nữa).
+  - xoá dòng **Lương → …** ở **Chuyển gần đây** thì xoá cả các lần chia của kỳ đó.
+
+  Tháng sau app điền sẵn cách chia của lần trước. Lương về sớm (trong 3 ngày trước ngày lương): form cho chọn kỳ tới
+  (mặc định) hoặc kỳ hiện tại, và Tổng quan chưa nhắc. Số dư tài khoản nhận đã được nhập trong kỳ thì form nhắc: số đó
+  có thể đã gồm lương, ghi lương nữa là cộng hai lần.
 - **Đối soát**: mở app ngân hàng (hoặc đếm ví), nhập số dư thật. App so với số nó tính:
   - **Khớp**: bấm Xong.
   - **Ít hơn app**: có khoản chi chưa ghi. Nhớ ra thì ghi khoản đó; không thì bấm **Ghi … là chi chưa rõ**, app ghi
@@ -345,7 +356,8 @@ Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuy
   Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
 - **CongNo**: cột `loai` là `chia_bill`, `cho_vay` (người khác nợ mình) hoặc `tra_ho`, `di_vay` (mình nợ người khác).
 - **TatToan**: các lần tất toán thẻ (`setup()` tạo sẵn). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
-- **ChuyenTien**: các lần chuyển tiền giữa tài khoản của bạn (cột `tu`, `den`). Sheet cũ tự có trang này ở lần chuyển
+- **ChuyenTien**: các lần chuyển tiền giữa tài khoản của bạn (cột `tu`, `den`). Dòng tiền lương vào có `tu` trống,
+  ghi chú `Lương kỳ yyyy-mm`; các lần chia ghi chú `Chia lương kỳ yyyy-mm`. Sheet cũ tự có trang này ở lần chuyển
   đầu tiên, không cần chạy lại `setup()`.
 - **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
   ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
@@ -403,6 +415,7 @@ js/api.js · auth.js                gọi Web App · phiên đăng nhập, đăn
 js/store.js · sync.js              dữ liệu + cache theo từng tài khoản · hàng đợi offline, đồng bộ
 js/actions.js                      thao tác nghiệp vụ, mỗi thao tác trả về hàm hoàn tác
 js/account-actions.js              chuyển tiền giữa tài khoản, đối soát số dư thật
+js/salary-actions.js               ghi lương và chia sang các tài khoản, thẻ nhắc lương
 js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá nhóm/nguồn, thẻ ghi nhanh mặc định
 js/onboarding-presets.js           danh mục nhóm, kiểu sống, chia ngân sách (hàm thuần)
 js/onboarding-result.js            kết quả thiết lập ban đầu → thao tác gửi lên Sheet (chỉ phần đã đổi)
@@ -410,7 +423,7 @@ js/calc-*.js                       tính toán thuần (tháng, thói quen, côn
                                    kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng)
 js/quick-cards.js · credit-cards.js · card-reminders.js · card-calendar.js
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
-js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, Tài khoản (chuyển tiền, đối soát), nhắc hạn + lịch, Người dùng (quản trị viên)
+js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, Tài khoản (chia lương, chuyển tiền, đối soát), nhắc hạn + lịch, Người dùng (quản trị viên)
 js/screens/                        Đăng nhập, Thiết lập ban đầu, Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo
 js/demo-seed.js · demo-sample-data.js   dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
@@ -450,7 +463,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 23 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 24 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
@@ -460,6 +473,6 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | Tham số | Giá trị |
 |---|---|
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `accounts` · `transfer` · `reconcile` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `accounts` · `transfer` · `salary` · `reconcile` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
 | khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ · `payday=10` đặt ngày nhận lương 10 · `cycle` mở sẵn cách xem theo kỳ lương |

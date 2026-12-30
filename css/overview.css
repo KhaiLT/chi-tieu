@@ -85,6 +85,9 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 }
 .nudge p { flex: 1; font-size: 15px; line-height: 1.35; }
 .nudge p b { font-weight: 600; }
+.nudge--two { flex-wrap: wrap; row-gap: var(--s2); }
+.nudge--two p { flex-basis: 100%; }
+.nudge--two .btn { white-space: nowrap; }
 
 /* Khối nội dung */
 .block { margin-top: var(--s6); }
