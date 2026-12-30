@@ -19,7 +19,7 @@ function fresh(opts) {
 test('setup tạo đủ sheet, tiêu đề, dữ liệu mặc định chung; chạy lại không mất dữ liệu', () => {
   const app = fresh();
   const names = app.ss.getSheets().map((s) => s.getName());
-  assert.deepEqual(names, ['GiaoDich', 'CongNo', 'TatToan', 'CaiDat', 'NganSach', 'TongHop', '_NguoiDung', '_PhienDangNhap'], 'Sheet1 trống bị xoá');
+  assert.deepEqual(names, ['GiaoDich', 'CongNo', 'TatToan', 'ChuyenTien', 'CaiDat', 'NganSach', 'TongHop', '_NguoiDung', '_PhienDangNhap'], 'Sheet1 trống bị xoá');
   assert.ok(app.ss.getSheetByName('_NguoiDung').hidden && app.ss.getSheetByName('_PhienDangNhap').hidden, 'bảng quản trị bị ẩn');
   assert.deepEqual(app.ss.getSheetByName('GiaoDich').getRange(1, 1, 1, 9).getValues()[0],
     ['id', 'ngay', 'so_tien', 'nhom', 'nguon', 'ghi_chu', 'co_dinh', 'nhom_bill', 'tao_luc']);
@@ -45,7 +45,7 @@ test('không có phiên hợp lệ thì từ chối; GET chỉ còn ping', () =>
   assert.equal(app.post({ token: 'token-cũ', ops: [] }).error, 'unauthorized', 'app bản cũ gửi token: bị từ chối, giữ hàng đợi');
   assert.equal(app.post('không phải json').error, 'bad_request');
   assert.equal(app.post({ action: 'la', session: app.S }).error, 'bad_request');
-  assert.deepEqual(app.get({ action: 'ping' }), { ok: true, v: 6 });
+  assert.deepEqual(app.get({ action: 'ping' }), { ok: true, v: 7 });
   assert.equal(app.get({ action: 'all', token: 'x' }).error, 'unauthorized');
 });
 
@@ -211,6 +211,19 @@ test('tất toán thẻ (TatToan): Sheet cũ chưa có sheet thì tự tạo; th
   assert.deepEqual(app.post({ action: 'all', session: app.S }).data.payments, []);
 });
 
+test('chuyển tiền (ChuyenTien): Sheet cũ chưa có sheet thì tự tạo; không thành khoản chi; xoá được', () => {
+  const app = fresh();
+  app.ss.sheets = app.ss.sheets.filter((s) => s.name !== 'ChuyenTien'); // Sheet tạo trước khi có chuyển tiền
+  assert.deepEqual(app.post({ action: 'all', session: app.S }).data.transfers, []);
+  const x = { id: 'x1', tu: 'BIDV', den: 'TEC', so_tien: 12000000, ghi_chu: '=lương', ngay: '2027-01-10', tao_luc: '2027-01-10 09:00:00' };
+  assert.equal(app.post({ session: app.S, ops: [{ op: 'upsert', sheet: 'xfer', row: x }] }).applied, 1);
+  const data = app.post({ action: 'all', session: app.S }).data;
+  assert.deepEqual(data.transfers, [x], 'ngày giữ dạng chữ, ghi chú bắt đầu bằng = không thành công thức');
+  assert.equal(data.tx.length, 0);
+  app.post({ session: app.S, ops: [{ op: 'delete', sheet: 'xfer', id: 'x1' }] });
+  assert.deepEqual(app.post({ action: 'all', session: app.S }).data.transfers, []);
+});
+
 test('Google Lịch: tạo lịch riêng, tạo/sửa/xoá sự kiện theo khoá; không đụng sự kiện đã qua hay tự thêm', () => {
   const app = fresh();
   const day = 864e5;
@@ -219,7 +232,7 @@ test('Google Lịch: tạo lịch riêng, tạo/sửa/xoá sự kiện theo kho�
   const send = (events) => app.post({ session: app.S, action: 'calendar', events });
 
   let r = send([ev('c_vib:due:a', 'Tất toán VIB: ~1tr (tạm tính)', t0), ev('c_vib:close:b', 'Chốt sao kê VIB', t0 + day, [2880])]);
-  assert.deepEqual([r.ok, r.calendar, r.created, r.updated, r.deleted, r.v], [true, 'Hạn thẻ tín dụng', 2, 0, 0, 6]);
+  assert.deepEqual([r.ok, r.calendar, r.created, r.updated, r.deleted, r.v], [true, 'Hạn thẻ tín dụng', 2, 0, 0, 7]);
   const cal = app.calendar.calendars[0];
   assert.equal(app.props.get('CALENDAR_ID'), cal.id);
   assert.deepEqual(cal.events.map((e) => e.reminders), [[0, 4290], [2880]]);

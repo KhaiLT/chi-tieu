@@ -33,7 +33,7 @@ test('dạng gọn: giữ đúng dữ liệu, khoá thiếu ở một dòng khô
   assert.deepEqual(packed.cols, ['id', 'so_tien', 'co_dinh', 'ghi_chu']);
   assert.deepEqual(unpackRows(packed), list);
   assert.deepEqual(unpackRows(list), list, 'bản sao kiểu cũ đọc nguyên');
-  const data = { tx: list, debts: [], payments: [{ id: 'p1' }], settings: { a: 1 }, budgets: [{ nhom: 'Khác', ngan_sach_thang: 0 }], fetchedAt: 5 };
+  const data = { tx: list, debts: [], payments: [{ id: 'p1' }], transfers: [{ id: 'x1', so_tien: 5 }], settings: { a: 1 }, budgets: [{ nhom: 'Khác', ngan_sach_thang: 0 }], fetchedAt: 5 };
   assert.deepEqual(unpackCache(JSON.parse(JSON.stringify(packCache(data)))), data);
 });
 

@@ -3,6 +3,7 @@
 function readAll_(ss) {
   return {
     tx: readTable_(ss, 'tx'), debts: readTable_(ss, 'debt'), payments: readTable_(ss, 'pay'),
+    transfers: readTable_(ss, 'xfer'),
     settings: readSettings_(ss), budgets: readBudgets_(ss),
   };
 }

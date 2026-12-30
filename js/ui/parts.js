@@ -21,6 +21,7 @@ export const REJECTED_TAG = '<span class="tag tag--over">Chưa lưu</span>';
 
 function rejectedName({ row }) {
   if (!row) return 'thay đổi';
+  if (row.tu && row.den) return `chuyển ${fmtShort(row.so_tien)} ${row.tu} → ${row.den}`;
   const name = `“${row.ghi_chu || row.nguoi || row.ten_the || row.nhom || 'khoản'}” ${fmtShort(row.so_tien)}`;
   return row.ngay ? `${name} ngày ${fmtDayMonth(row.ngay)}` : name;
 }

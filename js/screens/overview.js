@@ -137,7 +137,10 @@ export function renderOverview(root) {
   const day = s.phase === 'current' ? todayStats() : null;
   const h = heroText(s, Boolean(day?.exhausted));
   const cards = s.phase === 'current' ? cardStatuses() : [];
-  const cash = s.phase === 'current' ? cashHTML(cashPosition(cards)) : '';
+  const pos = s.phase === 'current' ? cashPosition(cards) : null;
+  // Chưa nhập số dư nào: không có ô Tiền khả dụng, vẫn chừa lối vào để nhập số dư / chuyển tiền
+  const cash = s.phase !== 'current' ? '' : pos ? cashHTML(pos)
+    : `<button class="link-btn cash-accts" type="button" data-act="open-accounts">${icon('wallet')}<span>Theo dõi số dư từng tài khoản</span></button>`;
   const isEmpty = !s.txs.length && s.phase === 'current' && !inPeriod(owedToMe(state.debts), s.period).length;
   renderKeepingOpen(root, `${head}
     <section class="hero" aria-labelledby="hero-label">

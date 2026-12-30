@@ -21,7 +21,7 @@ export function unpackRows(packed) {
   });
 }
 
-const LISTS = ['tx', 'debts', 'payments'];
+const LISTS = ['tx', 'debts', 'payments', 'transfers'];
 
 export function packCache(data) {
   const out = { f: PACKED, settings: data.settings, budgets: data.budgets, fetchedAt: data.fetchedAt };

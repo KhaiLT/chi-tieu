@@ -30,6 +30,7 @@ export function cashHTML(pos) {
     <dl class="cash-eq"><div><dt>Số dư tài khoản</dt><dd>${fmtVND(pos.cash)}</dd></div>
       <div><dt>Nợ thẻ tín dụng</dt><dd>−${fmtVND(pos.debt)}</dd></div><div><dt>Để dành</dt><dd>−${fmtVND(pos.saving)}</dd></div>
       ${pos.owing ? `<div><dt>Đang nợ người khác</dt><dd>−${fmtVND(pos.owing)}</dd></div>` : ''}</dl>
+    <button class="link-btn cash-accts" type="button" data-act="open-accounts">${icon('wallet')}<span>Từng tài khoản · Chuyển tiền · Đối soát</span></button>
   </details>`;
 }
 

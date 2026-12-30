@@ -532,6 +532,70 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   assert.deepEqual(p.errors, []);
 });
 
+await step('Tài khoản: chuyển tiền đổi số dư hai tài khoản mà không thành khoản chi; xoá được; đối soát ghi chi chưa rõ và nhập số dư mới', async () => {
+  const p = await open('demo');
+  const hero = await text(p, '#hero-num');
+  const bal = async (name) => num(await p.$eval(`[data-act=acct-recon][data-src="${name}"]`, (b) => b.closest('.acct').querySelector('.acct-v')?.textContent || ''));
+  const openAccts = async () => {
+    if (!await p.$eval('.cash', (d) => d.open)) { await p.click('.cash summary'); await pause(200); }
+    await p.$eval('.cash [data-act=open-accounts]', (b) => b.scrollIntoView({ block: 'center' })); // toast ở đáy che nút
+    await openSheetBy(p, '.cash [data-act=open-accounts]');
+  };
+  await openAccts();
+  const tk0 = await bal('Tài khoản chính');
+  const cash0 = await bal('Tiền mặt');
+  assert.match(await text(p, '.accts'), /Ví điện tử Chưa nhập số dư/);
+  await p.click('[data-act=acct-xfer]');
+  await pause(200);
+  await p.click('[data-act=x-from][data-src="Tài khoản chính"]');
+  await p.click('[data-act=x-to][data-src="Tiền mặt"]');
+  assert.equal(await p.$eval('[data-act=x-to][data-src="Tài khoản chính"]', (b) => b.disabled), true, 'không chuyển vào chính nó');
+  await p.click('#x-form [type=submit]');
+  assert.match(await text(p, '#x-msg'), /Nhập số tiền/);
+  await p.type('#x-amt', '500');
+  await p.click('#x-form [type=submit]');
+  await pause(700);
+  assert.match(await text(p, '#toast-msg'), /Đã chuyển 500K từ Tài khoản chính sang Tiền mặt/);
+  assert.equal(await text(p, '#hero-num'), hero, 'chuyển tiền không phải khoản chi');
+  await openAccts();
+  assert.deepEqual([await bal('Tài khoản chính'), await bal('Tiền mặt')], [tk0 - 500000, cash0 + 500000]);
+  assert.match(await text(p, '.xfers'), /Tài khoản chính → Tiền mặt 500\.000/);
+  await p.click('[data-act=acct-xfer-del]');
+  await pause(500);
+  assert.equal(await p.evaluate(() => document.querySelector('#sheet').contains(document.activeElement) && !document.activeElement.matches('[data-act=acct-xfer-del]')), true,
+    'xoá xong tiêu điểm ở lại trong sheet, không nhảy sang nút xoá khác');
+  assert.deepEqual([await bal('Tài khoản chính'), await bal('Tiền mặt')], [tk0, cash0], 'xoá lần chuyển thì số dư trở lại');
+  assert.equal(await p.$('.xfers'), null);
+
+  await p.click('[data-act=acct-recon][data-src="Tiền mặt"]');
+  await pause(200);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'r-amt', 'mở đối soát thì con trỏ ở ô số dư');
+  for (const bad of ['1.150.00', '1,150,000.00']) {
+    await p.type('#r-amt', bad);
+    assert.equal(await p.$eval('#r-btns', (el) => el.children.length), 0, `gõ sai "${bad}" không được hiểu là 0đ`);
+    await p.$eval('#r-amt', (el) => { el.value = ''; el.dispatchEvent(new Event('input')); });
+  }
+  await p.type('#r-amt', '0');
+  assert.match(await text(p, '#r-btns'), /Ghi 1,2tr là chi chưa rõ/, 'gõ 0 là ví rỗng thật');
+  await p.$eval('#r-amt', (el) => { el.value = ''; el.dispatchEvent(new Event('input')); });
+  await p.type('#r-amt', String(cash0 - 50000));
+  assert.match(await text(p, '#r-diff'), /Ít hơn app 50\.000/);
+  await p.click('[data-act=r-spend]');
+  await pause(700);
+  assert.match(await text(p, '#toast-msg'), /Đã ghi 50K chi chưa rõ từ Tiền mặt/);
+  await openAccts();
+  assert.equal(await bal('Tiền mặt'), cash0 - 50000, 'số app tính khớp số thật');
+  assert.match(await text(p, '.acct-sum'), /Chi chưa rõ kỳ này 50K/);
+  await p.click('[data-act=acct-recon][data-src="Ví điện tử"]');
+  await pause(200);
+  await p.type('#r-amt', '300');
+  await p.click('[data-act=r-set]');
+  await pause(700);
+  await openAccts();
+  assert.equal(await bal('Ví điện tử'), 300000, 'tài khoản chưa có số dư: đối soát là nhập số dư');
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);
