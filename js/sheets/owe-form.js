@@ -91,7 +91,7 @@ export function bindOwePane() {
     const so_tien = readAmount('o-amt');
     if (!nguoi) { showMsg('Chọn hoặc gõ tên người bạn nợ.', '#p-name'); return; }
     if (!so_tien) { showMsg('Nhập số tiền trước nhé.', '#o-amt'); return; }
-    if (kind === 'tra_ho' && !pick.nhom) { showMsg('Chọn nhóm cho khoản chi này.', '#o-nhom'); return; }
+    if (kind === 'tra_ho' && !pick.nhom) { showMsg('Chọn danh mục cho khoản chi này.', '#o-nhom'); return; }
     const undo = addMyDebt({
       kind, nguoi, so_tien, nhom: kind === 'tra_ho' ? pick.nhom : '', nguon: sourceGuess(), ngay: pick.ngay, ghi_chu: $('#o-note').value.trim(),
     });

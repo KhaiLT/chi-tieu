@@ -42,7 +42,7 @@ export function openReport(ym = view.ym) {
     </section>
     <button class="link-btn cf-open" type="button" data-act="open-cashflow" data-ym="${ym}">${icon('wallet')}<span>Dòng tiền từng tài khoản</span></button>
     ${owed}${top}
-    <section class="block"><div class="block-head"><h2>Tiền đi đâu</h2><span class="small">${cats.length} nhóm</span></div>
+    <section class="block"><div class="block-head"><h2>Tiền đi đâu</h2><span class="small">${cats.length} danh mục</span></div>
       <div class="rank">${cats.map((c) => `<div class="rank-row">
         <span>${esc(c.nhom)}<small>${Math.round((c.spent / (r.spent || 1)) * 100)}%</small></span>${money(c.spent)}
         <div class="bud-bar" style="--p:${c.spent / max}" aria-hidden="true"><i></i></div></div>`).join('')}</div></section>

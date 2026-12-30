@@ -48,7 +48,7 @@ test('từng tài khoản: vào, ra theo loại; 3 nhóm chi lớn nhất rồi 
   const tp = accountFlow('TP', data, keep);
   assert.deepEqual(tp.ins.map((l) => [l.label, l.amount]), [['Từ BIDV', 6000000]]);
   assert.deepEqual(tp.outs.map((l) => [l.label, l.amount]), [
-    ['Ăn uống', 1200000], ['Đi lại', 300000], ['Cà phê', 200000], ['2 nhóm khác', 250000],
+    ['Ăn uống', 1200000], ['Đi lại', 300000], ['Cà phê', 200000], ['2 danh mục khác', 250000],
     ['Sang Tiền mặt', 1500000], ['Cho vay, trả trước cho người khác', 500000],
   ]);
   assert.equal(tp.net, 6000000 - 3950000);

@@ -37,13 +37,13 @@ function accountHTML(user) {
 
 /** @param {{allowed:number, cards:number, budgets:number, unassigned:number, sources:number, fixedTotal:number, credit:number, remind:string, user:object}} v */
 export function summaryHTML(v) {
-  const bud = v.unassigned < 0 ? `<span class="is-over">vượt ${fmtShort(-v.unassigned)}</span>` : `${v.budgets} nhóm`;
+  const bud = v.unassigned < 0 ? `<span class="is-over">vượt ${fmtShort(-v.unassigned)}</span>` : `${v.budgets} danh mục`;
   return `<section class="group"><div class="group-box">
       ${linkRow('set-open', 'gauge', 'Kế hoạch tháng', `${fmtShort(v.allowed)}/tháng`, 'data-kind="plan"')}
     </div></section>
     <section class="group" aria-labelledby="g-spend"><h2 id="g-spend">Chi tiêu</h2><div class="group-box">
       ${linkRow('open-cards', 'tally', 'Thẻ ghi nhanh', `${v.cards} thẻ`, 'data-from="settings"')}
-      ${linkRow('set-open', 'tag', 'Ngân sách nhóm', bud, 'data-kind="budgets"')}
+      ${linkRow('set-open', 'tag', 'Ngân sách theo danh mục', bud, 'data-kind="budgets"')}
       ${linkRow('set-open', 'repeat', 'Khoản cố định', fmtShort(v.fixedTotal), 'data-kind="fixed"')}
     </div></section>
     <section class="group" aria-labelledby="g-src"><h2 id="g-src">Nguồn tiền</h2><div class="group-box">
@@ -78,8 +78,8 @@ function fixedRow(f, i, d, cats) {
       <div class="fx-edit">
         <label class="field"><span>Tên khoản</span><input class="input" id="s-fx-name-${i}" value="${esc(f.ten)}" ${at('ten')} placeholder="Tiền điện"></label>
         <div class="field"><label for="s-fx-amt-${i}">Số tiền mỗi tháng</label>${moneyInput(`s-fx-amt-${i}`, f.so_tien, at('so_tien'))}</div>
-        <label class="field"><span>Nhóm</span><select ${at('nhom')}>${pickOptions(cats, f.nhom)}</select></label>
-        <label class="field"><span>Trả bằng</span><select ${at('nguon')}>${pickOptions(d.allSources, f.nguon)}</select></label>
+        <label class="field"><span>Danh mục</span><select ${at('nhom')}>${pickOptions(cats, f.nhom)}</select></label>
+        <label class="field"><span>Nguồn tiền</span><select ${at('nguon')}>${pickOptions(d.allSources, f.nguon)}</select></label>
         <div class="fx-line"><label for="s-fx-due-${i}">Ngày trả</label>${helpBtn(`s-fx-due-h-${i}`, 'Ngày trả')}
           <input class="input" id="s-fx-due-${i}" inputmode="numeric" maxlength="2" autocomplete="off" value="${f.han || ''}" placeholder="${d.ngay_luong}" ${at('han')} aria-describedby="s-fx-due-h-${i}"></div>
         ${helpText(`s-fx-due-h-${i}`, `Khoản được ghi vào ngày này. Để trống là ngày nhận lương (ngày ${d.ngay_luong}).`)}

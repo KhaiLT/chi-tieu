@@ -65,7 +65,7 @@ export function bindDetailPane({ focus = true } = {}) {
     if (!isSheetOpen()) return;
     const so_tien = readAmount('d-amt');
     if (!so_tien) { showMsg('Nhập số tiền trước nhé.'); $('#d-amt').focus(); return; }
-    if (!pick.nhom) { showMsg('Chọn nhóm cho khoản này.'); $('#d-nhom').focus(); return; }
+    if (!pick.nhom) { showMsg('Chọn danh mục cho khoản này.'); $('#d-nhom').focus(); return; }
     const row = {
       so_tien, nhom: pick.nhom, ngay: pick.ngay, ghi_chu: $('#d-note').value.trim(),
       nguon: pick.nguon || lastSourceFor(state, pick.nhom, sources()),

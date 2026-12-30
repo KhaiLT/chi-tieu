@@ -3,8 +3,8 @@ import { esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
 const CHIPS = [
-  { key: 'nhom', k: 'Nhóm', name: 'Lọc theo nhóm' },
-  { key: 'nguon', k: 'Trả bằng', name: 'Lọc theo nguồn trả' },
+  { key: 'nhom', k: 'Danh mục', name: 'Lọc theo danh mục' },
+  { key: 'nguon', k: 'Nguồn tiền', name: 'Lọc theo nguồn tiền' },
   { key: 'ngay', k: 'Ngày', name: 'Lọc theo ngày' },
 ];
 

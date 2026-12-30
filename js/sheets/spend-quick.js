@@ -18,11 +18,11 @@ export const pick = { nhom: null, nguon: null, ngay: todayISO() };
 export const resetPick = () => Object.assign(pick, { nhom: null, nguon: null, ngay: todayISO() });
 
 /** Chưa chọn nhóm: ô gõ nhanh tự đoán được, các form khác phải chọn. */
-const noGroup = (prefix) => (prefix === 'q' ? 'Tự nhận' : 'Chọn nhóm');
+const noGroup = (prefix) => (prefix === 'q' ? 'Tự nhận' : 'Chọn danh mục');
 
-export function chipsHTML(prefix, guess = {}, { nhom = true, nguonLabel = 'Trả bằng', nguonList = sources() } = {}) {
+export function chipsHTML(prefix, guess = {}, { nhom = true, nguonLabel = 'Nguồn tiền', nguonList = sources() } = {}) {
   return `<div class="entry-chips">
-    ${nhom ? selectChip({ id: `${prefix}-nhom`, k: 'Nhóm', name: 'Nhóm chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: noGroup(prefix), set: Boolean(pick.nhom) }) : ''}
+    ${nhom ? selectChip({ id: `${prefix}-nhom`, k: 'Danh mục', name: 'Danh mục chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: noGroup(prefix), set: Boolean(pick.nhom) }) : ''}
     ${selectChip({ id: `${prefix}-nguon`, k: nguonLabel, name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: nguonList, placeholder: 'Chọn', set: Boolean(pick.nguon) })}
     ${dateChip({ id: `${prefix}-ngay`, k: 'Ngày', value: pick.ngay, set: pick.ngay !== todayISO() })}
   </div>`;
@@ -83,7 +83,7 @@ function refresh() {
   showChipGuess('q-nguon', r.nguon, pick.nguon);
   updateCardPick('q-cc', r.nguon, pick.ngay);
   const prev = $('#q-preview');
-  // Đủ số tiền thì ô Nhóm / Trả bằng và nút Ghi đã nói hết: dòng này chỉ còn cho VoiceOver
+  // Đủ số tiền thì ô Danh mục / Nguồn tiền và nút Ghi đã nói hết: dòng này chỉ còn cho VoiceOver
   prev.classList.toggle('sr-only', !text || Boolean(p.so_tien));
   if (!text) prev.innerHTML = '';
   else if (!p.so_tien) prev.innerHTML = '<span class="is-missing">Thêm số tiền nữa nhé</span>';

@@ -20,7 +20,7 @@ function categoryLines(rows) {
   const groups = groupBy(rows, 'nhom');
   const rest = groups.slice(TOP_CATEGORIES);
   const top = groups.slice(0, TOP_CATEGORIES).map((g) => ({ kind: 'spend', label: g.name, amount: g.amount }));
-  return rest.length ? [...top, { kind: 'spend', label: `${rest.length} nhóm khác`, amount: total(rest) }] : top;
+  return rest.length ? [...top, { kind: 'spend', label: `${rest.length} danh mục khác`, amount: total(rest) }] : top;
 }
 
 export function accountFlow(name, { tx = [], debts = [], payments = [], transfers = [] }, keep) {

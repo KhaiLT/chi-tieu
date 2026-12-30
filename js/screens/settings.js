@@ -27,7 +27,7 @@ function remindLabel() {
 
 const EDITORS = {
   plan: { title: 'Kế hoạch tháng', body: planBody },
-  budgets: { title: 'Ngân sách nhóm', body: budgetsBody },
+  budgets: { title: 'Ngân sách theo danh mục', body: budgetsBody },
   sources: { title: 'Tài khoản & số dư', body: sourcesBody },
   fixed: { title: 'Khoản cố định', body: (d) => fixedBody(d, categories()) },
 };
