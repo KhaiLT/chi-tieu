@@ -103,6 +103,10 @@ có file mới thì app báo lỗi kiểu `readAll_ is not defined`. Gặp lỗi
 mới. Dữ liệu không mất, khoản chờ gửi trên điện thoại tự gửi lại. Cột trái của Apps Script phải có đủ các file trong
 thư mục `apps-script/`.
 
+**Bản cập nhật có sửa `setup-summary.gs`** (bảng **TongHop**): sau khi tạo phiên bản mới, chạy lại `setup()` một lần
+để dựng lại TongHop. Hàm này chỉ thêm phần còn thiếu và dựng lại TongHop, không đụng vào dữ liệu. Chưa chạy thì app vẫn
+dùng bình thường, chỉ bảng TongHop trên Sheet còn theo công thức cũ.
+
 URL giữ nguyên. (Đừng dùng "Tùy chọn triển khai mới" — cách đó tạo URL mới, phải sửa lại `js/app-config.js`.)
 
 **Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng `VERSION` ở đầu
