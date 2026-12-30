@@ -387,9 +387,15 @@ await step('người không phải quản trị viên: link lịch đăng ký ri
   assert.match(ics, /SUMMARY:Chốt sao kê Thẻ An/);
   assert.match(await text(p5, '#sheet-body'), /Xoá cảnh báo/);
   assert.equal((await calendar()).length, 0, 'không ghi vào Google Lịch của quản trị viên');
+  await tapCentered('[data-act=cal-new]', p5);
+  await tapCentered('[data-act=cal-new-ok]', p5);
+  await p5.waitForFunction((old) => { const a = document.querySelector('.cal-box a[href^="webcal:"]'); return a && a.getAttribute('href') !== old; }, { timeout: 8000 }, href);
+  const url2 = (await p5.$eval('.cal-box a[href^="webcal:"]', (a) => a.getAttribute('href'))).replace(/^webcal:/, 'http:');
+  assert.doesNotMatch(await (await fetch(url)).text(), /VEVENT/, 'link cũ thành rỗng');
+  assert.match(await (await fetch(url2)).text(), /SUMMARY:Chốt sao kê Thẻ An/, 'link mới có đủ sự kiện');
   await tapCentered('[data-act=cal-off]', p5);
   await p5.waitForSelector('[data-act=cal-on]', { timeout: 8000 });
-  assert.doesNotMatch(await (await fetch(url)).text(), /VEVENT/, 'gỡ khỏi lịch: lịch đăng ký thành rỗng');
+  assert.doesNotMatch(await (await fetch(url2)).text(), /VEVENT/, 'gỡ khỏi lịch: lịch đăng ký thành rỗng');
   await ctx.close();
 });
 

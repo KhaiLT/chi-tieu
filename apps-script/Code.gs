@@ -17,6 +17,7 @@
  *         { op:'profile', data:{ ten, onboarded } }
  *   { action:'calendar', session, events:[…], off? } → quản trị viên: { ok, calendar, created, updated, deleted } (Google Lịch)
  *                                                      người khác: { ok, mode:'ics', total, key } (link lịch đăng ký)
+ *   { action:'ics_renew', session }                  → { ok, key } đổi link lịch đăng ký, link cũ thành rỗng (không dành cho quản trị viên)
  *   { action:'admin_users', session }                → { ok, users:[…], max } (chỉ quản trị viên)
  *   { action:'admin_set', session, email, status }   → { ok } status 'locked' | 'active'; mở khoá thì người đó phải đăng nhập lại
  *   GET ?action=ics&k=<khoá>                         → text/calendar (lịch đăng ký của người có khoá)
@@ -25,7 +26,7 @@
  */
 
 /** Tăng khi thêm thao tác/khoá mới; máy dùng nó để biết bản Web App đang chạy có hiểu thao tác mới không. */
-var API_VERSION = 7;
+var API_VERSION = 8;
 
 function doGet(e) {
   var q = (e && e.parameter) || {};
@@ -66,6 +67,7 @@ function route_(body) {
     // Hai lần đồng bộ chồng nhau có thể tạo sự kiện trùng hoặc lần cũ ghi đè nội dung mới; lần đồng bộ sau tự sửa lại.
     return syncCalendar_(body.events, cal);
   }
+  if (action === 'ics_renew') return withLock_(function () { return renewIcs_(requireSession_(body.session)); });
   if (action === 'admin_users') return withLock_(function () { requireAdmin_(body.session); return adminUsers_(); });
   if (action === 'admin_set') return withLock_(function () { requireAdmin_(body.session); return adminSet_(body); });
   if (action) throw apiError_('bad_request', 'Thao tác không hỗ trợ');
@@ -82,11 +84,22 @@ function route_(body) {
   });
 }
 
-/** Tránh 2 lần ghi chồng nhau (2 máy gửi cùng lúc). */
+/**
+ * Tránh 2 lần ghi chồng nhau (2 máy gửi cùng lúc). Google gom các lần ghi Sheet lại để ghi sau, nên phải ghi hẳn trước khi
+ * nhả khoá: nếu không, máy tiếp theo còn thấy dòng cuối cũ và ghi đè lên khoản vừa thêm.
+ */
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try {
+    var out;
+    try { out = fn(); } catch (err) {
+      try { SpreadsheetApp.flush(); } catch (e) { /* giữ lỗi gốc để máy biết đúng lý do */ }
+      throw err;
+    }
+    SpreadsheetApp.flush();
+    return out;
+  } finally { lock.releaseLock(); }
 }
 
 function respond_(fn) {

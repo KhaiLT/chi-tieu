@@ -21,7 +21,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 - **Quyền riêng tư:** quản trị viên đọc được dữ liệu của mọi người (các Sheet nằm trong Drive của bạn). Chỉ mời người tin
   tưởng bạn; nói rõ điều này với họ.
 - **Thư mã đăng nhập** gửi từ Gmail của quản trị viên. Gmail cá nhân gửi được khoảng 100 thư/ngày qua Apps Script;
-  app chặn gửi dồn dập (1 mã/phút, 5 mã/giờ mỗi email, tổng 10 mã/giờ cho mọi email chưa đăng ký) và luôn chừa quota cho người đã có tài khoản.
+  app chặn gửi dồn dập (1 mã/phút, 5 mã/giờ và 8 mã/6 giờ mỗi email, tổng 10 mã/giờ cho mọi email chưa đăng ký) và luôn chừa quota cho người đã có tài khoản.
 - **Phiên đăng nhập** dùng 90 ngày và tự gia hạn khi bạn dùng app; tối đa 10 máy mỗi người.
 - Quy mô phù hợp: khoảng 20–30 người (gia đình, bạn bè). Apps Script khoá ghi tuần tự nên nhiều người ghi cùng lúc sẽ chờ nhau vài giây.
 
@@ -282,6 +282,8 @@ Khi dùng:
      Google Lịch bỏ qua nhắc trong link: vào cài đặt lịch đó đặt **thông báo mặc định**.
   - Lịch đăng ký tự tải lại định kỳ (iPhone khoảng mỗi giờ, Google Lịch có thể chậm tới 1 ngày), nên số mới hiện chậm hơn.
   - Link giữ nguyên qua các lần bật/tắt, kể cả bật từ máy khác. Đừng chia sẻ link: ai có link đều xem được hạn thẻ của bạn.
+  - Lỡ để lộ link: bấm **Tạo link mới**. Link cũ thành rỗng (máy đã tải trước đó có thể còn bản cũ), rồi thêm lại lịch trên các máy của bạn.
+    Máy khác đang mở app vẫn hiện link cũ cho tới khi bấm **Đồng bộ lại**.
 - **Tự cập nhật:** mỗi lần ghi chi bằng thẻ, tất toán, sửa thẻ, app gửi lại danh sách hạn (chỉ khi có đổi).
   Đã tất toán thì sự kiện hạn đó tự biến mất. Sự kiện đã qua được giữ lại làm lịch sử (Google Lịch).
 - **Tắt:** bấm **Gỡ khỏi lịch** để xoá các hạn sắp tới (lịch đăng ký thành rỗng). Muốn bỏ hẳn, xoá lịch
@@ -362,7 +364,7 @@ Sau khi sửa trên Sheet, trong app bấm **Cài đặt → Tải lại từ Sh
 |---|---|
 | **Bạn không có quyền thực hiện lệnh gọi MailApp…** (khi gửi mã) | Lúc cấp quyền, ô *Gửi email* chưa được chọn. Chạy lại `setup()` và đánh dấu **tất cả** các ô quyền; nhật ký phải có dòng "Quyền gửi thư: OK". Google không hỏi lại thì vào myaccount.google.com/connections, xoá quyền của dự án rồi chạy lại `setup()`. |
 | Không nhận được thư mã | Xem thư mục Spam/Quảng cáo; thư gửi từ Gmail của quản trị viên. Đợi 1 phút rồi bấm **Gửi lại mã**. |
-| **Vừa gửi mã, đợi 1 phút** / **Đã gửi quá nhiều mã** / **Đang có nhiều lượt đăng ký** | Giới hạn chống spam: 1 mã/phút, 5 mã/giờ mỗi email, tổng 10 mã/giờ cho email chưa đăng ký. Đợi rồi thử lại. |
+| **Vừa gửi mã, đợi 1 phút** / **Đã gửi quá nhiều mã** / **Đang có nhiều lượt đăng ký** | Giới hạn chống spam: 1 mã/phút, 5 mã/giờ và 8 mã/6 giờ mỗi email, tổng 10 mã/giờ cho email chưa đăng ký. Đợi rồi thử lại. |
 | **Hôm nay đã gửi quá nhiều mã** | Gmail của quản trị viên sắp hết quota gửi thư trong ngày; thử lại ngày mai. |
 | **Đã đủ số người dùng** | Quản trị viên tăng `MAX_USERS` trong Script Properties. |
 | **Tài khoản đã bị khoá** | Liên hệ quản trị viên (Cài đặt → Người dùng → Mở khoá). |

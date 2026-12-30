@@ -66,6 +66,17 @@ export function enableCalendar() {
   return syncCalendar({ force: true });
 }
 
+/** Link bị lộ: xin link mới, link cũ thành rỗng. Lỗi thì link đang dùng giữ nguyên. @returns {Promise<string>} lỗi, '' nếu xong */
+export async function renewIcsLink() {
+  await running;
+  let err = '';
+  running = callApi({ action: 'ics_renew' })
+    .then((r) => { save({ ics: icsUrl(r.key) }); return true; }, (e) => { err = errorOf(e).err; return false; })
+    .finally(() => { running = null; notify(); });
+  await running;
+  return err;
+}
+
 const sendOff = () => callApi({ action: 'calendar', events: [], off: true }).then(() => true, () => false);
 
 /** Lần tắt trước chưa tới được máy chủ (mất mạng): gửi lại để lịch đã đăng ký không còn hiện hạn cũ. */
