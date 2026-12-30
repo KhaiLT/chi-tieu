@@ -312,7 +312,7 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 - Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.
 - Lúc trả nợ được lưu cả giờ, nên nhập lại số dư ngay sau khi trả cũng không bị trừ hai lần.
 
-### Nhiều tài khoản: chia lương, chuyển tiền và đối soát
+### Nhiều tài khoản: chia lương, chuyển tiền, đối soát và dòng tiền
 Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuyển tiền · Đối soát**. Chưa nhập số dư nào thì bấm
 **Theo dõi số dư từng tài khoản**. Mỗi tài khoản hiện số dư app đang tính.
 
@@ -340,6 +340,13 @@ Mở **Tiền khả dụng** trên Tổng quan → **Từng tài khoản · Chuy
     muốn tính là chi tiêu.
   - **Nhiều hơn app**: có tiền vào chưa ghi (lương, hoàn tiền, lãi…). Bấm **Cập nhật số dư**.
   - Tài khoản chưa có số dư: lần đối soát đầu là nhập số dư.
+- **Dòng tiền**: trong màn Tài khoản bấm **Dòng tiền kỳ này** (hoặc từ Báo cáo). Nút ‹ › xem các kỳ trước.
+  - **Luồng tiền**: lương vào đâu, rồi chuyển đi đâu bao nhiêu (gom theo cặp tài khoản).
+  - Mỗi tài khoản: **Vào** (lương, chuyển đến, tiền vay), **Ra** (3 nhóm chi lớn nhất + nhóm khác, chi chưa rõ, trả thẻ,
+    chuyển đi, cho vay, trả nợ) và chênh lệch trong kỳ.
+  - Tài khoản đã nhập số dư có **đầu kỳ ≈ / cuối kỳ ≈**: ước tính, tính lùi từ số dư hiện tại theo các khoản đã ghi;
+    quên ghi hoặc dùng "Chỉ sửa số dư" trong kỳ thì lệch.
+  - **Thẻ tín dụng**: chi bằng thẻ trong kỳ và đã trả từ tài khoản nào (chi bằng thẻ chưa trừ tài khoản nào cho tới khi trả).
 - Dòng **Chi chưa rõ kỳ này** cho biết bạn quên ghi bao nhiêu. Đối soát mỗi tuần, nhất là tiền mặt, để con số này nhỏ.
 - Cập nhật từ bản cũ: tạo **phiên bản mới** cho Apps Script (mục *Khi sửa mã Apps Script*) trước khi đưa giao diện mới lên.
   Web App cũ không biết trang ChuyenTien: lần chuyển vẫn hiện trên máy nhưng mang nhãn **Chưa lưu**.
@@ -420,10 +427,11 @@ js/quick-parse.js · defaults.js    tách câu gõ nhanh · từ khoá nhóm/ngu
 js/onboarding-presets.js           danh mục nhóm, kiểu sống, chia ngân sách (hàm thuần)
 js/onboarding-result.js            kết quả thiết lập ban đầu → thao tác gửi lên Sheet (chỉ phần đã đổi)
 js/calc-*.js                       tính toán thuần (tháng, thói quen, công nợ, gợi ý số tiền, mức tiêu theo ngày,
-                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng)
+                                   kỳ sao kê thẻ tín dụng, mốc nhắc hạn, sự kiện lịch, số dư & tiền khả dụng,
+                                   chia lương, dòng tiền từng tài khoản)
 js/quick-cards.js · credit-cards.js · card-reminders.js · card-calendar.js
 js/ui/                             dom, icon, chip, toast, bottom sheet, vuốt, ô số tiền
-js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, Tài khoản (chia lương, chuyển tiền, đối soát), nhắc hạn + lịch, Người dùng (quản trị viên)
+js/sheets/                         sheet Ghi, quản lý thẻ, thẻ tín dụng, Tài khoản (chia lương, chuyển tiền, đối soát), Dòng tiền, nhắc hạn + lịch, Người dùng (quản trị viên)
 js/screens/                        Đăng nhập, Thiết lập ban đầu, Tổng quan, Nợ, Lịch sử, Cài đặt, Báo cáo
 js/demo-seed.js · demo-sample-data.js   dữ liệu mẫu cho ?demo
 design/                            trang tài liệu thiết kế (luồng, màn hình, token, component)
@@ -463,7 +471,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 24 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 26 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
@@ -473,6 +481,6 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | Tham số | Giá trị |
 |---|---|
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `accounts` · `transfer` · `salary` · `reconcile` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `accounts` · `transfer` · `salary` · `reconcile` · `cashflow` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
 | khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ · `payday=10` đặt ngày nhận lương 10 · `cycle` mở sẵn cách xem theo kỳ lương |

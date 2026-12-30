@@ -18,6 +18,7 @@ import { renderSettings, initSettings, openSettingsEditor } from './screens/sett
 import { openReport } from './screens/report.js';
 import { initCreditSheet, openCreditSheet } from './sheets/credit-cards-sheet.js';
 import { initAccountsSheet } from './sheets/accounts-sheet.js';
+import { initCashFlowSheet } from './sheets/cash-flow-sheet.js';
 import { initCardForm } from './sheets/credit-card-form.js';
 import { initReminders } from './sheets/reminders-sheet.js';
 import { initAdminUsers, openAdminUsers } from './sheets/admin-users-sheet.js';
@@ -160,7 +161,8 @@ async function boot() {
   drawTabbar();
   initActs(); initToast(); initSheet(); initHelp(); initAddSheet(); initShellActs();
   initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
-  initCreditSheet(); initAccountsSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
+  initCreditSheet(); initAccountsSheet();
+  initCashFlowSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);
   let warnedFull = false;
   onStorageFull(() => {
