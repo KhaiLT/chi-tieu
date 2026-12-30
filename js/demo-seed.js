@@ -163,6 +163,7 @@ export function show(params, api) {
     ['Minh', 'Tuấn'].forEach((name) => $(`[data-act=bill-person][data-name="${name}"]`)?.click()); // chip vẽ lại sau mỗi chạm
     $('#b-note').value = 'Lẩu Manwah';
   }
+  if (screen === 'owe') { api.openAdd('owe'); $('[data-act=loan-person][data-name="Minh"]')?.click(); fire($('#o-amt'), '250'); }
   if (screen === 'loan') { api.openAdd('loan'); $('[data-act=loan-person][data-name="Hà"]')?.click(); fire($('#l-amt'), '500'); }
   if (screen === 'edit') setTimeout(() => $('#v-lich-su [data-act=edit-tx]')?.click(), 60);
   if (screen === 'report') { view.ym = addMonths(ym, -1); view.atNow = false; api.go('tong-quan'); api.openReport(view.ym); }

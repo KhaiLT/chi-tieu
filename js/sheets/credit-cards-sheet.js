@@ -21,14 +21,15 @@ export function dueText(s) {
   return `Hạn ${fmtDayMonth(s.pendingDue)} · còn ${s.daysToDue} ngày`;
 }
 
-/** Tiền thực sự khả dụng = số dư − dư nợ thẻ − để dành (dùng chung với Tổng quan). */
+/** Tiền thực sự khả dụng = số dư − dư nợ thẻ − để dành − tiền đang nợ người khác (dùng chung với Tổng quan). */
 export function cashHTML(pos) {
   if (!pos) return '';
   const neg = pos.value < 0;
   return `<details class="cash" data-key="cash"><summary><span class="eyebrow">Tiền khả dụng</span>
       <b class="cash-v${neg ? ' is-over' : ''}">${fmtVND(pos.value)}</b>${icon('chev-d')}</summary>
     <dl class="cash-eq"><div><dt>Số dư tài khoản</dt><dd>${fmtVND(pos.cash)}</dd></div>
-      <div><dt>Nợ thẻ tín dụng</dt><dd>−${fmtVND(pos.debt)}</dd></div><div><dt>Để dành</dt><dd>−${fmtVND(pos.saving)}</dd></div></dl>
+      <div><dt>Nợ thẻ tín dụng</dt><dd>−${fmtVND(pos.debt)}</dd></div><div><dt>Để dành</dt><dd>−${fmtVND(pos.saving)}</dd></div>
+      ${pos.owing ? `<div><dt>Đang nợ người khác</dt><dd>−${fmtVND(pos.owing)}</dd></div>` : ''}</dl>
   </details>`;
 }
 

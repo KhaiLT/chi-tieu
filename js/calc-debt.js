@@ -40,10 +40,20 @@ export function knownPeople(debts) {
   return [...m.values()].sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).map((e) => e.name);
 }
 
-/** Gom khoản chưa trả theo người, người nợ nhiều nhất đứng trước. */
-export function debtorGroups(debts, today = todayISO()) {
+/**
+ * Khoản tôi nợ người khác, cùng bảng CongNo với khoản người khác nợ tôi, phân biệt bằng `loai`:
+ * tra_ho = người khác trả hộ (đã là khoản chi của tôi), di_vay = tôi vay tiền (không phải chi tiêu).
+ */
+export const MY_DEBT_KINDS = ['tra_ho', 'di_vay'];
+export const isMyDebt = (d) => MY_DEBT_KINDS.includes(d?.loai);
+/** Khoản người khác nợ tôi (chia bill, cho vay): mọi phép tính "đang chờ thu" chỉ dùng phần này. */
+export const owedToMe = (debts = []) => debts.filter((d) => !isMyDebt(d));
+export const owedByMe = (debts = []) => debts.filter(isMyDebt);
+
+/** Gom khoản chưa trả theo người, nhiều nhất đứng trước. Mặc định người nợ tôi; mine: những người tôi đang nợ. */
+export function debtorGroups(debts, today = todayISO(), { mine = false } = {}) {
   const m = new Map();
-  debts.filter((d) => !d.da_tra).forEach((d) => {
+  (mine ? owedByMe(debts) : owedToMe(debts)).filter((d) => !d.da_tra).forEach((d) => {
     const k = String(d.nguoi || '').trim().toLowerCase();
     const g = m.get(k) || { nguoi: String(d.nguoi || '').trim(), total: 0, items: [] };
     g.total += d.so_tien;
@@ -62,7 +72,8 @@ export function recentlyPaid(debts, limit = 20) {
     .slice(0, limit);
 }
 
-export const debtKindLabel = (loai) => (loai === 'cho_vay' ? 'Cho vay' : 'Chia bill');
+const KIND_LABELS = { cho_vay: 'Cho vay', tra_ho: 'Trả hộ', di_vay: 'Vay tiền' };
+export const debtKindLabel = (loai) => KIND_LABELS[loai] || 'Chia bill';
 
 function debtPhrase(d) {
   const base = d.loai === 'cho_vay' ? 'tiền vay' : 'tiền ăn';

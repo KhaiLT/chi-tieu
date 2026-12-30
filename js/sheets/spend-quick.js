@@ -20,10 +20,10 @@ export const resetPick = () => Object.assign(pick, { nhom: null, nguon: null, ng
 /** Chưa chọn nhóm: ô gõ nhanh tự đoán được, các form khác phải chọn. */
 const noGroup = (prefix) => (prefix === 'q' ? 'Tự nhận' : 'Chọn nhóm');
 
-export function chipsHTML(prefix, guess = {}, { nhom = true } = {}) {
+export function chipsHTML(prefix, guess = {}, { nhom = true, nguonLabel = 'Trả bằng', nguonList = sources() } = {}) {
   return `<div class="entry-chips">
     ${nhom ? selectChip({ id: `${prefix}-nhom`, k: 'Nhóm', name: 'Nhóm chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: noGroup(prefix), set: Boolean(pick.nhom) }) : ''}
-    ${selectChip({ id: `${prefix}-nguon`, k: 'Trả bằng', name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: sources(), placeholder: 'Chọn', set: Boolean(pick.nguon) })}
+    ${selectChip({ id: `${prefix}-nguon`, k: nguonLabel, name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: nguonList, placeholder: 'Chọn', set: Boolean(pick.nguon) })}
     ${dateChip({ id: `${prefix}-ngay`, k: 'Ngày', value: pick.ngay, set: pick.ngay !== todayISO() })}
   </div>`;
 }

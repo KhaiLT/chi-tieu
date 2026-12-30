@@ -16,6 +16,9 @@
 .qbtn.is-saved .qbtn-name { color: inherit; }
 
 /* Nhóm · Trả bằng · Ngày: chia đều bề ngang thay vì cuộn ngang. Vùng cuộn luôn cắt cả trên lẫn dưới, làm mất viền ô. */
+.owe-kind { margin-bottom: var(--s1); }
+.owe-kind button { min-height: var(--tap); font-size: 14px; }
+.owe-note { margin: 0 0 var(--s2); line-height: 1.4; }
 .entry-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 82px; gap: var(--s2); }
 .entry-chips:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

@@ -45,7 +45,11 @@
 .hist-foot { display: flex; justify-content: center; margin-top: var(--s6); }
 
 /* Nợ */
-.debt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s4) 0 var(--s2); }
+.debt-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin: var(--s4) 0 var(--s2); }
+/* Máy hẹp: ba nút chỉ còn chữ, không xuống dòng */
+@media (max-width: 359px) { .debt-actions .btn { white-space: nowrap; padding-inline: var(--s2); min-height: var(--tap); } .debt-actions .btn svg { display: none; } }
+.owe-mine { margin-top: var(--s6); }
+.owe-mine > .small { margin-top: var(--s1); }
 .debtors { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .debtors > li { border-radius: var(--r-lg); }
 .debtor { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4); box-shadow: var(--bevel); }

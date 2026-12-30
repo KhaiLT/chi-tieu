@@ -2,6 +2,7 @@
 // hoặc kỳ lương bắt đầu trong tháng ym (xem calc-pay-period.js).
 import { monthOf, todayISO, sumAmount } from './format.js';
 import { creditMatcher } from './calc-credit-cards.js';
+import { owedToMe } from './calc-debt.js';
 import { periodRange, periodOf, inPeriod, dayOfPeriod, incomeFor, dueDateIn } from './calc-pay-period.js';
 
 const inMonth = (rows, ym) => rows.filter((r) => monthOf(r.ngay) === ym);
@@ -11,7 +12,8 @@ const inKy = (rows, ym, payday) => inPeriod(rows, periodRange(ym, payday));
  * Tổng quan tháng.
  * Còn được tiêu = thu nhập − tiết kiệm − đã chi − tiền cho vay/chia bill chưa thu của tháng.
  */
-export function monthStats({ tx, debts, settings }, ym, today = todayISO(), payday = 1) {
+export function monthStats({ tx, debts: all, settings }, ym, today = todayISO(), payday = 1) {
+  const debts = owedToMe(all); // khoản tôi nợ: "trả hộ" đã là khoản chi, "vay" không phải chi tiêu
   const period = periodRange(ym, payday);
   const txs = inPeriod(tx, period);
   const debtsMonth = inPeriod(debts, period);
@@ -86,7 +88,7 @@ export function monthReport(data, ym, budgets, payday = 1) {
     .slice(0, 3);
   return {
     spent, income, target, actualSaving, savingDiff: actualSaving - target, topOver,
-    owedAll: sumAmount(data.debts.filter((d) => !d.da_tra)),
+    owedAll: sumAmount(owedToMe(data.debts).filter((d) => !d.da_tra)),
   };
 }
 

@@ -4,7 +4,7 @@ import { enqueue } from './sync.js';
 import { uid, todayISO } from './format.js';
 import { nowStamp } from './calc-habits.js';
 import { estimateNote } from './calc-month.js';
-import { splitBill } from './calc-debt.js';
+import { splitBill, isMyDebt } from './calc-debt.js';
 
 const upsert = (sheet, row) => ({ op: 'upsert', sheet, row: { ...row } });
 const del = (sheet, id) => ({ op: 'delete', sheet, id });
@@ -25,18 +25,31 @@ export function addTx(p) {
   return () => enqueue([del('tx', row.id)]);
 }
 
+/** Khoản nợ "trả hộ" còn chưa trả đi kèm khoản chi này (nếu có). */
+export const linkedMyDebt = (txId) => state.debts.find((d) => d.loai === 'tra_ho' && !d.da_tra && d.nhom_bill === txId);
+
+/**
+ * Sửa khoản chi. Khoản chi "trả hộ": số tiền, ngày đổi theo sang khoản nợ; nguồn giữ "<người> trả hộ",
+ * vì đổi sang tài khoản thì lúc trả nợ tiền bị trừ hai lần.
+ */
 export function updateTx(id, patch) {
   const old = findTx(id);
   if (!old) return null;
-  enqueue([upsert('tx', { ...old, ...patch })]);
-  return () => enqueue([upsert('tx', old)]);
+  const owe = linkedMyDebt(id);
+  const row = { ...old, ...patch, ...(owe ? { nguon: old.nguon } : {}) };
+  const ops = [upsert('tx', row)];
+  if (owe) ops.push(upsert('debt', { ...owe, so_tien: row.so_tien, ngay: row.ngay }));
+  enqueue(ops);
+  return () => enqueue([upsert('tx', old), ...(owe ? [upsert('debt', owe)] : [])]);
 }
 
+/** Xoá khoản chi; khoản chi "trả hộ" chưa trả thì xoá cả khoản nợ đi kèm. */
 export function deleteTx(id) {
   const old = findTx(id);
   if (!old) return null;
-  enqueue([del('tx', id)]);
-  return () => enqueue([upsert('tx', old)]);
+  const owe = linkedMyDebt(id);
+  enqueue([del('tx', id), ...(owe ? [del('debt', owe.id)] : [])]);
+  return () => enqueue([upsert('tx', old), ...(owe ? [upsert('debt', owe)] : [])]);
 }
 
 /**
@@ -96,19 +109,42 @@ export function addLoan({ nguoi, so_tien, ghi_chu, nguon, ngay }) {
   return () => enqueue([del('debt', row.id)]);
 }
 
+/**
+ * Tôi nợ người khác. kind 'tra_ho': người khác trả hộ một khoản chi của tôi → ghi thêm khoản chi (nhóm `nhom`,
+ * nguồn "<người> trả hộ", không trừ tài khoản nào), khoản nợ giữ id khoản chi đó ở nhom_bill để xoá cùng nhau.
+ * kind 'di_vay': tôi vay tiền, nhận vào `nguon`; không phải chi tiêu. Cả hai: trả nợ thì trừ `nguon`.
+ */
+export function addMyDebt({ kind, nguoi, so_tien, ghi_chu, nguon, ngay, nhom }) {
+  const ops = [];
+  let txId = '';
+  if (kind === 'tra_ho') {
+    const tx = txRow({ ngay, so_tien, nhom, nguon: `${nguoi} trả hộ`, ghi_chu: ghi_chu || `${nguoi} trả hộ` });
+    txId = tx.id;
+    ops.push(upsert('tx', tx));
+  }
+  const row = debtRow({ nguoi, so_tien, ghi_chu, nguon, ngay, loai: kind, nhom_bill: txId });
+  ops.push(upsert('debt', row));
+  enqueue(ops);
+  return () => enqueue([del('debt', row.id), ...(txId ? [del('tx', txId)] : [])]);
+}
+
 /** Đánh dấu đã trả một hoặc nhiều khoản. */
 export function markPaid(ids) {
   const olds = ids.map(findDebt).filter(Boolean);
   const day = todayISO();
-  enqueue(olds.map((d) => upsert('debt', { ...d, da_tra: true, ngay_tra: day })));
+  const stamp = nowStamp();
+  // Khoản tôi nợ lưu cả giờ trả (cột là văn bản nên Sheet giữ nguyên): so được với lúc nhập số dư cùng ngày
+  enqueue(olds.map((d) => upsert('debt', { ...d, da_tra: true, ngay_tra: isMyDebt(d) ? stamp : day })));
   return () => enqueue(olds.map((d) => upsert('debt', d)));
 }
 
+/** Xoá khoản ghi nhầm; khoản "trả hộ" xoá luôn khoản chi đi kèm. */
 export function deleteDebt(id) {
   const old = findDebt(id);
   if (!old) return null;
-  enqueue([del('debt', id)]);
-  return () => enqueue([upsert('debt', old)]);
+  const tx = old.loai === 'tra_ho' && old.nhom_bill ? findTx(old.nhom_bill) : null;
+  enqueue([del('debt', id), ...(tx ? [del('tx', tx.id)] : [])]);
+  return () => enqueue([upsert('debt', old), ...(tx ? [upsert('tx', tx)] : [])]);
 }
 
 /**

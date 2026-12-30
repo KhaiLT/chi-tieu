@@ -10,6 +10,7 @@ import {
   cardStatus, defaultStart, serializeCreditCards, slugId, cardNames, materializeCards, isLegacySettings,
 } from './calc-credit-cards.js';
 import { parseBalances, currentBalance, availableCash } from './calc-account-balances.js';
+import { owedByMe } from './calc-debt.js';
 
 export const cardStatuses = (today = todayISO()) => creditCards().map((c) => cardStatus(c, state, today));
 
@@ -102,7 +103,8 @@ export function balances() {
 /** null khi chưa nhập số dư tài khoản nào (không đủ dữ liệu để tính). */
 export function cashPosition(statuses = cardStatuses()) {
   const list = balances();
-  return list.length ? { ...availableCash(list, statuses, state.settings.tiet_kiem), balances: list } : null;
+  const owing = owedByMe(state.debts).filter((d) => !d.da_tra).reduce((s, d) => s + d.so_tien, 0);
+  return list.length ? { ...availableCash(list, statuses, state.settings.tiet_kiem, owing), balances: list } : null;
 }
 
 /** Tài khoản hay dùng để trả thẻ: lần tất toán gần nhất, nếu không thì tài khoản đầu tiên. */

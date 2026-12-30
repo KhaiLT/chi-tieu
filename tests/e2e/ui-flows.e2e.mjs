@@ -487,6 +487,51 @@ await step('Giải thích ẩn sẵn, chạm "?" mới hiện; khoản cố đ�
   assert.deepEqual(p.errors, []);
 });
 
+await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tôi đang nợ", trả xong thì hết; vay tiền trừ sẵn vào tiền khả dụng', async () => {
+  const p = await open('demo&screen=debts');
+  await openSheetBy(p, '[data-act=open-owe]');
+  assert.equal(await p.$eval('#tab-owe', (el) => el.getAttribute('aria-selected')), 'true');
+  await p.type('#p-name', 'Lan');
+  await p.click('[data-act=add-person]');
+  await p.type('#o-amt', '250');
+  await p.click('#o-save');
+  assert.match(await text(p, '#o-msg'), /Chọn nhóm/, 'trả hộ cần nhóm');
+  await p.select('#o-nhom', 'Ăn trưa');
+  await p.click('#o-save');
+  await pause(700);
+  assert.match(await text(p, '#toast-msg'), /Đã ghi bạn nợ Lan 250K/);
+  assert.match(await text(p, '#my-debts'), /Lan[\s\S]*250\.000/);
+  assert.doesNotMatch(await text(p, '#debtors'), /Lan/, 'không lẫn vào phần người nợ tôi');
+  await p.click('.tab[data-route="lich-su"]');
+  await pause(600);
+  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Lan trả hộ/);
+  await p.click('.tab[data-route="no"]');
+  await pause(600);
+  await p.click('[data-act=pay-all][data-key="me:lan"]');
+  await pause(700);
+  assert.match(await text(p, '#toast-msg'), /Đã trả Lan hết 250K/);
+  assert.equal(await p.$('#my-debts'), null);
+
+  await p.click('.tab[data-route="tong-quan"]');
+  await pause(700);
+  const cashBefore = num(await text(p, '.cash-v'));
+  await openSheetBy(p, '[data-act=open-entry]');
+  await p.click('#tab-owe');
+  await pause(200);
+  await p.click('[data-act=owe-kind][data-kind=di_vay]');
+  assert.equal(await p.$('#o-nhom'), null, 'vay tiền không có nhóm');
+  await p.type('#p-name', 'Tú');
+  await p.click('[data-act=add-person]');
+  await p.type('#o-amt', '2000000');
+  await p.click('#o-save');
+  await pause(900);
+  await p.click('.cash summary');
+  await pause(200);
+  assert.match(await text(p, '.cash-eq'), /Đang nợ người khác −2\.000\.000/);
+  assert.equal(num(await text(p, '.cash-v')), cashBefore, 'tiền vay vào tài khoản bằng đúng phần phải trả');
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

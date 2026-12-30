@@ -165,7 +165,7 @@ diện cũ lên GitHub (thẻ git `backup-truoc-nhieu-nguoi-dung`). Dữ liệu 
 ## Cách dùng nhanh
 
 ### Ghi một khoản
-Bấm **+** ở giữa thanh dưới. Sheet ghi có 3 tab: **Chi tiêu · Chia bill · Cho vay**.
+Bấm **+** ở giữa thanh dưới. Sheet ghi có 4 tab: **Chi tiêu · Chia bill · Cho vay · Tôi nợ**.
 
 - **1 chạm:** chạm một thẻ trong lưới là lưu ngay (có Hoàn tác).
 - **Gõ 1 dòng:** gõ câu rồi Enter, dòng xem trước cho biết app hiểu thế nào.
@@ -290,6 +290,22 @@ Khi dùng:
   - Vuốt thẻ một người sang phải = đã trả hết.
   - **Nhắc nợ** chép sẵn tin nhắn lịch sự để dán vào Zalo hoặc Messenger.
 
+### Tôi nợ người khác
+Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có hai loại:
+
+| | Người khác trả hộ | Tôi vay tiền |
+|---|---|---|
+| Ví dụ | Bạn trả bữa trưa giúp, mình trả lại sau | Mượn 2 triệu |
+| Là khoản chi? | Có: ghi luôn khoản chi vào nhóm đã chọn, nguồn "Minh trả hộ" | Không |
+| Số dư tài khoản | Không đổi lúc ghi | Tăng ở tài khoản "Nhận vào" |
+| Khi trả | Trừ tài khoản "Trả lại bằng" | Trừ tài khoản "Nhận vào" |
+
+- Tab **Nợ** có thêm phần **Tôi đang nợ**: bấm "Tôi đã trả hết" hoặc vuốt thẻ sang phải khi đã trả.
+- Phần còn nợ được trừ sẵn vào **Tiền khả dụng** (dòng "Đang nợ người khác"), không đụng tới "Còn được tiêu".
+- Chỉ chọn được tài khoản, không chọn thẻ tín dụng (thẻ không có số dư để trừ). Tài khoản đã nhập số dư đứng đầu danh sách.
+- Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.
+- Lúc trả nợ được lưu cả giờ, nên nhập lại số dư ngay sau khi trả cũng không bị trừ hai lần.
+
 ### Sửa trực tiếp trên Google Sheet
 - **CaiDat**: các khoá cài đặt, cũng sửa được trong màn Cài đặt của app:
   - `thu_nhap`, `tiet_kiem`.
@@ -300,10 +316,11 @@ Khi dùng:
   - `ngay_luong`: ngày nhận lương (1–31); `thu_nhap_ky`: lương thực nhận từng tháng / kỳ, mỗi dòng `yyyy-mm | số tiền`.
 
   Các dòng `the_nhanh`, `the_tin_dung`, `so_du` chỉ xuất hiện sau lần đầu bạn sửa trong app.
+- **CongNo**: cột `loai` là `chia_bill`, `cho_vay` (người khác nợ mình) hoặc `tra_ho`, `di_vay` (mình nợ người khác).
 - **TatToan**: các lần tất toán thẻ (`setup()` tạo sẵn). Xoá một dòng ở đây thì kỳ đó lại hiện là chờ tất toán.
 - **NganSach**: thêm/đổi tên/xoá nhóm chi và ngân sách tháng. (Màn Cài đặt của app chỉ sửa số tiền
   ngân sách, và chỉ gửi những ô bạn thật sự đổi — nên không xoá nhóm bạn vừa thêm trên Sheet.)
-- **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người;
+- **TongHop**: bảng công thức theo tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai — Sheet tạo trước khi có phần "Tôi nợ" thì chạy lại `setup()` để có bảng mới);
   đổi ô **B1** để xem năm khác.
 
 Chỉ quản trị viên sửa trực tiếp được Sheet (mọi Sheet nằm trong Drive của quản trị viên). Người dùng khác chỉ có
@@ -403,7 +420,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 21 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 22 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 
@@ -413,6 +430,6 @@ Ví dụ: `index.html?demo&screen=entry-type&kb=1&theme=dark`. Trang `design/` d
 | Tham số | Giá trị |
 |---|---|
 | `demo` | (trống) · `empty` · `over` · `offline` · `error` · `syncing` · `onboarding` (người mới) |
-| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
+| `screen` | `overview` · `entry` · `entry-type` · `entry-detail` · `cards` · `card-edit` · `bill` · `loan` · `owe` · `debts` · `history` · `edit` · `report` · `settings` · `set-plan` · `set-budgets` · `set-sources` · `set-fixed` · `toast` · `credit` · `credit-form` · `credit-new` · `reminders` · `login` · `login-expired` · `onboarding` · `admin-users` |
 | `theme` | `light` · `dark` |
 | khác | `kb=1` giả lập bàn phím iOS · `wire=1` xem dạng wireframe · `step=0..5` bước thiết lập ban đầu · `admin` đăng nhập mẫu là quản trị viên · `confirm` mở sẵn xác nhận khoá (màn `admin-users`) · `legacy` dữ liệu cũ (một nguồn "Thẻ tín dụng") · `card=c_tcb&pay` mở sẵn tất toán thẻ · `payday=10` đặt ngày nhận lương 10 · `cycle` mở sẵn cách xem theo kỳ lương |

@@ -33,7 +33,8 @@ export function quickButtons({ tx }, categories, today = todayISO(), size = 8) {
   const since = addDays(today, -60);
   const counts = new Map();
   tx.forEach((r) => {
-    if (r.co_dinh || r.nhom_bill || r.ngay < since || r.ngay > today) return;
+    // "<người> trả hộ" đi kèm một khoản nợ: thẻ 1 chạm sẽ ghi thành chi thường, mất khoản nợ
+    if (r.co_dinh || r.nhom_bill || / trả hộ$/.test(r.nguon || '') || r.ngay < since || r.ngay > today) return;
     const k = comboKey(r);
     const c = counts.get(k) || { n: 0, last: '', row: r };
     c.n++;
