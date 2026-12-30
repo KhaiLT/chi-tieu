@@ -702,6 +702,42 @@ await step('Dòng tiền: luồng lương và chuyển tiền, vào / ra từng 
   assert.deepEqual(p.errors, []);
 });
 
+await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp với ô tìm; Bỏ lọc; đổi tháng thì bỏ lọc ngày', async () => {
+  const p = await open('demo&screen=history', { today: '2026-12-20' });
+  const count = async () => num((await text(p, '.hist-sum span')).split('khoản')[0]);
+  const all = await count();
+  const firstValue = (sel) => p.$eval(`${sel} option:nth-child(2)`, (o) => [o.value, Number(o.textContent.split('·').pop())]);
+  const [nhom, nNhom] = await firstValue('#hf-nhom');
+  await p.select('#hf-nhom', nhom);
+  await pause(150);
+  assert.equal(await count(), nNhom, 'số khoản khớp đúng số ghi trong lựa chọn');
+  assert.match(await text(p, '.hist-sum'), /khoản khớp Bỏ lọc/);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'chọn xong tiêu điểm ở lại chip');
+  assert.equal(await p.$$eval('.rows .tx-meta', (els, n) => els.every((e) => e.textContent.startsWith(n)), nhom), true);
+  const [day] = await firstValue('#hf-ngay');
+  await p.select('#hf-ngay', day);
+  await pause(150);
+  assert.equal(await p.$$eval('.day', (els) => els.length), 1, 'lọc ngày chỉ còn một ngày');
+  await p.type('#hist-q', 'zzzz');
+  await pause(150);
+  assert.match(await text(p, '#hist-list'), /Không có khoản nào khớp bộ lọc/);
+  await p.$eval('#hist-q', (el) => { el.value = ''; el.dispatchEvent(new Event('input')); });
+  await p.click('.hist-sum [data-act=hist-clear]');
+  await pause(150);
+  assert.equal(await count(), all, 'bỏ lọc thì hiện lại đủ');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'bỏ lọc xong tiêu điểm ở chip đầu');
+  const [src, nSrc] = await firstValue('#hf-nguon');
+  await p.select('#hf-nguon', src);
+  await p.select('#hf-ngay', day);
+  await pause(150);
+  await p.click('#hist-head [data-act=month][data-step="-1"]');
+  await pause(400);
+  assert.equal(await p.$eval('#hf-ngay', (el) => el.value), '', 'sang tháng khác thì bỏ lọc ngày');
+  assert.equal(await p.$eval('#hf-nguon', (el) => el.value), src, 'lọc trả bằng giữ nguyên');
+  assert.ok(nSrc > 0);
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

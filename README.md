@@ -6,6 +6,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 - Nhiều người dùng chung một bản cài: đăng nhập bằng **email + mã 6 số** (không mật khẩu), mỗi người một Google Sheet riêng.
 - Lần đầu đăng nhập: 6 bước thiết lập theo **kiểu sống** (sinh viên / đi làm / có gia đình) để có sẵn nhóm chi, ngân sách, nguồn tiền.
 - 4 tab dưới đáy (Tổng quan · Nợ · Lịch sử · Cài đặt) và nút **+** ở giữa để ghi, dùng một tay được.
+- **Lịch sử** có ô tìm và bộ lọc **Nhóm · Trả bằng · Ngày** (mỗi lựa chọn kèm số khoản, kết hợp với ô tìm, **Bỏ lọc** ở dòng tổng). Đổi tháng / kỳ thì bỏ lọc ngày, giữ lọc nhóm và trả bằng. Xuất CSV vẫn xuất cả tháng / kỳ.
 - Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
 - Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
 - Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 6 giây.
@@ -471,7 +472,7 @@ npm run dev          # chạy thử tại http://localhost:8787 với Web App gi
                      #   đăng nhập dev@example.com (quản trị viên, có dữ liệu mẫu); email khác = người dùng mới
                      #   mã 6 số in ra terminal, hoặc mở http://localhost:8787/__otp?email=…
                      #   DEV_FRESH=1 npm run dev  → Sheet chính trống
-npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 26 luồng giao diện (tự bật máy chủ)
+npm run e2e          # trên Chrome: 18 bước đồng bộ/đăng nhập với Web App giả + 27 luồng giao diện (tự bật máy chủ)
 python3 tools/generate-icons.py   # vẽ lại icon (cần Pillow)
 ```
 

@@ -1,0 +1,26 @@
+import { fmtDayHeader } from '../core.js';
+import { esc } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+
+const CHIPS = [
+  { key: 'nhom', k: 'Nhóm', name: 'Lọc theo nhóm' },
+  { key: 'nguon', k: 'Trả bằng', name: 'Lọc theo nguồn trả' },
+  { key: 'ngay', k: 'Ngày', name: 'Lọc theo ngày' },
+];
+
+const labelOf = (key, v) => (key === 'ngay' ? fmtDayHeader(v) : v);
+const optionHTML = (key, value, count, selected) => `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(labelOf(key, value))} · ${count}</option>`;
+
+function chipHTML({ key, k, name }, list, value, all) {
+  const missing = value && !list.some((o) => o.value === value) ? optionHTML(key, value, 0, true) : '';
+  const shown = value ? `<span class="chip-k">${k}</span><span class="chip-v">${esc(labelOf(key, value))}</span>` : `<span class="chip-v">${k}</span>`;
+  return `<label class="chip${value ? ' is-on' : ''}">${shown}${icon('chev-d')}
+    <select id="hf-${key}" data-filter="${key}" aria-label="${name}"><option value=""${value ? '' : ' selected'}>${all}</option>${missing}
+      ${list.map((o) => optionHTML(key, o.value, o.count, o.value === value)).join('')}</select></label>`;
+}
+
+/** @param {{nhom:object[], nguon:object[], ngay:object[]}} opts @param {string} wholePeriod "Cả tháng" / "Cả kỳ" */
+export function filtersHTML(opts, f, wholePeriod) {
+  const all = { nhom: 'Tất cả', nguon: 'Tất cả', ngay: wholePeriod };
+  return CHIPS.map((c) => chipHTML(c, opts[c.key], f[c.key], all[c.key])).join('');
+}
