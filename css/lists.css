@@ -80,10 +80,15 @@
 .debtor-foot { display: flex; gap: var(--s2); margin-top: var(--s3); }
 .debtor-foot .btn { flex: 1; }
 .age-tag { margin-left: 6px; vertical-align: 2px; }
-.paid-list { margin-top: var(--s6); }
-.paid-list .rows { margin-top: var(--s2); }
-.paid-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); align-items: center; padding: var(--s3) var(--s4); }
+.paid-month > summary { min-height: 60px; }
+.paid-month small { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.paid-month li + li { border-top: 1px solid var(--line); }
+.paid-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: var(--s2); align-items: center; width: 100%; min-height: 60px; padding: var(--s2) var(--s4); border: 0; background: none; color: inherit; text-align: left; }
+.paid-row > span { font-size: 0.9375rem; line-height: 1.35; }
 .paid-row .money { color: var(--ok); font-weight: 600; }
+.paid-row svg { width: 18px; height: 18px; color: var(--muted); }
+.paid-month > .btn { margin: var(--s2) var(--s4) var(--s4); min-height: var(--tap); }
+.paid-acts { margin-top: var(--s4); }
 button.ditem-desc { min-height: var(--tap); padding: 0; border: 0; background: none; text-align: left; color: inherit; }
 button.ditem-desc:active { opacity: .6; }
 .search { flex-wrap: wrap; }

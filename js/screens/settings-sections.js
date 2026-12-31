@@ -4,6 +4,7 @@ import { sheetBody } from '../ui/sheet.js';
 import { esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { selectOptions } from '../ui/parts.js';
+import { versionHTML } from './settings-version.js';
 import { helpBtn, helpText } from '../ui/help-tip.js';
 
 /** 21000000 → "21.000.000" (ô tiền trong cài đặt gõ đủ số, tự thêm dấu chấm) */
@@ -29,6 +30,7 @@ function accountHTML(user) {
       <button class="set-link" type="button" data-act="sync-reload">${icon('download')}<span class="set-link-k">Tải lại từ Sheet</span></button>
       ${user.role === 'admin' ? `<button class="set-link" type="button" data-act="open-admin-users">${icon('people')}<span class="set-link-k">Người dùng</span>${icon('chev-r', 'set-chev')}</button>` : ''}
       <button class="set-link" type="button" data-act="onboard-again">${icon('info')}<span class="set-link-k">Xem lại hướng dẫn</span></button>
+      ${versionHTML()}
     </div></section>
     <section class="group"><div class="group-box">
       <button class="set-link set-link--danger" type="button" data-act="logout">${icon('logout')}<span class="set-link-k">Đăng xuất</span></button>

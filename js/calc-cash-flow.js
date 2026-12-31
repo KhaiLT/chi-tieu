@@ -1,5 +1,5 @@
 import { sumAmount } from './format.js';
-import { isMyDebt } from './calc-debt.js';
+import { isMyDebt, repayAccountOf } from './calc-debt.js';
 import { isReconcileTx } from './calc-account-balances.js';
 import { cardNames } from './calc-credit-cards.js';
 
@@ -39,7 +39,7 @@ export function accountFlow(name, { tx = [], debts = [], payments = [], transfer
     { kind: 'card', label: 'Trả thẻ tín dụng', amount: sumAmount(payments.filter((p) => p.nguon === name && keep(p))) },
     ...groupBy(outof, 'den').map((g) => ({ kind: 'to', label: `Sang ${g.name}`, amount: g.amount })),
     { kind: 'lend', label: 'Cho vay, trả trước cho người khác', amount: sumAmount(debts.filter((d) => !isMyDebt(d) && d.nguon === name && keep(d))) },
-    { kind: 'repay', label: 'Trả nợ', amount: sumAmount(mine.filter((d) => d.nguon === name && d.da_tra && keep({ ngay: d.ngay_tra }))) },
+    { kind: 'repay', label: 'Trả nợ', amount: sumAmount(mine.filter((d) => repayAccountOf(d) === name && d.da_tra && keep({ ngay: d.ngay_tra }))) },
   ].filter((l) => l.amount > 0);
   const totalIn = total(ins);
   const totalOut = total(outs);

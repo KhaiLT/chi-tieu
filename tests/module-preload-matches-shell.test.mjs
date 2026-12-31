@@ -15,3 +15,8 @@ test('modulepreload trong index.html khớp các file .js trong SHELL của sw.j
     .map((f) => `js/${f}`).filter((f) => f !== 'js/demo-seed.js' && f !== 'js/demo-sample-data.js').sort();
   assert.deepEqual(shellJs, onDisk, 'mọi module của app đều được cache để chạy offline');
 });
+
+test('số phiên bản hiện trong Cài đặt khớp VERSION của sw.js', () => {
+  const shell = read('sw.js').match(/const VERSION = 'chi-tieu-([\d.]+)'/)[1];
+  assert.equal(read('js/app-version.js').match(/'([\d.]+)'/)[1], shell);
+});

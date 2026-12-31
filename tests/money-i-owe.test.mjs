@@ -147,14 +147,62 @@ test('trả lại khoản "trả hộ": lưu tài khoản thật đã trả, tr�
   const undoPay = markPaid(state.debts.map((d) => d.id), 'TEC');
   assert.deepEqual([shown().nguon, shown().tra_ho], ['TEC', 'Minh trả hộ']);
   assert.equal(state.tx[0].nguon, 'Minh trả hộ', 'dữ liệu gốc giữ nguyên để số dư không bị trừ hai lần');
-  assert.deepEqual([balance('TEC'), balance('BIDV')], [4700000, 5000000], 'tiền vay vẫn trừ lại nơi đã nhận');
+  assert.deepEqual([balance('TEC'), balance('BIDV')], [3700000, 6000000], 'vay vào BIDV, trả cả hai khoản bằng TEC');
   const sources = bySource({ ...state, tx: withRepaidSource(state.tx, state.debts) }, '2026-12', ['TEC', 'BIDV']);
   assert.deepEqual(sources.map((x) => [x.nguon, x.total]), [['TEC', 300000], ['BIDV', 0]]);
 
   const undoMove = updateTx(state.tx[0].id, { nguon: 'BIDV' });
-  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['BIDV', 5000000, 4700000]);
+  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['BIDV', 4000000, 5700000]);
   undoMove();
-  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['TEC', 4700000, 5000000]);
+  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['TEC', 3700000, 6000000]);
   undoPay();
   assert.deepEqual([shown().nguon, state.debts[0].nguon], ['Minh trả hộ', 'BIDV']);
+});
+
+test('khoản đã trả gom theo tháng trả, mới nhất trước, tách tiền thu và tiền trả', async () => {
+  const { paidByMonth } = await import('../js/calc-debt.js');
+  const months = paidByMonth([
+    { ...lent, da_tra: true, ngay_tra: '2026-11-30' },
+    { ...paidFor, da_tra: true, ngay_tra: '2026-12-02 09:00:00' },
+    { ...borrowed, da_tra: true, ngay_tra: '2026-12-20 09:00:00' }, debt('n9', 'cho_vay', 1),
+  ]);
+  assert.deepEqual(months.map((m) => [m.ym, m.items.map((d) => d.id), m.received, m.repaid]),
+    [['2026-12', ['n3', 'n2'], 0, 2300000], ['2026-11', ['n1'], 500000, 0]]);
+});
+
+test('xoá khoản đã trả: số dư giữ nguyên dù nhập số dư lúc nào, khoản chi còn lại với tài khoản đã trả; hoàn tác đủ', async () => {
+  const { state } = await import('../js/store.js');
+  const { deletePaidDebts } = await import('../js/debt-cleanup.js');
+  const { balances } = await import('../js/credit-cards.js');
+  const cases = ['2026-12-01 00:00:00', '2026-12-21 00:00:00', '2026-12-31 00:00:00'];
+  for (const luc of cases) {
+    state.settings = { ...state.settings, danh_sach_nguon: 'TK, TEC', the_tin_dung: '', so_du: `TK | 5000000 | ${luc}\nTEC | 3000000 | ${luc}` };
+    state.tx = [{ id: 't1', ngay: '2026-12-20', so_tien: 300000, nhom: 'Ăn uống', nguon: 'Minh trả hộ', ghi_chu: '', co_dinh: false, nhom_bill: '', tao_luc: '2026-12-20 12:00:00' }];
+    state.debts = [
+      { ...paidFor, nhom_bill: 't1', nguon: 'TEC', da_tra: true, ngay_tra: '2026-12-25 09:00:00' },
+      { ...borrowed, nhom_bill: 'tra_tu:TEC', da_tra: true, ngay_tra: '2026-12-25 09:00:00' },
+      { ...lent, da_tra: true, ngay_tra: '2026-12-26' }, debt('n8', 'cho_vay', 70000),
+    ];
+    const snapshot = () => structuredClone({ tx: state.tx, debts: [...state.debts].sort((a, b) => a.id.localeCompare(b.id)), so_du: state.settings.so_du });
+    const now = () => balances().map((b) => [b.nguon, b.current]);
+    const [start, money] = [snapshot(), now()];
+    const { count, undo } = deletePaidDebts(state.debts.map((d) => d.id));
+    assert.equal(count, 3, 'khoản chưa trả không bị xoá');
+    assert.deepEqual(state.debts.map((d) => d.id), ['n8']);
+    assert.deepEqual(state.tx.map((t) => [t.id, t.nguon]), [['t1', 'TEC']]);
+    assert.deepEqual(now(), money, `số dư nhập lúc ${luc}`);
+    undo();
+    assert.deepEqual(snapshot(), start);
+  }
+});
+
+test('khoản trả trước bằng thẻ còn trong dư nợ thẻ thì chưa cho xoá', async () => {
+  const { state } = await import('../js/store.js');
+  const { deletePaidDebts } = await import('../js/debt-cleanup.js');
+  const { todayISO } = await import('../js/format.js');
+  state.settings = { ...state.settings, danh_sach_nguon: 'TK', the_tin_dung: 'c1 | VIB | 5 | 55 | 10 | 30000000 | xanh | VIB |  | ' };
+  state.tx = [];
+  state.debts = [{ ...lent, nguon: 'VIB', ngay: todayISO(), da_tra: true, ngay_tra: todayISO() }];
+  const { count, kept } = deletePaidDebts(['n1']);
+  assert.deepEqual([count, kept, state.debts.length], [0, 1, 1]);
 });

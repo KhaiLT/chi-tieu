@@ -78,11 +78,24 @@ export function debtorGroups(debts, today = todayISO(), { mine = false } = {}) {
     .sort((a, b) => b.total - a.total);
 }
 
-export function recentlyPaid(debts, limit = 20) {
-  return debts.filter((d) => d.da_tra)
+const REPAID_FROM = 'tra_tu:';
+export const repaidFromMark = (d, account) => (account && account !== d.nguon ? REPAID_FROM + account : '');
+export const repayAccountOf = (d) => (d.loai === 'di_vay' && String(d.nhom_bill || '').startsWith(REPAID_FROM)
+  ? d.nhom_bill.slice(REPAID_FROM.length) : d.nguon || '');
+
+export function paidByMonth(debts) {
+  const months = new Map();
+  debts.filter((d) => d.da_tra)
     .sort((a, b) => String(b.ngay_tra || '').localeCompare(String(a.ngay_tra || ''))
       || String(b.tao_luc).localeCompare(String(a.tao_luc)))
-    .slice(0, limit);
+    .forEach((d) => {
+      const ym = String(d.ngay_tra || '').slice(0, 7);
+      const month = months.get(ym) || { ym, items: [], received: 0, repaid: 0 };
+      month.items.push(d);
+      month[isMyDebt(d) ? 'repaid' : 'received'] += d.so_tien;
+      months.set(ym, month);
+    });
+  return [...months.values()];
 }
 
 const KIND_LABELS = { cho_vay: 'Cho vay', tra_ho: 'Trả hộ', di_vay: 'Vay tiền' };

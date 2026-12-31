@@ -28,7 +28,7 @@ function matches(r, q) {
 
 export function rowHTML(r) {
   const unsaved = isRejected('tx', r.id);
-  const meta = (unsaved ? `${REJECTED_TAG} ` : '') + [r.nhom, r.nguon, r.tra_ho].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
+  const meta = (unsaved ? `${REJECTED_TAG} ` : '') + [r.nhom, r.nguon].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
   return `<li class="swipe" data-id="${esc(r.id)}">
     <div class="swipe-under swipe-under--del" aria-hidden="true">Xoá${icon('trash')}</div>
     <button class="swipe-face tx" type="button" data-act="edit-tx" data-id="${esc(r.id)}"

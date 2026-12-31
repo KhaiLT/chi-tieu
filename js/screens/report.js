@@ -21,7 +21,7 @@ const newestFirst = (a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).
 function expenseHTML(r) {
   const title = r.ghi_chu || r.nhom;
   return `<li class="rank-tx"><span class="rank-tx-date">${fmtDayMonth(r.ngay)}</span>
-    <span class="rank-tx-main">${esc(title)}${r.nguon ? `<small>${esc([r.nguon, r.tra_ho].filter(Boolean).join(' · '))}</small>` : ''}</span>${money(r.so_tien)}</li>`;
+    <span class="rank-tx-main">${esc(title)}${r.nguon ? `<small>${esc(r.nguon)}</small>` : ''}</span>${money(r.so_tien)}</li>`;
 }
 
 function categoryHTML(nhom, txs, summary) {

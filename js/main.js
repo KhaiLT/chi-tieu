@@ -7,7 +7,7 @@ import {
 import { $, $$, initActs, onAct } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { initToast, toast } from './ui/toast.js';
-import { initSheet, closeSheet } from './ui/sheet.js';
+import { initSheet, closeSheet, isSheetOpen } from './ui/sheet.js';
 import { initHelp } from './ui/help-tip.js';
 import { initAddSheet, openAdd } from './sheets/add-sheet.js';
 import { openCards } from './sheets/quick-cards-sheet.js';
@@ -135,6 +135,18 @@ function checkDayChange() {
   notify();
 }
 
+function reloadWhenIdle() {
+  if (isSheetOpen()) { setTimeout(reloadWhenIdle, 1000); return; }
+  saveNow();
+  location.reload();
+}
+
+function checkForUpdateOnReturn(registration) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') registration.update().catch(() => {});
+  });
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   // Có bản mới đã cài xong → tải lại trang một lần để dùng trọn bộ file mới
@@ -143,14 +155,13 @@ function registerServiceWorker() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || reloaded) return;
     reloaded = true;
-    saveNow();
-    location.reload();
+    reloadWhenIdle();
   });
   // Chạm thông báo khi app đang mở: service worker gửi link (#the-tin-dung/…) sang trang
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type === 'open' && String(e.data.hash).startsWith('#')) location.hash = e.data.hash;
   });
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Không đăng ký được service worker', e));
+  navigator.serviceWorker.register('sw.js').then(checkForUpdateOnReturn).catch((e) => console.warn('Không đăng ký được service worker', e));
 }
 
 async function boot() {

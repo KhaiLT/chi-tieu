@@ -15,6 +15,7 @@ import {
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
 import { planDraft, planBody, planPatch } from './settings-plan.js';
+import { checkForUpdate } from './settings-version.js';
 import { markLowMoney, clearLowMoney } from './settings-low-money.js';
 import { reminderLabel } from '../card-reminders.js';
 import { calendarState } from '../card-calendar.js';
@@ -216,6 +217,7 @@ export function initSettings() {
       drawEditor(id);
       $(`#${id}`).closest('details').scrollIntoView({ block: 'start' });
     },
+    'app-update': checkForUpdate,
     'sync-reload': async () => { const ok = await refresh(); toast(ok ? 'Đã tải dữ liệu mới nhất' : 'Chưa tải được, kiểm tra kết nối'); },
   });
 }

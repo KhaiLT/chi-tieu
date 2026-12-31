@@ -175,6 +175,50 @@ await step('Cài đặt: danh sách tóm tắt → sheet Kế hoạch → lưu �
   assert.match(await p.$eval('.plan-bar', (el) => el.getAttribute('aria-label')), /trên 18tr được tiêu/);
 });
 
+await step('Đã trả: gom theo tháng, xoá một khoản hoặc cả tháng, số dư giữ nguyên, hoàn tác được', async () => {
+  const p = await open('demo&screen=debts', { today: '2026-12-10' });
+  const balances = () => p.evaluate(async () => (await import('/js/core.js')).balances().map((b) => b.current));
+  await p.evaluate(async () => {
+    const c = await import('/js/core.js');
+    c.addMyDebt({ kind: 'di_vay', nguoi: 'Tú', so_tien: 2000000, nguon: 'Tài khoản chính', ngay: c.todayISO() });
+  });
+  await pause(400);
+  await openSheetBy(p, '[data-act=pay-all][data-key="me:tú"]');
+  await p.click('[data-act=repay-from][data-src="Tiền mặt"]');
+  await pause(600);
+  assert.match(await text(p, '#toast-msg'), /Đã trả Tú hết 2tr từ Tiền mặt/, 'khoản vay cũng chọn được tài khoản trả');
+  const money = await balances();
+  assert.deepEqual(await p.$$eval('.paid-month > summary', (els) => els.map((e) => e.innerText.match(/Tháng \d+\/\d+ · \d+ khoản/)[0])), ['Tháng 12/2026 · 2 khoản', 'Tháng 11/2026 · 1 khoản']);
+  await p.$eval('.paid-month > summary', (el) => { el.scrollIntoView({ block: 'center' }); el.click(); });
+  await p.$eval('.paid-month [data-act=paid-detail]', (el) => el.click());
+  await p.waitForSelector('.sheet.is-open');
+  await pause(450);
+  assert.match(await text(p, '.sheet'), /Bạn trả Tú 2\.000\.000đ[\s\S]*từ Tiền mặt/);
+  await p.click('[data-act=paid-delete]');
+  await pause(600);
+  assert.match(await text(p, '#toast-msg'), /Đã xoá 1 khoản/);
+  assert.doesNotMatch(await text(p, '.paid-list'), /Tú/);
+  assert.deepEqual(await balances(), money, 'xoá không đổi số dư');
+  await pause(700);
+  await p.click('#toast-undo');
+  await pause(500);
+  assert.match(await text(p, '.paid-list'), /Tú/);
+  assert.deepEqual(await balances(), money);
+  await p.$eval('.paid-month [data-act=paid-month-delete]', (el) => el.click());
+  await pause(500);
+  assert.doesNotMatch(await text(p, '.paid-list'), /Tú/);
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Cài đặt: hiện phiên bản đang chạy', async () => {
+  const p = await open('demo&screen=settings');
+  const { APP_VERSION } = await import(`file://${ROOT}js/app-version.js`);
+  assert.match(await text(p, '[data-act=app-update]'), new RegExp(`Phiên bản ${APP_VERSION}$`));
+  await p.$eval('[data-act=app-update]', (el) => el.click());
+  await pause(400);
+  assert.match(await text(p, '#toast-msg'), new RegExp(APP_VERSION));
+});
+
 await step('Cài đặt: gõ 500 ở ô tiền đủ số thì hỏi lại trước khi lưu; bấm lần nữa mới lưu', async () => {
   const p = await open('demo&screen=settings');
   await openSheetBy(p, '[data-act=set-open][data-kind=plan]');
@@ -592,7 +636,7 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   assert.equal(await p.$('#my-debts'), null);
   await p.click('.tab[data-route="lich-su"]');
   await pause(600);
-  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Tiền mặt · Lan trả hộ/, 'khoản chi hiện tài khoản đã trả');
+  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Tiền mặt/, 'khoản chi hiện tài khoản đã trả');
   const lan = await p.evaluateHandle(() => [...document.querySelectorAll('[data-act=edit-tx]')].find((b) => b.innerText.includes('Lan trả hộ')));
   await lan.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await lan.click();
@@ -600,7 +644,7 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   await p.select('#d-nguon', 'Tài khoản chính');
   await p.click('#d-save');
   await pause(700);
-  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Tài khoản chính · Lan trả hộ/, 'chọn nhầm thì đổi được');
+  assert.match(await text(p, '#v-lich-su'), /Lan trả hộ Ăn trưa · Tài khoản chính/, 'chọn nhầm thì đổi được');
 
   await p.click('.tab[data-route="tong-quan"]');
   await pause(700);
