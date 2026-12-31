@@ -23,7 +23,7 @@ export function todayHTML(d) {
   const say = `Hôm nay ${over ? `đã vượt ${fmtShort(-d.leftToday)}` : `còn được tiêu ${fmtShort(d.leftToday)}`} trên mức ${fmtShort(d.base)}`
     + `${d.tomorrow === null ? '' : `. Mai được khoảng ${fmtShort(d.tomorrow)} mỗi ngày`}.`;
   return `<section class="today${over ? ' is-over' : ''}" aria-label="${say}">
-    <div class="today-top" aria-hidden="true"><span class="eyebrow">Hôm nay</span><span class="today-days">${d.daysLeft} ngày nữa</span></div>
+    <div class="today-top" aria-hidden="true"><span class="eyebrow">Hôm nay</span>${d.tomorrow === null ? '' : `<span class="today-days">${d.daysLeft} ngày nữa</span>`}</div>
     <p class="today-num" aria-hidden="true"><span id="today-num">${main}</span><span class="today-of">/ ${fmtShort(d.base)}</span></p>
     <div class="today-bar" style="--p:${p.toFixed(3)}" aria-hidden="true"><i></i></div>
     <p class="today-next" aria-hidden="true">${next}</p>

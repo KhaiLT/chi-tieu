@@ -110,7 +110,7 @@ function save() {
   const r = upsertCard({ ...card, ten, viet_tat: f.viet_tat.trim() || autoShort(ten) });
   closeSheet();
   back();
-  toast(`${f.id ? 'Đã lưu' : 'Đã thêm'} thẻ <b>${esc(ten)}</b>`, { undo: r.undo, ms: 4000 });
+  toast(`${f.id ? 'Đã lưu' : 'Đã thêm'} thẻ <b>${esc(ten)}</b>`, { undo: r.undo });
 }
 
 /** @param {string|null} id thẻ cần sửa (null = thêm mới) @param {{back?:Function}} opt mở lại màn trước khi xong */

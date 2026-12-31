@@ -39,10 +39,19 @@ export function rowHTML(r) {
     </button></li>`;
 }
 
+const searchText = () => stripAccents(query.trim());
+const matchingRows = () => applyFilters(viewRows(), filters).filter((r) => matches(r, searchText()));
+
+function redrawList(root) {
+  const rows = matchingRows();
+  $('#hist-list', root).innerHTML = listHTML();
+  $('#hist-status', root).textContent = rows.length ? `${rows.length} khoản, tổng ${fmtShort(sumAmount(rows))}` : 'Không có khoản nào khớp';
+}
+
 function listHTML() {
-  const q = stripAccents(query.trim());
+  const q = searchText();
   const narrowed = Boolean(q) || hasFilters(filters);
-  const rows = applyFilters(viewRows(), filters).filter((r) => matches(r, q))
+  const rows = matchingRows()
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).localeCompare(String(a.tao_luc)));
   if (!rows.length && hasFilters(filters)) {
     return `<div class="empty">${icon('search')}<h2>Không có khoản nào khớp bộ lọc</h2><p>Bỏ bớt điều kiện lọc${q ? ' hoặc từ tìm' : ''} để xem thêm.</p>
@@ -71,14 +80,14 @@ export function renderHistory(root) {
         <div class="search-box">${icon('search')}<label class="sr-only" for="hist-q">Tìm giao dịch</label>
           <input class="input" id="hist-q" type="search" placeholder="Tìm: cà phê, shopee, 35K…" autocomplete="off" enterkeyhint="search"></div>
         <div class="chip-row hist-filters" id="hist-filters" role="group" aria-label="Bộ lọc"></div>
-      </div><div id="hist-list" tabindex="-1"></div>`;
-    $('#hist-q', root).addEventListener('input', (e) => { query = e.target.value; $('#hist-list', root).innerHTML = listHTML(); });
+      </div><p class="sr-only" id="hist-status" role="status"></p><div id="hist-list" tabindex="-1"></div>`;
+    $('#hist-q', root).addEventListener('input', (e) => { query = e.target.value; redrawList(root); });
     $('#hist-filters', root).addEventListener('change', (e) => {
       const key = e.target.dataset.filter;
       if (!key) return;
       filters = { ...filters, [key]: e.target.value };
       showChosenFilter(e.target);
-      $('#hist-list', root).innerHTML = listHTML();
+      redrawList(root);
     });
   }
   if (filtersYm !== view.ym) { filters = { ...filters, ngay: '' }; filtersYm = view.ym; }
@@ -95,9 +104,8 @@ function renderFilters(root) {
 function clearFilters(root) {
   filters = emptyFilters();
   renderFilters(root);
-  const list = $('#hist-list', root);
-  list.innerHTML = listHTML();
-  list.focus({ preventScroll: true });
+  redrawList(root);
+  $('#hist-list', root).focus({ preventScroll: true });
 }
 
 function exportCSV() {
