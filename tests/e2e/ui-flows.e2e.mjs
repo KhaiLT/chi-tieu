@@ -708,8 +708,21 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   const all = await count();
   const firstValue = (sel) => p.$eval(`${sel} option:nth-child(2)`, (o) => [o.value, Number(o.textContent.split('·').pop())]);
   const [nhom, nNhom] = await firstValue('#hf-nhom');
+  await p.focus('#hf-nhom');
+  await p.evaluate(() => {
+    window.pickedSelect = document.querySelector('#hf-nhom');
+    window.selectFocusCalls = 0;
+    const nativeFocus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function focus(...args) {
+      if (this.tagName === 'SELECT') window.selectFocusCalls += 1;
+      return nativeFocus.apply(this, args);
+    };
+  });
   await p.select('#hf-nhom', nhom);
   await pause(150);
+  assert.equal(await p.evaluate(() => window.pickedSelect.isConnected), true, 'ô chọn không bị thay khi vừa chọn xong');
+  assert.equal(await text(p, '.chip:has(#hf-nhom) .chip-v'), nhom);
+  assert.equal(await p.$eval('.chip:has(#hf-nhom)', (el) => el.classList.contains('is-on')), true);
   assert.equal(await count(), nNhom, 'số khoản khớp đúng số ghi trong lựa chọn');
   assert.match(await text(p, '.hist-sum'), /khoản khớp Bỏ lọc/);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'chọn xong tiêu điểm ở lại chip');
@@ -725,7 +738,9 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   await p.click('.hist-sum [data-act=hist-clear]');
   await pause(150);
   assert.equal(await count(), all, 'bỏ lọc thì hiện lại đủ');
-  assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'bỏ lọc xong tiêu điểm ở chip đầu');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'hist-list', 'bỏ lọc xong tiêu điểm ở danh sách');
+  assert.equal(await text(p, '.chip:has(#hf-nhom)').then((t) => t.startsWith('Danh mục')), true);
+  assert.equal(await p.evaluate(() => window.selectFocusCalls), 0, 'không tự focus ô chọn, nếu không bảng chọn bật lại');
   const [src, nSrc] = await firstValue('#hf-nguon');
   await p.select('#hf-nguon', src);
   await p.select('#hf-ngay', day);
@@ -735,6 +750,42 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   assert.equal(await p.$eval('#hf-ngay', (el) => el.value), '', 'sang tháng khác thì bỏ lọc ngày');
   assert.equal(await p.$eval('#hf-nguon', (el) => el.value), src, 'lọc trả bằng giữ nguyên');
   assert.ok(nSrc > 0);
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Báo cáo: chạm danh mục ở "Vượt ngân sách" / "Tiền đi đâu" mở các khoản chi kèm ngày, tổng khớp', async () => {
+  const p = await open('demo', { today: '2026-12-20' });
+  await p.evaluate(async () => {
+    const { state } = await import('./js/core.js');
+    const spent = state.tx.find((r) => r.ngay.startsWith('2026-12')).nhom;
+    state.budgets = state.budgets.map((b) => (b.nhom === spent ? { ...b, ngan_sach_thang: 1000 } : b));
+    (await import('./js/screens/report.js')).openReport('2026-12');
+  });
+  await pause(450);
+  const items = await p.$$('.sheet .rank-item');
+  const sections = await p.$$eval('.sheet .rank', (els) => els.map((el) => el.querySelectorAll('.rank-item').length));
+  assert.equal(sections.length, 2);
+  assert.ok(sections.every((n) => n > 0));
+  assert.equal(await p.$$eval('.sheet .rank-item[open]', (els) => els.length), 0, 'mặc định thu gọn');
+  for (const item of items) {
+    await item.$eval('summary', (el) => el.scrollIntoView({ block: 'center' }));
+    await (await item.$('summary')).click();
+    const got = await item.evaluate((el) => {
+      const amount = (node) => Number(node.textContent.replace(/[^\d]/g, ''));
+      const rows = [...el.querySelectorAll('.rank-tx')];
+      return {
+        open: el.open,
+        category: el.dataset.category,
+        visible: rows.length > 0 && rows.every((x) => x.checkVisibility({ contentVisibilityAuto: true })),
+        dated: rows.every((x) => /^\d+\/12$/.test(x.querySelector('.rank-tx-date').textContent)),
+        total: rows.reduce((a, x) => a + amount(x.querySelector('.money')), 0),
+        overflow: el.scrollWidth > el.clientWidth,
+      };
+    });
+    const expected = await p.evaluate(async (nhom) => (await import('./js/core.js')).state.tx
+      .filter((r) => r.nhom === nhom && r.ngay.startsWith('2026-12')).reduce((a, r) => a + r.so_tien, 0), got.category);
+    assert.deepEqual(got, { open: true, category: got.category, visible: true, dated: true, total: expected, overflow: false });
+  }
   assert.deepEqual(p.errors, []);
 });
 
