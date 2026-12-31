@@ -3,12 +3,11 @@ import { icon } from '../js/ui/icons.js';
 import { readout } from '../js/ui/dom.js';
 import { suggestHTML, amountFieldHTML, bindAmountField } from '../js/ui/amount-field.js';
 import { selectChip, dateChip } from '../js/ui/parts.js';
-import { gaugeHTML } from '../js/screens/overview.js';
 import { budRow } from '../js/screens/overview-sections.js';
 import { rowHTML } from '../js/screens/history.js';
 import { cardHTML } from '../js/screens/debts.js';
 import { todayISO, addDays } from '../js/core.js';
-import { todayHTML } from '../js/screens/overview-today.js';
+import { todayHero, periodCardHTML } from '../js/screens/overview-today.js';
 
 const COLORS = [
   ['--bg', 'Nền xám sáng'], ['--surface', 'Bề mặt thẻ'], ['--surface-2', 'Bề mặt chìm'], ['--raised', 'Sheet'],
@@ -75,7 +74,8 @@ function library() {
   const debtor = { nguoi: 'Minh', total: 600000, items: [
     { id: 'd1', ngay: addDays(T, -12), so_tien: 300000, loai: 'chia_bill', ghi_chu: 'Nướng Gogi', age: 12 },
     { id: 'd2', ngay: addDays(T, -4), so_tien: 300000, loai: 'chia_bill', ghi_chu: 'Lẩu Manwah', age: 4 }] };
-  const gauge = { phase: 'current', used: 7100000, allowed: 16000000, unpaidMonth: 0, txs: [], dayNum: 9, dim: 31 };
+  const period = { phase: 'current', used: 7100000, allowed: 16000000, unpaidMonth: 0, txs: [], remaining: 8900000, dayNum: 9, dim: 31, daysLeft: 23 };
+  const heroHTML = (h) => `<section class="hero"><p class="eyebrow">${h.label}</p><p class="hero-num${h.over ? ' is-over' : ''}" style="font-size:44px">${readout(h.value)}</p><p class="hero-sub">${h.sub}</p></section>`;
   const day = (spent) => ({ daysLeft: 23, base: 358000, spentToday: spent, leftToday: 358000 - spent, tomorrow: (8234000 - spent) / 22, carry: (8234000 - spent) / 22 - 358000 });
   return [
     card('Nút 1 chạm', '.qbtn', `<div class="qgrid" style="grid-template-columns:repeat(2,1fr)"><button class="qbtn"><span class="qbtn-name">Cà phê</span><span class="qbtn-amt money">35K</span></button>
@@ -92,8 +92,8 @@ function library() {
       <div class="suggest">${suggestHTML([{ value: 1500 , primary: true }, { value: 1500000 }, { value: 15000 }])}</div>`,
     'Đậm = số sẽ lưu. Chấm = số hay dùng của nhóm. Gõ "1,5" → đưa 1,5tr lên ngay sau.'),
     card('Ô số tiền', '.amt', amountFieldHTML({ id: 'lib-amt', value: 35000 }), 'Gõ theo nghìn; đuôi ".000đ" mờ bám sát số. Chỉ hiện dòng quy đổi khi gõ số lẻ.'),
-    card('Ô Hôm nay', '.today', `${todayHTML(day(135000))}${todayHTML(day(420000))}`,
-      'Mức hôm nay = còn lại đầu ngày ÷ số ngày còn lại, chốt suốt ngày. Dư thì mai tăng (+), vượt thì mai giảm (−, đỏ).'),
+    card('Số hôm nay', '.hero', `${heroHTML(todayHero(day(135000)))}${heroHTML(todayHero(day(420000)))}`,
+      'Mức hôm nay = còn lại đầu ngày ÷ số ngày còn lại, chốt suốt ngày. Vượt mức thì số chuyển đỏ; dư hay vượt đều chia lại cho các ngày sau.'),
     card('Quản lý thẻ ghi nhanh', '.cards', `<ul class="cards">
       <li class="card-row"><button class="card-main"><span class="card-txt"><span class="card-name">Cà phê</span><span class="card-sub">Cà phê, nước uống · Ví điện tử</span></span><b class="money">35K</b></button>
         <button class="icon-btn" aria-label="Xoá thẻ Cà phê">${icon('trash')}</button></li>
@@ -105,8 +105,8 @@ function library() {
       <button class="set-link">${icon('tally')}<span class="set-link-k">Thẻ ghi nhanh</span><span class="set-link-v">8 thẻ</span>${icon('chev-r', 'set-chev')}</button>
       <button class="set-link">${icon('tag')}<span class="set-link-k">Ngân sách nhóm</span><span class="set-link-v"><span class="is-over">vượt 1,2tr</span></span>${icon('chev-r', 'set-chev')}</button></div>`,
     'Một dòng = một giá trị tóm tắt. Chạm mở sheet sửa riêng phần đó, có nút Lưu và Hoàn tác.'),
-    card('Thanh đo', '.gauge', `<p class="hero-num" style="font-size:44px">${readout(8942000)}</p>${gaugeHTML(gauge, false)}`,
-      'Vạch chia như thước. Kim cam = kế hoạch đến hôm nay (khoản cố định tính trọn từ ngày 1); vượt thì cả thanh chuyển đỏ.'),
+    card('Cả tháng còn', '.period-card', periodCardHTML(period),
+      'Vạch cam = kế hoạch đến hôm nay (khoản cố định tính trọn từ ngày 1); vượt thì cả thanh chuyển đỏ.'),
     card('Thẻ nhóm', '.bud', `<ul class="buds">${budRow({ nhom: 'Mua online', spent: 1049000, budget: 1000000, left: -49000, level: 'over' }, 0.29)}
       ${budRow({ nhom: 'Cà phê, nước uống', spent: 415000, budget: 460000, left: 45000, level: 'warn' }, 0.29)}
       ${budRow({ nhom: 'Ăn trưa', spent: 540000, budget: 1890000, left: 1350000, level: 'ok' }, 0.29)}</ul>`,

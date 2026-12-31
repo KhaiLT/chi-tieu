@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monthStats, byCategory, bySource, monthReport, fixedStatus, toCSV, budgetLevel } from '../js/calc-month.js';
-import { streakInfo, quickButtons, lastSourceFor } from '../js/calc-habits.js';
+import { quickButtons, lastSourceFor } from '../js/calc-habits.js';
 import { splitBill, parseNames, debtorGroups, reminderText, knownPeople, recentlyPaid } from '../js/calc-debt.js';
 // Sheet lập từ bản một người dùng: nhóm và nguồn riêng của chủ Sheet.
 import { OWNER_BUDGETS, OWNER_SETTINGS as DEFAULT_SETTINGS } from '../tools/dev-owner-sample-data.mjs';
@@ -89,13 +89,6 @@ test('CSV có tiêu đề và thoát dấu phẩy', () => {
   const [head, line] = csv.split('\n');
   assert.equal(head, 'ngay,so_tien,nhom,nguon,ghi_chu,co_dinh,nhom_bill');
   assert.equal(line, '2026-12-02,35000,"Cà phê, nước uống",Tiền mặt,"Trà ""sữa""",FALSE,');
-});
-
-test('chuỗi ngày ghi liên tục', () => {
-  const data = { tx: [tx('2026-12-07', 1, 'a'), tx('2026-12-08', 1, 'a'), tx('2026-12-01', 1, 'a', 'x', { co_dinh: true, tao_luc: '2026-12-09 08:00:00' })], debts: [] };
-  assert.deepEqual(streakInfo(data, '2026-12-09'), { count: 2, loggedToday: false });
-  data.debts.push(debt('An', 1, '2026-12-09'));
-  assert.deepEqual(streakInfo(data, '2026-12-09'), { count: 3, loggedToday: true });
 });
 
 test('nút nhanh tự học đẩy tổ hợp lặp lại lên đầu', () => {

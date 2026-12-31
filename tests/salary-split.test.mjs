@@ -73,11 +73,11 @@ test('ghi lại trong cùng kỳ thay lượt cũ; hoàn tác trả lại lượ
   assert.equal(incomeFor(state.settings, '2026-12'), 18000000);
 });
 
-test('thẻ nhắc: hiện khi kỳ này chưa ghi lương, ẩn sau khi ghi hoặc bấm Để sau', () => {
+test('thẻ nhắc: hiện khi kỳ này chưa ghi lương, ẩn sau khi ghi hoặc bấm Để sau', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 1, 10) });
   reset();
-  state.settings = { ...state.settings, ngay_luong: Math.min(new Date().getDate(), 28) };
   const ym = salaryNudge();
-  assert.match(ym, /^\d{4}-\d{2}$/);
+  assert.equal(ym, '2026-12');
   recordSalary({ src: 'BIDV', amount: 1, parts: new Map(), ym });
   assert.equal(salaryNudge(), '');
   reset();

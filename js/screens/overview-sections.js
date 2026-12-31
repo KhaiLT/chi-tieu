@@ -1,8 +1,9 @@
 // Phần dưới của Tổng quan: ngân sách theo nhóm (nhóm cần chú ý lên đầu) và thống kê nguồn tiền.
-import { state, view, byCategory, bySource, sources, fmtShort, activePayday } from '../core.js';
+import { state, view, byCategory, bySource, sources, debtorGroups, fmtShort, activePayday } from '../core.js';
 import { periodWord } from '../ui/parts.js';
 import { esc, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { cashHTML } from '../sheets/credit-cards-sheet.js';
 
 export function budRow(r, t) {
   const left = r.budget > 0
@@ -41,6 +42,29 @@ export function budgetsHTML(s) {
   </section>`;
 }
 
+function creditAmount(s, cards) {
+  if (s.phase !== 'current' || !cards.length) return { value: s.credit, note: `Đã quẹt ${periodWord()} này` };
+  const pending = cards.reduce((a, x) => a + x.pending, 0);
+  return pending ? { value: pending, note: 'Chờ tất toán' }
+    : { value: cards.reduce((a, x) => a + x.accumulating, 0), note: 'Đang tích lũy' };
+}
+
+function cashRowHTML(s, pos) {
+  if (s.phase !== 'current') return '';
+  return pos ? cashHTML(pos)
+    : `<button class="mine-row" type="button" data-act="open-accounts">${icon('wallet')}<span>Theo dõi số dư từng tài khoản</span>${icon('chev-r')}</button>`;
+}
+
+export function myMoneyHTML(s, cards, pos) {
+  const credit = creditAmount(s, cards);
+  const people = debtorGroups(state.debts).length;
+  return `<section class="block" aria-labelledby="h-mine"><div class="block-head"><h2 id="h-mine">Tiền của tôi</h2></div>
+    <div class="mine">${cashRowHTML(s, pos)}
+      <button class="mine-row" type="button" data-act="open-credit">${icon('card')}<span>Thẻ tín dụng<small>${credit.note}</small></span>${money(credit.value)}${icon('chev-r')}</button>
+      <a class="mine-row" href="#no">${icon('people')}<span>Đang chờ thu<small>${people ? `${people} người` : 'Không ai nợ bạn'}</small></span>${money(s.owedAll)}${icon('chev-r')}</a>
+    </div></section>`;
+}
+
 const SHADES = [88, 58, 36, 22, 14];
 
 export function sourcesHTML(s) {
@@ -52,9 +76,9 @@ export function sourcesHTML(s) {
   const rows = colored.map((x) => `<li class="src">
       <i class="${x.credit ? 'is-credit' : ''}" style="--c:${x.c}" aria-hidden="true"></i>
       <span>${esc(x.nguon)}</span>${money(x.total, 'src-v')}</li>`).join('');
-  return `<section class="block" id="nguon" aria-labelledby="h-src">
-    <div class="block-head"><h2 id="h-src">Nguồn tiền</h2><span class="small">đã chi ${fmtShort(s.spent)}</span></div>
-    <div class="src-bar" aria-hidden="true">${bar}</div>
-    <ul class="srcs">${rows}</ul>
-  </section>`;
+  return `<details class="more by-source" data-key="by-source">
+    <summary><span>Chi theo nguồn tiền<small>đã chi ${fmtShort(s.spent)}</small></span>${icon('chev-d')}</summary>
+    <div class="by-source-body"><div class="src-bar" aria-hidden="true">${bar}</div>
+    <ul class="srcs">${rows}</ul></div>
+  </details>`;
 }

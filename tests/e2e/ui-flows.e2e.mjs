@@ -60,7 +60,7 @@ async function step(name, fn) {
 }
 
 await step('1 chạm: lưu ngay, số còn được tiêu giảm, Hoàn tác trả lại', async () => {
-  const p = await open();
+  const p = await open('demo', { today: '2026-12-10' });
   const before = num(await text(p, '#hero-num'));
   await openSheetBy(p, '.tab-add');
   const amt = num(await text(p, '.qbtn .qbtn-amt')) * 1000;
@@ -172,7 +172,7 @@ await step('Cài đặt: danh sách tóm tắt → sheet Kế hoạch → lưu �
   assert.match(await text(p, '[data-kind=plan]'), /18tr\/tháng/);
   await p.click('.tab[data-route="tong-quan"]');
   await pause(900);
-  assert.match(await text(p, '.gauge-legend'), /Được tiêu 18tr/);
+  assert.match(await p.$eval('.plan-bar', (el) => el.getAttribute('aria-label')), /trên 18tr được tiêu/);
 });
 
 await step('Cài đặt: thêm/bỏ nguồn trong sheet không mất bản nháp', async () => {
@@ -237,15 +237,15 @@ await step('Thẻ ghi nhanh: xoá + hoàn tác, sửa, thêm; lưới dùng đú
 
 await step('Hôm nay: ghi thêm làm số còn của ngày giảm đúng, mức ngày giữ nguyên', async () => {
   const p = await open('demo', { today: '2026-12-10' }); // cuối tháng mức ngày lên tới hàng triệu, hoặc không còn "ngày mai"
-  const of = await text(p, '.today-of');
-  const left = num(await text(p, '#today-num'));
+  const base = await text(p, '#today-base');
+  const left = num(await text(p, '#hero-num'));
   await openSheetBy(p, '.tab-add');
   await p.type('#q', 'cafe 30');
   await p.click('#q-save');
   await pause(1200);
-  assert.equal(await text(p, '.today-of'), of);
-  assert.equal(num(await text(p, '#today-num')), left - 30);
-  assert.match(await text(p, '.today-next'), /^Mai \d+K/);
+  assert.equal(await text(p, '#hero-label'), 'Hôm nay còn được tiêu');
+  assert.equal(await text(p, '#today-base'), base);
+  assert.equal(num(await text(p, '#hero-num')), left - 30000);
 });
 
 await step('Chuyển tháng và phím tắt #ghi', async () => {
@@ -265,7 +265,7 @@ const CARD_DUE_DAY = '2026-12-06';
 await step('Thẻ tín dụng: tất toán trừ số dư tài khoản, không cộng trùng chi tiêu tháng; hoàn tác', async () => {
   const p = await open('demo', { today: CARD_DUE_DAY });
   const hero = await text(p, '#hero-num');
-  assert.match(await text(p, '.readout-due'), /^Mùng 10: 1,4tr/);
+  assert.match(await text(p, '.nudge--due'), /^Techcombank mùng 10 Mùng 10: 1,4tr, còn 4 ngày/);
   const cashBefore = await text(p, '.cash-v');
   const balBefore = await p.evaluate(() => import('./js/core.js').then((m) => m.balances()[0].current));
   await openSheetBy(p, '[data-act=open-credit]');
@@ -278,10 +278,10 @@ await step('Thẻ tín dụng: tất toán trừ số dư tài khoản, không c
   await pause(800);
   assert.match(await text(p, '#toast-msg'), /Đã tất toán Techcombank mùng 10 · 1,4tr từ Tài khoản chính/);
   assert.equal(await text(p, '#hero-num'), hero, 'tất toán không làm đổi số còn được tiêu');
-  assert.equal(await p.$('.readout-due'), null, 'hết đếm ngược hạn trả');
+  assert.equal(await p.$('.nudge--due'), null, 'hết đếm ngược hạn trả');
   await p.click('#toast-undo');
   await pause(600);
-  assert.match(await text(p, '.readout-due'), /^Mùng 10: 1,4tr/, 'hoàn tác: kỳ lại chờ tất toán');
+  assert.match(await text(p, '.nudge--due'), /Mùng 10: 1,4tr/, 'hoàn tác: kỳ lại chờ tất toán');
   // Tất toán lại từ link thông báo (mở sẵn phần xác nhận), rồi xem chi tiết thẻ và số dư
   await p.evaluate(() => { location.hash = '#the-tin-dung/c_tcb/tra'; });
   await pause(600);
@@ -366,8 +366,9 @@ await step('Kỳ lương: ngày lương 10 → nút Tháng | Kỳ lương, kỳ 
   await pause(900);
   assert.match(await text(p, '.month-switch h1'), /^Kỳ 12/);
   assert.equal(await text(p, '.period-range'), '10/12 – 9/1');
-  assert.equal(await text(p, '.today-days'), '21 ngày nữa', '20/12 → 9/1');
-  const before = num(await text(p, '#hero-num'));
+  assert.equal((await text(p, '.plan-legend')).endsWith('còn 21 ngày'), true, '20/12 → 9/1');
+  const periodLeft = async () => Number((await text(p, '#period-left')).replace('tr', '').replace(',', '.'));
+  const before = await periodLeft();
   await p.click('[data-act=month][data-step="-1"]');
   await pause(300);
   assert.equal(await text(p, '.period-range'), '10/11 – 9/12');
@@ -383,7 +384,7 @@ await step('Kỳ lương: ngày lương 10 → nút Tháng | Kỳ lương, kỳ 
   await pause(600);
   await p.click('.tab[data-route="tong-quan"]');
   await pause(1200);
-  assert.equal(num(await text(p, '#hero-num')) - before, 2000000, 'lương kỳ này cao hơn mặc định 2tr');
+  assert.equal(Math.round((await periodLeft() - before) * 10), 20, 'lương kỳ này cao hơn mặc định 2tr');
   assert.deepEqual(p.errors, []);
 });
 
@@ -534,7 +535,7 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
 });
 
 await step('Tài khoản: chuyển tiền đổi số dư hai tài khoản mà không thành khoản chi; xoá được; đối soát ghi chi chưa rõ và nhập số dư mới', async () => {
-  const p = await open('demo');
+  const p = await open('demo', { today: '2026-12-10' });
   const hero = await text(p, '#hero-num');
   const bal = async (name) => num(await p.$eval(`[data-act=acct-recon][data-src="${name}"]`, (b) => b.closest('.acct').querySelector('.acct-v')?.textContent || ''));
   const openAccts = async () => {
@@ -867,6 +868,7 @@ await step('Màn hẹp: nhãn tab và nút Nợ một dòng, đủ ba chip lọc
 
 await step('Báo cáo: mở giữa tháng từ Tổng quan thì ghi tạm tính; đỏ chỉ khi chi vượt thu nhập; xem đủ danh mục vượt', async () => {
   const p = await open('demo', { today: '2026-12-15' });
+  await p.$eval('.report-link', (el) => el.scrollIntoView({ block: 'center' }));
   await openSheetBy(p, '.report-link');
   assert.match(await text(p, '.report-hero'), /Đang còn lại.*Tạm tính, còn 17 ngày/);
   const barIsRed = () => p.$eval('.report-split > i', (el) => el.classList.contains('is-over'));
@@ -891,6 +893,35 @@ await step('Báo cáo: mở giữa tháng từ Tổng quan thì ghi tạm tính;
   assert.match(await text(p, '.report-hero'), /Chi vượt thu nhập/);
   assert.equal(await barIsRed(), true);
   assert.deepEqual(p.errors, []);
+});
+
+await step('Tổng quan: số hôm nay, cả tháng, việc cần làm, ngân sách rồi mới tới Tiền của tôi; tháng cũ và lúc hết tiền dùng số cả tháng', async () => {
+  const p = await open('demo', { today: '2026-12-06' });
+  const order = await p.evaluate(() => ['.hero', '.period-card', '.todo', '.buds', '.mine', '.by-source'].map((sel) => document.querySelector(sel).getBoundingClientRect().top));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  const shown = num(await text(p, '#h-todo'));
+  assert.equal(await p.$$eval('.todo .nudge', (els) => els.length), shown);
+  assert.equal(await p.$eval('.todo li', (el) => el.classList.contains('nudge--due')), true, 'thẻ sắp tới hạn đứng đầu');
+  assert.doesNotMatch(await text(p, '#v-tong-quan'), /Chuỗi ghi/);
+  assert.equal(await p.$eval('.by-source', (el) => el.open), false);
+  await p.click('[data-act=month][data-step="-1"]');
+  await pause(300);
+  assert.match(await text(p, '#hero-label'), /Tháng này (còn dư|đã tiêu quá)/);
+  assert.equal(await p.$('.period-card'), null);
+  assert.match(await text(p, '.plan-legend'), /^Đã dùng/);
+  const over = await open('demo=over', { today: '2026-12-15' });
+  assert.equal(await text(over, '#hero-label'), 'Đã tiêu quá kế hoạch');
+  assert.equal(await over.$('.period-card'), null);
+  assert.equal(await over.$eval('.plan', (el) => el.classList.contains('is-over')), true);
+  const day = await open('demo', { today: '2026-12-15' });
+  await openSheetBy(day, '.tab-add');
+  await day.type('#q', 'cafe 900');
+  await day.click('#q-save');
+  await pause(1200);
+  assert.equal(await text(day, '#hero-label'), 'Hôm nay đã tiêu quá');
+  assert.equal(await day.$eval('#hero-num', (el) => el.classList.contains('is-over')), true);
+  assert.match(await text(day, '#h-period'), /Tháng này còn/);
+  assert.deepEqual([...p.errors, ...over.errors, ...day.errors], []);
 });
 
 await browser.close();
