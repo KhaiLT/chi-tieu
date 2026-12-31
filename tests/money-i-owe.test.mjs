@@ -131,3 +131,30 @@ test('thẻ 1 chạm không học khoản "trả hộ" (sẽ ghi thành chi thư
   const normal = quickButtons({ tx: [1, 2, 3].map((i) => ({ ...row(i), nguon: 'TK' })) }, ['Ăn uống'], '2026-12-30');
   assert.equal(normal.some((b) => b.ghi_chu === 'Minh trả hộ' && b.learned), true, 'đối chứng: nguồn thường thì vẫn học');
 });
+
+test('trả lại khoản "trả hộ": lưu tài khoản thật đã trả, trừ đúng số dư, khoản chi hiện tài khoản đó; đổi lại được', async () => {
+  const { state } = await import('../js/store.js');
+  const { addMyDebt, markPaid, updateTx } = await import('../js/actions.js');
+  const { withRepaidSource } = await import('../js/calc-debt.js');
+  const { bySource } = await import('../js/calc-month.js');
+  state.tx = []; state.debts = [];
+  addMyDebt({ kind: 'tra_ho', nguoi: 'Minh', so_tien: 300000, nguon: 'BIDV', ngay: '2026-12-30', nhom: 'Ăn uống' });
+  addMyDebt({ kind: 'di_vay', nguoi: 'Minh', so_tien: 1000000, nguon: 'BIDV', ngay: '2026-12-30' });
+  const shown = () => withRepaidSource(state.tx, state.debts)[0];
+  const balance = (nguon) => currentBalance({ nguon, so_du: 5000000, luc: '2020-01-01 00:00:00' }, state);
+  assert.equal(shown().nguon, 'Minh trả hộ', 'chưa trả thì chưa có tài khoản nào');
+
+  const undoPay = markPaid(state.debts.map((d) => d.id), 'TEC');
+  assert.deepEqual([shown().nguon, shown().tra_ho], ['TEC', 'Minh trả hộ']);
+  assert.equal(state.tx[0].nguon, 'Minh trả hộ', 'dữ liệu gốc giữ nguyên để số dư không bị trừ hai lần');
+  assert.deepEqual([balance('TEC'), balance('BIDV')], [4700000, 5000000], 'tiền vay vẫn trừ lại nơi đã nhận');
+  const sources = bySource({ ...state, tx: withRepaidSource(state.tx, state.debts) }, '2026-12', ['TEC', 'BIDV']);
+  assert.deepEqual(sources.map((x) => [x.nguon, x.total]), [['TEC', 300000], ['BIDV', 0]]);
+
+  const undoMove = updateTx(state.tx[0].id, { nguon: 'BIDV' });
+  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['BIDV', 5000000, 4700000]);
+  undoMove();
+  assert.deepEqual([shown().nguon, balance('TEC'), balance('BIDV')], ['TEC', 4700000, 5000000]);
+  undoPay();
+  assert.deepEqual([shown().nguon, state.debts[0].nguon], ['Minh trả hộ', 'BIDV']);
+});

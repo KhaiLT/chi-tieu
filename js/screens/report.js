@@ -1,5 +1,5 @@
 // Báo cáo cuối tháng / kỳ lương (sheet cao): để dành được bao nhiêu so với mục tiêu, tiền đi đâu, nhóm vượt nhiều nhất.
-import { state, view, monthStats, monthReport, byCategory, todayISO, fmtShort, fmtVND, activePayday, periodRange, inPeriod, fmtDayMonth } from '../core.js';
+import { state, view, monthStats, monthReport, byCategory, todayISO, fmtShort, fmtVND, activePayday, periodRange, inPeriod, fmtDayMonth, withRepaidSource } from '../core.js';
 import { periodWord } from '../ui/parts.js';
 import { esc, readout, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -21,7 +21,7 @@ const newestFirst = (a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).
 function expenseHTML(r) {
   const title = r.ghi_chu || r.nhom;
   return `<li class="rank-tx"><span class="rank-tx-date">${fmtDayMonth(r.ngay)}</span>
-    <span class="rank-tx-main">${esc(title)}${r.nguon ? `<small>${esc(r.nguon)}</small>` : ''}</span>${money(r.so_tien)}</li>`;
+    <span class="rank-tx-main">${esc(title)}${r.nguon ? `<small>${esc([r.nguon, r.tra_ho].filter(Boolean).join(' · '))}</small>` : ''}</span>${money(r.so_tien)}</li>`;
 }
 
 function categoryHTML(nhom, txs, summary) {
@@ -53,7 +53,7 @@ export function openReport(ym = view.ym) {
   const r = monthReport(state, ym, state.budgets, payday);
   const range = periodRange(ym, payday);
   const period = monthStats(state, ym, todayISO(), payday);
-  const txs = inPeriod(state.tx, range);
+  const txs = withRepaidSource(inPeriod(state.tx, range), state.debts);
   const [y, m] = ym.split('-');
   const title = `${periodWord()} ${Number(m)}/${y}`;
   const cats = byCategory(state, ym, state.budgets, payday).filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);

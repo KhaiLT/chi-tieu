@@ -50,6 +50,19 @@ export const isMyDebt = (d) => MY_DEBT_KINDS.includes(d?.loai);
 export const owedToMe = (debts = []) => debts.filter((d) => !isMyDebt(d));
 export const owedByMe = (debts = []) => debts.filter(isMyDebt);
 
+const PAID_FOR_ME = / trả hộ$/;
+
+export const repaidDebtOf = (tx, debts = []) => (PAID_FOR_ME.test(tx?.nguon || '')
+  ? debts.find((d) => d.loai === 'tra_ho' && d.da_tra && d.nguon && d.nhom_bill === tx.id) || null : null);
+
+export function withRepaidSource(rows, debts = []) {
+  const repaid = new Map(debts.filter((d) => d.loai === 'tra_ho' && d.da_tra && d.nguon).map((d) => [d.nhom_bill, d]));
+  return rows.map((r) => {
+    const d = PAID_FOR_ME.test(r.nguon || '') ? repaid.get(r.id) : null;
+    return d ? { ...r, nguon: d.nguon, tra_ho: r.nguon } : r;
+  });
+}
+
 /** Gom khoản chưa trả theo người, nhiều nhất đứng trước. Mặc định người nợ tôi; mine: những người tôi đang nợ. */
 export function debtorGroups(debts, today = todayISO(), { mine = false } = {}) {
   const m = new Map();

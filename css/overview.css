@@ -17,6 +17,7 @@
 .plan.is-over .plan-bar > i { background: var(--danger); }
 .plan-bar > b { position: absolute; top: -4px; bottom: -4px; left: calc(var(--p) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); }
 .plan-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); font-size: 0.875rem; color: var(--muted); }
+.plan-lent { margin-top: 2px; }
 .plan-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Cả tháng / kỳ còn bao nhiêu */

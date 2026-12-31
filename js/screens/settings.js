@@ -15,6 +15,7 @@ import {
 } from './settings-sections.js';
 import { sourcesDraft, sourcesBody, sourcesPatch, sourceTaken } from './settings-sources.js';
 import { planDraft, planBody, planPatch } from './settings-plan.js';
+import { markLowMoney, clearLowMoney } from './settings-low-money.js';
 import { reminderLabel } from '../card-reminders.js';
 import { calendarState } from '../card-calendar.js';
 
@@ -129,6 +130,7 @@ function onInput(e) {
     if (t.dataset.k === 'nhom') f.autoNhom = false; // đã tự chọn nhóm: thôi đoán theo tên
     if (t.dataset.k === 'ten' && f.autoNhom) autoGroup(f, t.dataset.fx);
   } else return;
+  if (draft.lowConfirmed) askAgainLater();
   if (t.dataset.fx) updateFixedRow(draft, Number(t.dataset.fx));
   totals();
 }
@@ -146,8 +148,19 @@ function patchFor(k) {
   return [lines === fixedLines(now.fixed) ? {} : { khoan_co_dinh: lines }, []];
 }
 
+function askAgainLater() {
+  draft.lowConfirmed = false;
+  clearLowMoney(sheetBody());
+  $('[data-act=set-save]').textContent = 'Lưu';
+}
+
 function save() {
   if (!draft) return;
+  if (!draft.lowConfirmed && markLowMoney(sheetBody(), draft.balTouched)) {
+    draft.lowConfirmed = true;
+    $('[data-act=set-save]').textContent = 'Vẫn lưu';
+    return;
+  }
   const [settings, budgets] = patchFor(kind);
   const undo = saveSettings(settings, budgets, cardUndoDefaults());
   closeSheet();

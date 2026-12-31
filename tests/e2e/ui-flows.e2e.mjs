@@ -175,6 +175,77 @@ await step('Cài đặt: danh sách tóm tắt → sheet Kế hoạch → lưu �
   assert.match(await p.$eval('.plan-bar', (el) => el.getAttribute('aria-label')), /trên 18tr được tiêu/);
 });
 
+await step('Cài đặt: gõ 500 ở ô tiền đủ số thì hỏi lại trước khi lưu; bấm lần nữa mới lưu', async () => {
+  const p = await open('demo&screen=settings');
+  await openSheetBy(p, '[data-act=set-open][data-kind=plan]');
+  await p.click('#s-save', { clickCount: 3 });
+  await p.type('#s-save', '500');
+  await p.click('[data-act=set-save]');
+  await pause(300);
+  assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true, 'chưa lưu');
+  assert.match(await text(p, '.money-low'), /Đang là 500đ.*500\.000đ/);
+  assert.equal(await text(p, '[data-act=set-save]'), 'Vẫn lưu');
+  await p.type('#s-save', '000');
+  assert.equal(await p.$('.money-low'), null, 'sửa số thì hết cảnh báo');
+  assert.equal(await text(p, '[data-act=set-save]'), 'Lưu');
+  await p.click('#s-save', { clickCount: 3 });
+  await p.type('#s-save', '500');
+  await p.click('[data-act=set-save]');
+  await pause(200);
+  await p.click('[data-act=set-save]');
+  await pause(600);
+  assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), false, 'đúng ý thì vẫn lưu được');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Đầu tháng chưa chi: Tổng quan vẫn có ngân sách, Lịch sử ẩn ô tìm và bộ lọc, dấu cộng cùng màu chữ nút', async () => {
+  const p = await open('demo=empty', { today: '2026-12-01' });
+  assert.match(await text(p, '.buds'), /Chưa chi khoản nào trong tháng này[\s\S]*\d+ danh mục/);
+  assert.equal(await p.$('.report-link'), null, 'chưa có gì để báo cáo');
+  await p.click('.tab[data-route="lich-su"]');
+  await pause(600);
+  assert.match(await text(p, '#hist-list'), /chưa có khoản nào/);
+  assert.equal(await p.$eval('.search', (el) => el.checkVisibility()), false);
+  const [plus, label, width] = await p.$eval('.empty .btn', (b) => {
+    const svg = b.querySelector('svg');
+    return [getComputedStyle(svg).color, getComputedStyle(b).color, svg.getBoundingClientRect().width];
+  });
+  assert.equal(plus, label);
+  assert.ok(width <= 24, `dấu cộng rộng ${width}px`);
+  await p.click('#v-lich-su [data-act=month][data-step="-1"]');
+  await pause(600);
+  assert.equal(await p.$eval('.search', (el) => el.checkVisibility()), true, 'tháng có khoản thì ô tìm hiện lại');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Tháng đã qua: không giao việc thêm khoản cố định, gọi đúng tên tháng, tiêu đề không tràn ở màn hẹp', async () => {
+  for (const query of ['demo', 'demo=error']) {
+    const p = await open(query, { today: '2027-01-12' });
+    await p.setViewport({ width: 320, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: false });
+    await p.evaluate(async () => {
+      const { state, saveSettings } = await import('/js/core.js');
+      const khoan_co_dinh = `${state.settings.khoan_co_dinh}\nGửi xe | 2700000 | Khác | Tiền mặt`;
+      saveSettings({ ...state.settings, khoan_co_dinh }, []);
+    });
+    await pause(400);
+    assert.match(await text(p, '.todo'), /khoản cố định chưa thêm/, 'tháng này thì vẫn nhắc');
+    await p.evaluate(() => document.querySelector('[data-act=month][data-step="-1"]').click());
+    await pause(400);
+    assert.match(await text(p, '.month-switch h1'), /Tháng 12\s*2026/);
+    assert.match(await text(p, '#hero-label'), /^Tháng 12 /);
+    assert.equal(await p.$('[data-act=add-fixed]'), null, 'tháng đã xong thì không nhắc nữa');
+    const [pill, head] = await p.evaluate(() => ['.vhead .sync', '.vhead'].map((q) => document.querySelector(q).getBoundingClientRect().right));
+    assert.ok(pill <= head + 1, `${query}: nút đồng bộ tràn ${pill - head}px`);
+    assert.deepEqual(p.errors, []);
+  }
+});
+
+await step('Tổng quan: tiền trả trước cho người khác được nói rõ ở phần cả tháng', async () => {
+  const p = await open('demo', { today: '2026-12-10' });
+  assert.match(await text(p, '.period-card .plan-lent'), /Đã trừ 600K trả trước, đang chờ thu/);
+  assert.deepEqual(p.errors, []);
+});
+
 await step('Cài đặt: thêm/bỏ nguồn trong sheet không mất bản nháp', async () => {
   const p = await open('demo&screen=settings');
   await openSheetBy(p, '[data-act=set-open][data-kind=sources]');
@@ -253,7 +324,7 @@ await step('Chuyển tháng và phím tắt #ghi', async () => {
   await p.click('[data-act=month][data-step="-1"]');
   await pause(200);
   assert.match(await text(p, '.month-switch h1'), /^Tháng \d+/);
-  assert.match(await text(p, '#hero-label'), /Tháng này/);
+  assert.match(await text(p, '#hero-label'), /^Tháng \d+ (còn dư|đã tiêu quá)/);
   await p.evaluate(() => { location.hash = '#ghi'; });
   await pause(500);
   assert.equal(await p.$eval('#sheet', (el) => el.classList.contains('is-open')), true);
@@ -509,10 +580,27 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Lan trả hộ/);
   await p.click('.tab[data-route="no"]');
   await pause(600);
-  await p.click('[data-act=pay-all][data-key="me:lan"]');
+  await openSheetBy(p, '[data-act=pay-all][data-key="me:lan"]');
+  assert.match(await text(p, '.sheet'), /Bạn trả bằng tài khoản nào/);
+  await p.click('[data-act=close-sheet]');
+  await pause(500);
+  assert.notEqual(await p.$('#my-debts'), null, 'đóng mà chưa chọn thì vẫn còn nợ');
+  await openSheetBy(p, '[data-act=pay-all][data-key="me:lan"]');
+  await p.click('[data-act=repay-from][data-src="Tiền mặt"]');
   await pause(700);
-  assert.match(await text(p, '#toast-msg'), /Đã trả Lan hết 250K/);
+  assert.match(await text(p, '#toast-msg'), /Đã trả Lan hết 250K từ Tiền mặt/);
   assert.equal(await p.$('#my-debts'), null);
+  await p.click('.tab[data-route="lich-su"]');
+  await pause(600);
+  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Tiền mặt · Lan trả hộ/, 'khoản chi hiện tài khoản đã trả');
+  const lan = await p.evaluateHandle(() => [...document.querySelectorAll('[data-act=edit-tx]')].find((b) => b.innerText.includes('Lan trả hộ')));
+  await lan.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await lan.click();
+  await pause(600);
+  await p.select('#d-nguon', 'Tài khoản chính');
+  await p.click('#d-save');
+  await pause(700);
+  assert.match(await text(p, '#v-lich-su'), /Ăn trưa · Tài khoản chính · Lan trả hộ/, 'chọn nhầm thì đổi được');
 
   await p.click('.tab[data-route="tong-quan"]');
   await pause(700);
@@ -906,7 +994,7 @@ await step('Tổng quan: số hôm nay, cả tháng, việc cần làm, ngân s�
   assert.equal(await p.$eval('.by-source', (el) => el.open), false);
   await p.click('[data-act=month][data-step="-1"]');
   await pause(300);
-  assert.match(await text(p, '#hero-label'), /Tháng này (còn dư|đã tiêu quá)/);
+  assert.match(await text(p, '#hero-label'), /Tháng 11 (còn dư|đã tiêu quá)/);
   assert.equal(await p.$('.period-card'), null);
   assert.match(await text(p, '.plan-legend'), /^Đã dùng/);
   const over = await open('demo=over', { today: '2026-12-15' });

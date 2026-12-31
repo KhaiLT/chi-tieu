@@ -306,9 +306,10 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 | Ví dụ | Bạn trả bữa trưa giúp, mình trả lại sau | Mượn 2 triệu |
 | Là khoản chi? | Có: ghi luôn khoản chi vào danh mục đã chọn, nguồn "Minh trả hộ" | Không |
 | Số dư tài khoản | Không đổi lúc ghi | Tăng ở tài khoản "Nhận vào" |
-| Khi trả | Trừ tài khoản "Trả lại bằng" | Trừ tài khoản "Nhận vào" |
+| Khi trả | App hỏi trả bằng tài khoản nào, chạm để trừ tài khoản đó | Trừ tài khoản "Nhận vào" |
 
 - Tab **Nợ** có thêm phần **Tôi đang nợ**: bấm "Tôi đã trả hết" hoặc vuốt thẻ sang phải khi đã trả.
+- Trả xong khoản "trả hộ", Lịch sử, báo cáo và Chi theo nguồn tiền hiện **tài khoản bạn đã trả** kèm "Minh trả hộ". Chọn nhầm thì mở khoản chi ở Lịch sử, đổi **Đã trả bằng**; số dư tính lại theo. Trong Google Sheet, tài khoản đã trả nằm ở cột `nguon` của bảng `CongNo`.
 - Phần còn nợ được trừ sẵn vào **Tiền khả dụng** (dòng "Đang nợ người khác"), không đụng tới "Còn được tiêu".
 - Chỉ chọn được tài khoản, không chọn thẻ tín dụng (thẻ không có số dư để trừ). Tài khoản đã nhập số dư đứng đầu danh sách.
 - Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.

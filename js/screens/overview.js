@@ -1,6 +1,6 @@
 // Màn Tổng quan: hôm nay còn được tiêu, cả tháng / kỳ còn bao nhiêu, việc cần làm, ngân sách, tiền của tôi, chi theo nguồn.
 import {
-  state, view, monthStats, isLoading, owedToMe, cardStatuses, cashPosition, todayISO, activePayday, inPeriod,
+  state, view, monthStats, isLoading, owedToMe, cardStatuses, cashPosition, todayISO, activePayday,
 } from '../core.js';
 import { $, countTo, readout, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -9,7 +9,7 @@ import { budgetsHTML, myMoneyHTML, sourcesHTML } from './overview-sections.js';
 import { todayHero, todayStats, periodHero, periodBarHTML, periodCardHTML } from './overview-today.js';
 import { todoHTML } from './overview-todo.js';
 
-function emptyHTML() {
+function firstUseHTML() {
   return `<div class="empty">${icon('ledger')}<h2>Chưa có khoản nào</h2>
     <button class="btn btn--primary" data-act="open-entry">${icon('plus')}Ghi khoản đầu tiên</button></div>`;
 }
@@ -31,7 +31,7 @@ export function renderOverview(root) {
   const h = showsToday ? todayHero(day) : periodHero(s, Boolean(day?.exhausted));
   const cards = isCurrent ? cardStatuses() : [];
   const pos = isCurrent ? cashPosition(cards) : null;
-  const isEmpty = !s.txs.length && isCurrent && !inPeriod(owedToMe(state.debts), s.period).length;
+  const isFirstUse = isCurrent && !state.tx.length && !owedToMe(state.debts).length;
   renderKeepingOpen(root, `${head}
     <section class="hero" aria-labelledby="hero-label">
       <p class="eyebrow" id="hero-label">${h.label}</p>
@@ -40,8 +40,8 @@ export function renderOverview(root) {
     </section>
     ${showsToday ? periodCardHTML(s) : periodBarHTML(s)}
     ${todoHTML(s, cards)}
-    ${isEmpty ? emptyHTML() : budgetsHTML(s)}
+    ${isFirstUse ? firstUseHTML() : budgetsHTML(s)}
     ${myMoneyHTML(s, cards, pos)}
-    ${isEmpty ? '' : sourcesHTML(s)}`);
+    ${sourcesHTML(s)}`);
   countTo($('#hero-num', root), h.value, `hero:${h.label}`);
 }

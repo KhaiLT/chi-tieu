@@ -7,6 +7,7 @@ import { openSheet, closeSheet } from '../ui/sheet.js';
 import { $, esc, money, readout, countTo, copyText, onAct, initial, renderKeepingOpen } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { syncPill, statusBanner, REJECTED_TAG } from '../ui/parts.js';
+import { payMyDebts } from '../sheets/repay-sheet.js';
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -16,8 +17,7 @@ const groupByKey = (k) => {
   const mine = k.startsWith('me:');
   return debtorGroups(state.debts, undefined, { mine }).find((g) => keyOf(g.nguoi, mine) === k);
 };
-const paidText = (nguoi, amount, mine, all = false) => (mine
-  ? `Đã trả <b>${esc(nguoi)}</b> ${all ? 'hết ' : ''}${amount}` : `<b>${esc(nguoi)}</b> đã trả ${all ? 'hết ' : ''}${amount}`);
+const paidText = (nguoi, amount, all = false) => `<b>${esc(nguoi)}</b> đã trả ${all ? 'hết ' : ''}${amount}`;
 
 function itemHTML(d, who, mine) {
   const desc = d.ghi_chu ? esc(d.ghi_chu) : debtKindLabel(d.loai);
@@ -57,7 +57,7 @@ function paidHTML() {
   return `<details class="more paid-list" data-key="paid">
     <summary><span>Đã trả gần đây · ${list.length}</span>${icon('chev-d')}</summary>
     <ul class="rows">${list.map((d) => `<li class="paid-row">
-      <span>${isMyDebt(d) ? `Bạn trả ${esc(d.nguoi)}` : esc(d.nguoi)} <span class="small muted">· ${esc(d.ghi_chu || debtKindLabel(d.loai))} · trả ${d.ngay_tra ? fmtDayMonth(String(d.ngay_tra).slice(0, 10)) : ''}</span></span>
+      <span>${isMyDebt(d) ? `Bạn trả ${esc(d.nguoi)}` : esc(d.nguoi)} <span class="small muted">· ${esc(d.ghi_chu || debtKindLabel(d.loai))} · trả ${d.ngay_tra ? fmtDayMonth(String(d.ngay_tra).slice(0, 10)) : ''}${isMyDebt(d) && d.nguon ? ` từ ${esc(d.nguon)}` : ''}</span></span>
       ${money(d.so_tien)}</li>`).join('')}</ul></details>`;
 }
 
@@ -96,8 +96,9 @@ export function renderDebts(root) {
 function payGroup(k) {
   const g = groupByKey(k);
   if (!g) return;
+  if (k.startsWith('me:')) { payMyDebts(g.nguoi, g.items, { all: true }); return; }
   const undo = markPaid(g.items.map((d) => d.id));
-  toast(paidText(g.nguoi, fmtShort(g.total), k.startsWith('me:'), true), { undo });
+  toast(paidText(g.nguoi, fmtShort(g.total), true), { undo });
 }
 
 /** Sheet nhỏ cho một khoản nợ: đã trả, xoá khoản ghi nhầm, huỷ cả bill. */
@@ -118,15 +119,22 @@ function openDebtDetail(id) {
 }
 
 export function initDebts(root) {
-  bindSwipe(root, { right: (row) => payGroup(row.dataset.key) });
+  bindSwipe(root, {
+    right: (row) => {
+      row.classList.remove('is-gone');
+      row.style.removeProperty('--dx');
+      payGroup(row.dataset.key);
+    },
+  });
   onAct({
     'pay-all': (el) => payGroup(el.dataset.key),
     'pay-one': (el) => {
       const d = state.debts.find((x) => x.id === el.dataset.id);
       if (!d) return;
+      if (isMyDebt(d)) { payMyDebts(d.nguoi, [d]); return; }
       const undo = markPaid([d.id]);
       closeSheet();
-      toast(paidText(d.nguoi, fmtShort(d.so_tien), isMyDebt(d)), { undo });
+      toast(paidText(d.nguoi, fmtShort(d.so_tien)), { undo });
     },
     'debt-detail': (el) => openDebtDetail(el.dataset.id),
     'debt-delete': (el) => {

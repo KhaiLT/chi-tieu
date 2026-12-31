@@ -29,7 +29,7 @@ const estimateHTML = ({ ten, estimate }) => `<li class="nudge"><p><b>${esc(ten)}
 export function todoHTML(s, cards) {
   const salaryYm = s.phase === 'current' ? salaryNudge() : '';
   const fixed = fixedForView();
-  const missing = s.phase === 'future' ? [] : fixed.filter((f) => !f.added);
+  const missing = s.phase === 'current' ? fixed.filter((f) => !f.added) : [];
   const items = [
     ...dueSoon(cards).map(cardDueHTML),
     ...cards.filter((x) => x.card.legacy).slice(0, 1).map(legacyCardHTML),
