@@ -1,5 +1,5 @@
 // Báo cáo cuối tháng / kỳ lương (sheet cao): để dành được bao nhiêu so với mục tiêu, tiền đi đâu, nhóm vượt nhiều nhất.
-import { state, view, monthReport, byCategory, fmtShort, fmtVND, activePayday, periodRange, fmtDayMonth } from '../core.js';
+import { state, view, monthReport, byCategory, fmtShort, fmtVND, activePayday, periodRange, inPeriod, fmtDayMonth } from '../core.js';
 import { periodWord } from '../ui/parts.js';
 import { esc, readout, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -12,10 +12,27 @@ function verdict(r) {
   return `Chi nhiều hơn thu nhập ${fmtShort(-r.actualSaving)}.`;
 }
 
+const newestFirst = (a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).localeCompare(String(a.tao_luc));
+
+function expenseHTML(r) {
+  const title = r.ghi_chu || r.nhom;
+  return `<li class="rank-tx"><span class="rank-tx-date">${fmtDayMonth(r.ngay)}</span>
+    <span class="rank-tx-main">${esc(title)}${r.nguon ? `<small>${esc(r.nguon)}</small>` : ''}</span>${money(r.so_tien)}</li>`;
+}
+
+function categoryHTML(nhom, txs, summary) {
+  const rows = txs.filter((r) => r.nhom === nhom).sort(newestFirst);
+  return `<details class="rank-item" data-category="${esc(nhom)}"><summary class="rank-row">${summary}</summary>
+    <ul class="rank-txs" aria-label="Các khoản chi ${esc(nhom)}">${rows.map(expenseHTML).join('')}</ul></details>`;
+}
+
+const categoryName = (nhom, note) => `<span><span class="rank-name">${esc(nhom)}${icon('chev-d')}</span><small>${note}</small></span>`;
+
 export function openReport(ym = view.ym) {
   const payday = activePayday();
   const r = monthReport(state, ym, state.budgets, payday);
   const range = periodRange(ym, payday);
+  const txs = inPeriod(state.tx, range);
   const [y, m] = ym.split('-');
   const title = `${periodWord()} ${Number(m)}/${y}`;
   const cats = byCategory(state, ym, state.budgets, payday).filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);
@@ -24,8 +41,8 @@ export function openReport(ym = view.ym) {
   const t = r.income ? Math.max(0, Math.min(1, (r.income - r.target) / r.income)) : 0;
   const over = r.actualSaving < r.target;
   const top = r.topOver.length ? `<section class="block"><div class="block-head"><h2>Vượt ngân sách nhiều nhất</h2></div>
-      <div class="rank">${r.topOver.map((c) => `<div class="rank-row"><span>${esc(c.nhom)}<small>${fmtShort(c.spent)} / ${fmtShort(c.budget)}</small></span>
-        <span class="money" style="color:var(--danger)">+${fmtShort(c.spent - c.budget)}</span></div>`).join('')}</div></section>` : '';
+      <div class="rank">${r.topOver.map((c) => categoryHTML(c.nhom, txs, `${categoryName(c.nhom, `${fmtShort(c.spent)} / ${fmtShort(c.budget)}`)}
+        <span class="money" style="color:var(--danger)">+${fmtShort(c.spent - c.budget)}</span>`)).join('')}</div></section>` : '';
   const owed = r.owedAll > 0
     ? `<p class="credit-note">${icon('people')}<span>Còn chờ thu <b class="money">${fmtVND(r.owedAll)}</b></span>
        <a class="btn btn--sm" href="#no" data-act="close-sheet-go" data-to="no">Xem</a></p>` : '';
@@ -43,9 +60,8 @@ export function openReport(ym = view.ym) {
     <button class="link-btn cf-open" type="button" data-act="open-cashflow" data-ym="${ym}">${icon('wallet')}<span>Dòng tiền từng tài khoản</span></button>
     ${owed}${top}
     <section class="block"><div class="block-head"><h2>Tiền đi đâu</h2><span class="small">${cats.length} danh mục</span></div>
-      <div class="rank">${cats.map((c) => `<div class="rank-row">
-        <span>${esc(c.nhom)}<small>${Math.round((c.spent / (r.spent || 1)) * 100)}%</small></span>${money(c.spent)}
-        <div class="bud-bar" style="--p:${c.spent / max}" aria-hidden="true"><i></i></div></div>`).join('')}</div></section>
+      <div class="rank">${cats.map((c) => categoryHTML(c.nhom, txs, `${categoryName(c.nhom, `${Math.round((c.spent / (r.spent || 1)) * 100)}%`)}${money(c.spent)}
+        <div class="bud-bar" style="--p:${c.spent / max}" aria-hidden="true"><i></i></div>`)).join('')}</div></section>
     <div class="sheet-foot"><button class="btn" type="button" data-act="export-csv">${icon('download')}Xuất CSV</button>
       <button class="btn btn--primary" type="button" data-act="close-sheet">Xong</button></div>`,
   { size: 'tall', label: `Báo cáo ${title}` });

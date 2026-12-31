@@ -753,6 +753,42 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   assert.deepEqual(p.errors, []);
 });
 
+await step('Báo cáo: chạm danh mục ở "Vượt ngân sách" / "Tiền đi đâu" mở các khoản chi kèm ngày, tổng khớp', async () => {
+  const p = await open('demo', { today: '2026-12-20' });
+  await p.evaluate(async () => {
+    const { state } = await import('./js/core.js');
+    const spent = state.tx.find((r) => r.ngay.startsWith('2026-12')).nhom;
+    state.budgets = state.budgets.map((b) => (b.nhom === spent ? { ...b, ngan_sach_thang: 1000 } : b));
+    (await import('./js/screens/report.js')).openReport('2026-12');
+  });
+  await pause(450);
+  const items = await p.$$('.sheet .rank-item');
+  const sections = await p.$$eval('.sheet .rank', (els) => els.map((el) => el.querySelectorAll('.rank-item').length));
+  assert.equal(sections.length, 2);
+  assert.ok(sections.every((n) => n > 0));
+  assert.equal(await p.$$eval('.sheet .rank-item[open]', (els) => els.length), 0, 'mặc định thu gọn');
+  for (const item of items) {
+    await item.$eval('summary', (el) => el.scrollIntoView({ block: 'center' }));
+    await (await item.$('summary')).click();
+    const got = await item.evaluate((el) => {
+      const amount = (node) => Number(node.textContent.replace(/[^\d]/g, ''));
+      const rows = [...el.querySelectorAll('.rank-tx')];
+      return {
+        open: el.open,
+        category: el.dataset.category,
+        visible: rows.length > 0 && rows.every((x) => x.checkVisibility({ contentVisibilityAuto: true })),
+        dated: rows.every((x) => /^\d+\/12$/.test(x.querySelector('.rank-tx-date').textContent)),
+        total: rows.reduce((a, x) => a + amount(x.querySelector('.money')), 0),
+        overflow: el.scrollWidth > el.clientWidth,
+      };
+    });
+    const expected = await p.evaluate(async (nhom) => (await import('./js/core.js')).state.tx
+      .filter((r) => r.nhom === nhom && r.ngay.startsWith('2026-12')).reduce((a, r) => a + r.so_tien, 0), got.category);
+    assert.deepEqual(got, { open: true, category: got.category, visible: true, dated: true, total: expected, overflow: false });
+  }
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);
