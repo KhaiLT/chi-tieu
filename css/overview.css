@@ -92,7 +92,7 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 /* Khối nội dung */
 .block { margin-top: var(--s6); }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
-.block-head .small { color: var(--muted); }
+.block-head .small { color: var(--muted); white-space: nowrap; }
 
 /* Ngân sách nhóm */
 .buds { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
@@ -119,6 +119,8 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 .buds > .more { margin: 0 calc(-1 * var(--s4)); }
 .buds > .more:not(:first-child) { border-top: 1px solid var(--line); }
 .more > .bud-list { padding: 0 var(--s4); }
+
+.report-link { margin-top: var(--s2); }
 
 /* Nguồn tiền */
 .src-bar { display: flex; height: 12px; gap: 2px; margin: var(--s2) 0 var(--s3); border-radius: 3px; overflow: hidden; }

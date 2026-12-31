@@ -82,12 +82,12 @@ export function monthReport(data, ym, budgets, payday = 1) {
   const income = incomeFor(data.settings, ym);
   const target = Number(data.settings.tiet_kiem) || 0;
   const actualSaving = income - spent;
-  const topOver = byCategory(data, ym, budgets, payday)
+  const overBudget = byCategory(data, ym, budgets, payday)
     .filter((r) => r.spent > r.budget)
-    .sort((a, b) => (b.spent - b.budget) - (a.spent - a.budget))
-    .slice(0, 3);
+    .sort((a, b) => (b.spent - b.budget) - (a.spent - a.budget));
   return {
-    spent, income, target, actualSaving, savingDiff: actualSaving - target, topOver,
+    spent, income, target, actualSaving, savingDiff: actualSaving - target,
+    topOver: overBudget.slice(0, 3), moreOver: overBudget.slice(3),
     owedAll: sumAmount(owedToMe(data.debts).filter((d) => !d.da_tra)),
   };
 }

@@ -7,7 +7,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 - Lần đầu đăng nhập: 6 bước thiết lập theo **kiểu sống** (sinh viên / đi làm / có gia đình) để có sẵn danh mục chi, ngân sách, nguồn tiền.
 - 4 tab dưới đáy (Tổng quan · Nợ · Lịch sử · Cài đặt) và nút **+** ở giữa để ghi, dùng một tay được.
 - **Lịch sử** có ô tìm và bộ lọc **Danh mục · Nguồn tiền · Ngày** (mỗi lựa chọn kèm số khoản, kết hợp với ô tìm, **Bỏ lọc** ở dòng tổng). Đổi tháng / kỳ thì bỏ lọc ngày, giữ lọc danh mục và nguồn tiền. Xuất CSV vẫn xuất cả tháng / kỳ.
-- **Báo cáo**: chạm một danh mục ở **Vượt ngân sách nhiều nhất** hoặc **Tiền đi đâu** để xem từng khoản chi kèm ngày.
+- **Báo cáo**: mở lúc nào cũng được từ **Xem báo cáo** dưới phần ngân sách ở Tổng quan (kỳ chưa hết thì ghi rõ là tạm tính). Chạm một danh mục ở **Vượt ngân sách nhiều nhất** hoặc **Tiền đi đâu** để xem từng khoản chi kèm ngày.
 - Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
 - Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
 - Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 10 giây.

@@ -1,5 +1,6 @@
 // Phần dưới của Tổng quan: ngân sách theo nhóm (nhóm cần chú ý lên đầu) và thống kê nguồn tiền.
 import { state, view, byCategory, bySource, sources, fmtShort, activePayday } from '../core.js';
+import { periodWord } from '../ui/parts.js';
 import { esc, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -15,6 +16,9 @@ export function budRow(r, t) {
     <div class="bud-bar" style="--p:${p.toFixed(3)}" role="img" aria-label="${esc(r.nhom)}: đã chi ${fmtShort(r.spent)} trên ${fmtShort(r.budget)}${level}">${tick}<i></i></div>
   </li>`;
 }
+
+const reportLinkHTML = (s) => (s.phase === 'future' ? ''
+  : `<button class="link-btn report-link" type="button" data-act="open-report">${icon('report')}<span>Xem báo cáo ${periodWord()} ${Number(view.ym.slice(5))}</span></button>`);
 
 export function budgetsHTML(s) {
   const rows = byCategory(state, view.ym, state.budgets, activePayday());
@@ -33,6 +37,7 @@ export function budgetsHTML(s) {
   return `<section class="block" aria-labelledby="h-bud">
     <div class="block-head"><h2 id="h-bud">Ngân sách theo danh mục</h2><span class="small">tổng ${fmtShort(total)}</span></div>
     <div class="buds">${head}${more}</div>
+    ${reportLinkHTML(s)}
   </section>`;
 }
 

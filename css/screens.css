@@ -63,6 +63,10 @@
 .report-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rank { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
 .rank-row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s3); padding: var(--s3) 0; }
+.rank-more { margin: 0 calc(-1 * var(--s4)); border-top: 1px solid var(--line); }
+.rank-more > .rank-item { margin: 0 var(--s4); }
+.report-foot .btn { flex: 1; }
+.sheet-head .period-range { white-space: nowrap; }
 .rank-row { list-style: none; cursor: pointer; }
 .rank-row::-webkit-details-marker { display: none; }
 .rank-item + .rank-item { border-top: 1px solid var(--line); }
