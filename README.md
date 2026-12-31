@@ -8,7 +8,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 - 4 tab dưới đáy (Tổng quan · Nợ · Lịch sử · Cài đặt) và nút **+** ở giữa để ghi, dùng một tay được.
 - **Lịch sử** có ô tìm và bộ lọc **Danh mục · Nguồn tiền · Ngày** (mỗi lựa chọn kèm số khoản, kết hợp với ô tìm, **Bỏ lọc** ở dòng tổng). Đổi tháng / kỳ thì bỏ lọc ngày, giữ lọc danh mục và nguồn tiền. Xuất CSV vẫn xuất cả tháng / kỳ.
 - **Báo cáo**: mở lúc nào cũng được từ **Xem báo cáo** dưới phần ngân sách ở Tổng quan (kỳ chưa hết thì ghi rõ là tạm tính). Chạm một danh mục ở **Vượt ngân sách nhiều nhất** hoặc **Tiền đi đâu** để xem từng khoản chi kèm ngày.
-- Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
+- **Tổng quan** mở ra là thấy **hôm nay còn được tiêu** bao nhiêu (tiêu dư hay vượt thì ngày mai tự chia lại), rồi cả tháng còn bao nhiêu, **việc cần làm**, ngân sách và **Tiền của tôi**. Xem tháng khác thì số lớn là của cả tháng.
 - Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
 - Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 10 giây.
 
@@ -236,7 +236,7 @@ Mỗi khoản quẹt thẻ được nhìn theo hai cách:
 - **Ngân sách tháng:** trừ ngay vào số còn được tiêu của tháng quẹt, không chờ tới lúc trả thẻ.
 - **Dòng tiền:** gom theo kỳ sao kê của từng thẻ, để biết ngày nào cần chuẩn bị bao nhiêu tiền.
 
-Thêm thẻ ở **Cài đặt → Nguồn tiền → Thẻ tín dụng** (hoặc chạm ô **Thẻ tín dụng** ở Tổng quan). Mỗi thẻ cần:
+Thêm thẻ ở **Cài đặt → Nguồn tiền → Thẻ tín dụng** (hoặc chạm **Thẻ tín dụng** trong **Tiền của tôi** ở Tổng quan). Mỗi thẻ cần:
 - **Ngày tất toán** và **số ngày miễn lãi** (45, 55 hoặc tự nhập).
 - **Ngày chốt sao kê:** app tự gợi ý = ngày tất toán − (miễn lãi − 30). Ví dụ mùng 5 + 55 ngày → chốt ngày 10. Ngân hàng lệch thì sửa tay.
 - **Tuỳ chọn:** hạn mức (hiện % đã dùng), màu, chữ viết tắt.
@@ -263,7 +263,7 @@ Khi dùng:
   - 3 ngày trước hạn tất toán (9:00).
   - Đúng ngày tất toán (8:30). Chạm vào thông báo này sẽ mở sẵn phần xác nhận đã trả.
 - **Giới hạn:** iPhone không cho web chạy nền. Nhắc chỉ hiện khi bạn mở app vào hoặc sau giờ hẹn, nếu app đang mở thì hiện đúng giờ. Mỗi mốc chỉ nhắc một lần.
-- **Luôn có trong app:** ô Thẻ tín dụng ở Tổng quan đếm ngược khi còn ≤ 5 ngày tới hạn.
+- **Luôn có trong app:** khi còn ≤ 5 ngày tới hạn, thẻ hiện ở đầu **việc cần làm** trên Tổng quan kèm số phải trả và số ngày còn lại.
 - **Gửi thử:** dùng nút **Gửi thử** để xem thông báo hiện ra thế nào.
 
 **Nhắc trên lịch điện thoại** (đúng giờ kể cả khi không mở app): **Cài đặt → Nhắc hạn thẻ**, phần cuối.

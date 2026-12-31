@@ -3,8 +3,8 @@ const APP = document.documentElement.dataset.app || '../index.html';
 
 export const SCREENS = [
   { id: 'overview', title: 'Tổng quan', q: 'demo', wire: true,
-    desc: '"Còn được tiêu" là con số lớn nhất. Ngay dưới là ô Hôm nay: còn được tiêu bao nhiêu trong ngày, và mai được bao nhiêu sau khi chia lại.',
-    bullets: ['Mức ngày chốt từ đầu ngày; dư hay vượt đều dồn sang ngày mai', 'Kim cam = kế hoạch đến hôm nay, khoản cố định tính trọn từ ngày 1', 'Dải chỉ số chỉ còn nhãn + số', 'Nhóm vượt / sắp hết lên đầu, các nhóm còn lại thu gọn'] },
+    desc: '"Hôm nay còn được tiêu" là con số lớn nhất. Ngay dưới là cả tháng còn bao nhiêu, rồi việc cần làm, ngân sách và tiền của tôi.',
+    bullets: ['Mức ngày chốt từ đầu ngày; dư hay vượt đều dồn sang ngày mai', 'Vạch cam = kế hoạch đến hôm nay, khoản cố định tính trọn từ ngày 1', 'Mọi lời nhắc gom vào “việc cần làm”, thẻ sắp tới hạn đứng đầu', 'Tháng khác hoặc đã hết tiền: số lớn là của cả tháng', 'Nhóm vượt / sắp hết lên đầu, các nhóm còn lại thu gọn'] },
   { id: 'entry', title: 'Sheet ghi · 1 chạm', q: 'demo&screen=entry', wire: true,
     desc: 'Nút + mở sheet. Lưới 8 thẻ: chạm một lần là lưu, sheet đóng, toast có Hoàn tác. "Sửa thẻ" ở đáy mở trang quản lý thẻ.',
     bullets: ['Chip nhóm / nguồn / ngày mở bộ chọn gốc của iOS ở đáy màn hình', 'Mặc định nguồn = nguồn hay dùng của nhóm đó', 'Chuyển Chia bill / Cho vay ngay trên đầu sheet'] },
@@ -33,10 +33,10 @@ export const SCREENS = [
   { id: 'edit', title: 'Sửa giao dịch', q: 'demo&screen=edit',
     desc: 'Cùng sheet Chi tiết, điền sẵn. Khoản thuộc bill có thêm "Huỷ cả bill".' },
   { id: 'report', title: 'Báo cáo cuối tháng', q: 'demo&screen=report',
-    desc: 'Để dành được bao nhiêu so với mục tiêu, nhóm vượt nhiều nhất, tiền đi đâu. Mở từ "Xem báo cáo" dưới phần ngân sách ở Tổng quan; Tổng quan nhắc thêm từ 3 ngày cuối tháng.' },
+    desc: 'Để dành được bao nhiêu so với mục tiêu, nhóm vượt nhiều nhất, tiền đi đâu. Mở từ "Xem báo cáo" dưới phần ngân sách ở Tổng quan.' },
   { id: 'credit', title: 'Thẻ tín dụng', q: 'demo&screen=credit', wire: true,
     desc: 'Chạm ô Thẻ tín dụng ở Tổng quan. Mỗi thẻ tách bạch số đã chốt chờ tất toán (kèm hạn trả) và số đang tích lũy cho kỳ sau.',
-    bullets: ['Ô Tổng quan: tổng phải trả kỳ tới, đếm ngược khi còn ≤ 5 ngày', 'Tiền khả dụng = số dư − dư nợ thẻ − để dành', 'Quẹt thẻ trừ ngân sách ngay ngày quẹt; tất toán không tính thêm vào chi tiêu'] },
+    bullets: ['Còn ≤ 5 ngày tới hạn: hiện ở đầu "việc cần làm" trên Tổng quan', 'Tiền khả dụng = số dư − dư nợ thẻ − để dành', 'Quẹt thẻ trừ ngân sách ngay ngày quẹt; tất toán không tính thêm vào chi tiêu'] },
   { id: 'credit-pay', title: 'Thẻ tín dụng · tất toán', q: 'demo&screen=credit&card=c_tcb&pay',
     desc: '"Đã tất toán kỳ này" mở phần chọn tài khoản trả. Xác nhận: trừ số dư tài khoản đó, phần đã chốt về 0đ, có Hoàn tác.' },
   { id: 'credit-form', title: 'Thẻ tín dụng · sửa thẻ', q: 'demo&screen=credit-form',

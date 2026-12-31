@@ -167,12 +167,12 @@
 /* Wireframe: cùng bố cục, bỏ màu và chữ để xem cấu trúc */
 .wire, .wire body { background: #f1f1f1 !important; color-scheme: light; }
 .wire body * { color: transparent !important; text-shadow: none !important; box-shadow: none !important; background-image: none !important; border-color: #b9b9b9 !important; }
-.wire body :is(h1, h2, h3, p, b, small, .money, .chip-v, .chip-k, .qbtn-name, .tx-title, .tx-meta, .eyebrow, .readout-v, .ro-main, .ro-tail, .tab span, .btn span, .sug, .tag, label > span) {
+.wire body :is(h1, h2, h3, p, b, small, .money, .chip-v, .chip-k, .qbtn-name, .tx-title, .tx-meta, .eyebrow, .ro-main, .ro-tail, .tab span, .btn span, .sug, .tag, label > span) {
   background-color: #d2d2d2 !important; border-radius: 3px;
 }
 .wire body svg { color: #9a9a9a !important; stroke: #9a9a9a !important; }
-.wire body :is(.btn--primary, .tab-add, .gauge-fill, .bud-bar > i, .gauge-needle) { background-color: #8c8c8c !important; }
-.wire body :is(.tabbar, .sheet, .readouts, .rows, .debtor, .buds, .srcs, .group-box, .qbtn, .amt-box, .input, .chip) { background-color: #fff !important; }
+.wire body :is(.btn--primary, .tab-add, .plan-bar > i, .bud-bar > i, .plan-bar > b) { background-color: #8c8c8c !important; }
+.wire body :is(.tabbar, .sheet, .period-card, .todo, .mine, .rows, .debtor, .buds, .srcs, .group-box, .qbtn, .amt-box, .input, .chip) { background-color: #fff !important; }
 
 /* Thanh lưu chỉ thuộc màn Cài đặt */
 

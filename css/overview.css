@@ -1,4 +1,4 @@
-/* Tổng quan: số chính, thanh đo, dải chỉ số, nhắc việc, ngân sách nhóm, nguồn tiền. */
+/* Tổng quan: số hôm nay, cả tháng, việc cần làm, ngân sách, tiền của tôi, chi theo nguồn. */
 .hero { padding: var(--s2) 0 var(--s1); }
 .hero-num {
   margin-top: 2px; font-size: var(--fs-hero); font-weight: 600; line-height: 1.02; letter-spacing: -.045em;
@@ -11,83 +11,33 @@
 .hero-sub { margin-top: var(--s2); font-size: 1.0625rem; color: var(--ink-2); }
 .hero-sub b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* Ô Hôm nay: mức trong ngày chốt từ đầu ngày, thanh đã tiêu, mức ngày mai sau khi chia lại */
-.today {
-  margin-top: var(--s4); padding: var(--s3) var(--s4) var(--s3);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--bevel);
-}
-.today-top { display: flex; justify-content: space-between; align-items: baseline; }
-.today-days { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-.today-num { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 2.125rem; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.today-of { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
-.today.is-over .today-num > span:first-child { color: var(--danger); }
-.today-bar { height: 6px; margin: var(--s2) 0; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.today-bar > i { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--ink); border-radius: 3px; transition: width var(--dur-count) var(--ease-out); }
-.today.is-over .today-bar > i { background: var(--danger); }
-.today-next { display: flex; align-items: center; gap: var(--s2); font-size: 0.9375rem; color: var(--ink-2); }
-.today-next b { font-weight: 600; color: var(--ink); }
-.today-delta {
-  padding: 1px 7px; border-radius: 6px; font-size: var(--fs-small); font-weight: 600; font-variant-numeric: tabular-nums;
-  background: var(--surface-2); color: var(--ink);
-}
-.today-delta.is-down { color: var(--danger); background: var(--danger-soft, var(--surface-2)); }
+/* Thanh kế hoạch: phần đã dùng, vạch cam = nên dùng đến hôm nay */
+.plan-bar { position: relative; height: 10px; margin: var(--s3) 0 var(--s2); border-radius: 4px; background: var(--surface-2); }
+.plan-bar > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 4px; background: var(--ink); transition: width var(--dur-count) var(--ease-out); }
+.plan.is-over .plan-bar > i { background: var(--danger); }
+.plan-bar > b { position: absolute; top: -4px; bottom: -4px; left: calc(var(--p) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); }
+.plan-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); font-size: 0.875rem; color: var(--muted); }
+.plan-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* Thanh đo kiểu thước: vạch chia 2,5% / 10%, kim cam = kế hoạch đến hôm nay */
-.gauge { position: relative; margin: var(--s6) 0 var(--s5); padding-top: 22px; }
-.gauge-ticks {
-  height: 10px; margin-bottom: 4px; border-right: 1px solid var(--line-strong);
-  background:
-    linear-gradient(90deg, var(--line-strong) 1px, transparent 1px) 0 100% / 10% 10px repeat-x,
-    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 100% / 2.5% 5px repeat-x;
-}
-.gauge-track {
-  position: relative; height: 18px; border-radius: 4px; overflow: hidden;
-  background: var(--surface-2); box-shadow: inset 0 1px 2px light-dark(rgba(17,18,20,.12), rgba(0,0,0,.5));
-}
-.gauge-fill {
-  height: 100%; width: calc(var(--p) * 100%); background: var(--ink); border-radius: 4px 2px 2px 4px;
-  transition: width var(--dur-count) var(--ease-out);
-}
-.gauge.is-over .gauge-fill { background: var(--danger); border-radius: 4px; }
-.gauge-needle {
-  position: absolute; top: 18px; height: 42px; left: calc(var(--p) * 100%); width: 2px; margin-left: -1px;
-  background: var(--accent); border-radius: 1px; transition: left var(--dur-count) var(--ease-out);
-}
-.gauge-needle::before { content: ''; position: absolute; top: -6px; left: -4px; border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
-.gauge-needle span {
-  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  font-size: var(--fs-small); font-weight: 500; color: var(--accent-text); white-space: nowrap;
-}
-.gauge-needle[data-align='start'] span { left: -2px; transform: none; }
-.gauge-needle[data-align='end'] span { left: auto; right: -2px; transform: none; }
-.gauge-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.9375rem; color: var(--muted); }
-.gauge-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Cả tháng / kỳ còn bao nhiêu */
+.period-card { margin-top: var(--s4); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.period-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.period-card h2 { font-size: var(--fs-body); font-weight: 500; }
+.period-card-top b { font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; }
+.period-card-top .is-over { color: var(--danger); }
 
-/* Dải 3 chỉ số: một bảng chia vạch, không phải 3 thẻ rời */
-.readouts {
-  display: grid; grid-template-columns: 1.15fr 1.15fr .9fr; margin: var(--s2) 0 var(--s4);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--bevel);
-}
-.readout {
-  display: grid; align-content: start; gap: 2px; min-height: 72px; padding: var(--s3); text-align: left;
-  border: 0; background: none; color: inherit; font: inherit; text-decoration: none;
-}
-.readout + .readout { border-left: 1px solid var(--line); }
-.readout .eyebrow { display: flex; align-items: center; gap: 5px; }
-.readout .eyebrow svg { width: 15px; height: 15px; }
-.readout-v { font-size: 1.5rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-button.readout:active, a.readout:active { background: var(--surface-2); }
-
-/* Nhắc việc trong dòng (hôm nay chưa ghi, khoản cố định, báo cáo) */
-.nudge {
-  display: flex; align-items: center; gap: var(--s3); min-height: 60px; padding: var(--s2) var(--s2) var(--s2) var(--s4);
-  margin-bottom: var(--s2); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface);
-}
-.nudge p { flex: 1; font-size: 0.9375rem; line-height: 1.35; }
+/* Việc cần làm: mọi lời nhắc gom vào một khối */
+.todo { margin-top: var(--s4); padding: var(--s3) var(--s4) var(--s1); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.todo h2 { font-size: 0.9375rem; }
+.nudge { display: flex; align-items: center; gap: var(--s2); min-height: 56px; padding: var(--s2) 0; }
+.nudge + .nudge { border-top: 1px solid var(--line); }
+.nudge p { flex: 1; min-width: 0; font-size: 0.9375rem; line-height: 1.35; }
 .nudge p b { font-weight: 600; }
-.nudge--two { flex-wrap: wrap; row-gap: var(--s2); }
+.nudge small { display: block; font-size: var(--fs-small); color: var(--accent-text); font-weight: 600; }
+.nudge.is-hot small { color: var(--danger); }
+.nudge .btn { flex: none; white-space: nowrap; }
+.nudge--two { flex-wrap: wrap; }
 .nudge--two p { flex-basis: 100%; }
-.nudge--two .btn { white-space: nowrap; }
 
 /* Khối nội dung */
 .block { margin-top: var(--s6); }
@@ -96,7 +46,7 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 
 /* Ngân sách nhóm */
 .buds { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s4); }
-.bud { display: grid; gap: 6px; padding: var(--s3) 0; }
+.bud { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: var(--s3) 0; }
 .bud + .bud { border-top: 1px solid var(--line); }
 .bud-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
 .bud-name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -122,7 +72,27 @@ button.readout:active, a.readout:active { background: var(--surface-2); }
 
 .report-link { margin-top: var(--s2); }
 
+/* Tiền của tôi */
+.mine { padding: 0 var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.mine-row {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none;
+}
+.mine > * + * { border-top: 1px solid var(--line); }
+.mine-row > span:not(.money) { flex: 1; min-width: 0; }
+.mine-row small, .by-source summary small { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.mine-row .money { font-weight: 600; }
+.mine-row svg { width: 20px; height: 20px; color: var(--muted); }
+.mine-row svg:last-child { width: 18px; height: 18px; }
+.mine-row:active { opacity: .6; }
+.mine > .cash { margin: 0; padding: 0; border-width: 0; border-radius: 0; background: none; }
+.mine > .cash .eyebrow { font-size: var(--fs-body); font-weight: 400; color: var(--ink); }
+.mine > .cash .cash-v { font-size: var(--fs-body); font-weight: 600; letter-spacing: 0; }
+
 /* Nguồn tiền */
+.by-source { margin-top: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.by-source-body { padding: var(--s3) var(--s4) 0; }
+.by-source .srcs { padding: 0; border: 0; }
 .src-bar { display: flex; height: 12px; gap: 2px; margin: var(--s2) 0 var(--s3); border-radius: 3px; overflow: hidden; }
 .src-bar > i { flex: var(--p) 1 0; min-width: 3px; background: var(--c); }
 .src-bar > i.is-credit { background: var(--hatch), var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }

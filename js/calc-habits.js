@@ -1,4 +1,4 @@
-// Thói quen ghi chép: chuỗi ngày, nút nhanh tự học, nguồn tiền hay dùng.
+// Thói quen ghi chép: nút nhanh tự học, nguồn tiền hay dùng.
 import { addDays, todayISO } from './format.js';
 import { DEFAULT_QUICK } from './defaults.js';
 
@@ -7,20 +7,6 @@ export function nowStamp(d = new Date()) {
   const p = (x) => String(x).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} `
     + `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
-const recordDay = (r) => String(r.tao_luc || r.ngay || '').slice(0, 10);
-
-/** Chuỗi ngày ghi liên tục (tính theo ngày bấm ghi, bỏ qua khoản cố định). */
-export function streakInfo({ tx, debts }, today = todayISO()) {
-  const days = new Set();
-  tx.forEach((r) => { if (!r.co_dinh) days.add(recordDay(r)); });
-  debts.forEach((r) => days.add(recordDay(r)));
-  const loggedToday = days.has(today);
-  let cursor = loggedToday ? today : addDays(today, -1);
-  let count = 0;
-  while (days.has(cursor)) { count++; cursor = addDays(cursor, -1); }
-  return { count, loggedToday };
 }
 
 const comboKey = (r) => `${r.nhom}|${r.so_tien}|${String(r.ghi_chu || '').trim().toLowerCase()}`;
