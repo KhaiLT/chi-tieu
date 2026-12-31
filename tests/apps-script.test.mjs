@@ -170,6 +170,9 @@ test('TongHop có công thức SUMIFS theo tháng × nhóm, nguồn và QUERY c�
   const sh = app.ss.getSheetByName('TongHop');
   const all = sh.getDataRange().getValues().flat().map(String);
   assert.ok(all.includes('=$B$1&"-"&TEXT(12,"00")'));
+  for (const label of ['CHI TIÊU THEO DANH MỤC × THÁNG', 'Danh mục', 'CHI TIÊU THEO NGUỒN TIỀN × THÁNG', 'Nguồn tiền']) {
+    assert.ok(all.includes(label), label);
+  }
   assert.ok(all.some((v) => v.startsWith('=IF($A5="","",SUMIFS(GiaoDich!$C:$C,GiaoDich!$D:$D,$A5,GiaoDich!$B:$B,B$4&"*"))')));
   assert.ok(all.some((v) => v.includes('GiaoDich!$E:$E')), 'có bảng theo nguồn');
   const debts = all.filter((v) => v.startsWith('=IFERROR(QUERY(CongNo!A:K'));

@@ -67,7 +67,7 @@ function removeBlankDefaultSheet_(ss) {
   });
 }
 
-/** Bảng TongHop bằng công thức: tháng × nhóm, tháng × nguồn, công nợ chưa trả theo người (ai nợ mình, mình nợ ai). */
+/** Bảng TongHop bằng công thức: tháng × danh mục, tháng × nguồn tiền, công nợ chưa trả theo người (ai nợ mình, mình nợ ai). */
 function buildSummary_(ss) {
   var sh = ss.getSheetByName('TongHop') || ss.insertSheet('TongHop');
   sh.clear();
@@ -79,9 +79,9 @@ function buildSummary_(ss) {
 
   push(['Năm', new Date().getFullYear(), '← đổi năm để xem năm khác']);
   push([]);
-  push(['CHI TIÊU THEO NHÓM × THÁNG']);
+  push(['CHI TIÊU THEO DANH MỤC × THÁNG']);
   var catHead = rows.length + 1;
-  push(['Nhóm'].concat(MONTH_COLS.map(function (c, i) { return '=$B$1&"-"&TEXT(' + (i + 1) + ',"00")'; }), ['Cả năm', 'Ngân sách/tháng']));
+  push(['Danh mục'].concat(MONTH_COLS.map(function (c, i) { return '=$B$1&"-"&TEXT(' + (i + 1) + ',"00")'; }), ['Cả năm', 'Ngân sách/tháng']));
   for (var k = 0; k < CAT_ROWS; k++) {
     var r = rows.length + 1;
     var src = 'NganSach!A' + (k + 2);
@@ -95,9 +95,9 @@ function buildSummary_(ss) {
   }), ['=SUM(B' + totalRow + ':M' + totalRow + ')']));
   push([]);
 
-  push(['CHI TIÊU THEO NGUỒN × THÁNG']);
+  push(['CHI TIÊU THEO NGUỒN TIỀN × THÁNG']);
   var srcHead = rows.length + 1;
-  push(['Nguồn'].concat(MONTH_COLS.map(function (c) { return '=' + c + '$' + catHead; }), ['Cả năm']));
+  push(['Nguồn tiền'].concat(MONTH_COLS.map(function (c) { return '=' + c + '$' + catHead; }), ['Cả năm']));
   for (var j = 1; j <= SRC_ROWS; j++) {
     var sr = rows.length + 1;
     push(['=IFERROR(TRIM(INDEX(SPLIT(VLOOKUP("danh_sach_nguon",CaiDat!$A:$B,2,FALSE),","),1,' + j + ')),"")']
