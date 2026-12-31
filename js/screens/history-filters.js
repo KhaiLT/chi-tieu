@@ -11,12 +11,22 @@ const CHIPS = [
 const labelOf = (key, v) => (key === 'ngay' ? fmtDayHeader(v) : v);
 const optionHTML = (key, value, count, selected) => `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(labelOf(key, value))} · ${count}</option>`;
 
+const chipLabelHTML = (key, k, value) => (value
+  ? `<span class="chip-k">${k}</span><span class="chip-v">${esc(labelOf(key, value))}</span>`
+  : `<span class="chip-v">${k}</span>`);
+
 function chipHTML({ key, k, name }, list, value, all) {
   const missing = value && !list.some((o) => o.value === value) ? optionHTML(key, value, 0, true) : '';
-  const shown = value ? `<span class="chip-k">${k}</span><span class="chip-v">${esc(labelOf(key, value))}</span>` : `<span class="chip-v">${k}</span>`;
-  return `<label class="chip${value ? ' is-on' : ''}">${shown}${icon('chev-d')}
+  return `<label class="chip${value ? ' is-on' : ''}"><span class="chip-label">${chipLabelHTML(key, k, value)}</span>${icon('chev-d')}
     <select id="hf-${key}" data-filter="${key}" aria-label="${name}"><option value=""${value ? '' : ' selected'}>${all}</option>${missing}
       ${list.map((o) => optionHTML(key, o.value, o.count, o.value === value)).join('')}</select></label>`;
+}
+
+export function showChosenFilter(select) {
+  const { key, k } = CHIPS.find((c) => c.key === select.dataset.filter);
+  const chip = select.closest('.chip');
+  chip.classList.toggle('is-on', Boolean(select.value));
+  chip.querySelector('.chip-label').innerHTML = chipLabelHTML(key, k, select.value);
 }
 
 /** @param {{nhom:object[], nguon:object[], ngay:object[]}} opts @param {string} wholePeriod "Cả tháng" / "Cả kỳ" */

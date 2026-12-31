@@ -708,8 +708,21 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   const all = await count();
   const firstValue = (sel) => p.$eval(`${sel} option:nth-child(2)`, (o) => [o.value, Number(o.textContent.split('·').pop())]);
   const [nhom, nNhom] = await firstValue('#hf-nhom');
+  await p.focus('#hf-nhom');
+  await p.evaluate(() => {
+    window.pickedSelect = document.querySelector('#hf-nhom');
+    window.selectFocusCalls = 0;
+    const nativeFocus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function focus(...args) {
+      if (this.tagName === 'SELECT') window.selectFocusCalls += 1;
+      return nativeFocus.apply(this, args);
+    };
+  });
   await p.select('#hf-nhom', nhom);
   await pause(150);
+  assert.equal(await p.evaluate(() => window.pickedSelect.isConnected), true, 'ô chọn không bị thay khi vừa chọn xong');
+  assert.equal(await text(p, '.chip:has(#hf-nhom) .chip-v'), nhom);
+  assert.equal(await p.$eval('.chip:has(#hf-nhom)', (el) => el.classList.contains('is-on')), true);
   assert.equal(await count(), nNhom, 'số khoản khớp đúng số ghi trong lựa chọn');
   assert.match(await text(p, '.hist-sum'), /khoản khớp Bỏ lọc/);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'chọn xong tiêu điểm ở lại chip');
@@ -725,7 +738,9 @@ await step('Lịch sử: lọc theo nhóm, trả bằng, ngày; kết hợp vớ
   await p.click('.hist-sum [data-act=hist-clear]');
   await pause(150);
   assert.equal(await count(), all, 'bỏ lọc thì hiện lại đủ');
-  assert.equal(await p.evaluate(() => document.activeElement.id), 'hf-nhom', 'bỏ lọc xong tiêu điểm ở chip đầu');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'hist-list', 'bỏ lọc xong tiêu điểm ở danh sách');
+  assert.equal(await text(p, '.chip:has(#hf-nhom)').then((t) => t.startsWith('Danh mục')), true);
+  assert.equal(await p.evaluate(() => window.selectFocusCalls), 0, 'không tự focus ô chọn, nếu không bảng chọn bật lại');
   const [src, nSrc] = await firstValue('#hf-nguon');
   await p.select('#hf-nguon', src);
   await p.select('#hf-ngay', day);

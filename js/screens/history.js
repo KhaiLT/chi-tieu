@@ -3,7 +3,7 @@ import {
   state, view, sumAmount, activePayday, periodRange, inPeriod, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx, isRejected,
   emptyFilters, hasFilters, applyFilters, filterOptions,
 } from '../core.js';
-import { filtersHTML } from './history-filters.js';
+import { filtersHTML, showChosenFilter } from './history-filters.js';
 import { $, esc, money, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { syncPill, monthSwitch, periodToggle, periodWord, statusBanner, REJECTED_TAG } from '../ui/parts.js';
@@ -71,13 +71,14 @@ export function renderHistory(root) {
         <div class="search-box">${icon('search')}<label class="sr-only" for="hist-q">Tìm giao dịch</label>
           <input class="input" id="hist-q" type="search" placeholder="Tìm: cà phê, shopee, 35K…" autocomplete="off" enterkeyhint="search"></div>
         <div class="chip-row hist-filters" id="hist-filters" role="group" aria-label="Bộ lọc"></div>
-      </div><div id="hist-list"></div>`;
+      </div><div id="hist-list" tabindex="-1"></div>`;
     $('#hist-q', root).addEventListener('input', (e) => { query = e.target.value; $('#hist-list', root).innerHTML = listHTML(); });
     $('#hist-filters', root).addEventListener('change', (e) => {
       const key = e.target.dataset.filter;
       if (!key) return;
       filters = { ...filters, [key]: e.target.value };
-      redrawFilters(root, `#hf-${key}`);
+      showChosenFilter(e.target);
+      $('#hist-list', root).innerHTML = listHTML();
     });
   }
   if (filtersYm !== view.ym) { filters = { ...filters, ngay: '' }; filtersYm = view.ym; }
@@ -91,10 +92,12 @@ function renderFilters(root) {
   $('#hist-filters', root).innerHTML = filtersHTML(filterOptions(viewRows()), filters, `Cả ${periodWord()}`);
 }
 
-function redrawFilters(root, focusSel) {
+function clearFilters(root) {
+  filters = emptyFilters();
   renderFilters(root);
-  $('#hist-list', root).innerHTML = listHTML();
-  $(focusSel, root)?.focus({ preventScroll: true });
+  const list = $('#hist-list', root);
+  list.innerHTML = listHTML();
+  list.focus({ preventScroll: true });
 }
 
 function exportCSV() {
@@ -117,6 +120,6 @@ export function initHistory(root) {
   });
   onAct({
     'export-csv': exportCSV,
-    'hist-clear': () => { filters = emptyFilters(); redrawFilters(root, '#hf-nhom'); },
+    'hist-clear': () => clearFilters(root),
   });
 }
