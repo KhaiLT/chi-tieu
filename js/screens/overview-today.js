@@ -1,6 +1,6 @@
 // Số chính của Tổng quan: hôm nay còn được tiêu bao nhiêu; tháng khác hoặc đã hết tiền thì là số của cả tháng / kỳ.
 import { state, fixedForView, todayISO, fmtShort, sumAmount, activePayday } from '../core.js';
-import { periodWord } from '../ui/parts.js';
+import { periodWord, viewedPeriod } from '../ui/parts.js';
 import { dailyBudget } from '../calc-daily-budget.js';
 
 /** Khoản cố định tháng đang xem chưa ghi: giữ chỗ trước để mức ngày không bị thổi phồng. */
@@ -26,12 +26,12 @@ export function todayHero(d) {
 
 export function periodHero(s, exhausted = false) {
   const over = s.remaining < 0;
-  const w = periodWord();
-  const W = w === 'kỳ' ? 'Kỳ' : 'Tháng';
+  const name = viewedPeriod();
+  const Name = name.charAt(0).toUpperCase() + name.slice(1);
   const label = {
     current: over ? 'Đã tiêu quá kế hoạch' : 'Còn được tiêu',
-    past: over ? `${W} này đã tiêu quá` : `${W} này còn dư`,
-    future: `Được tiêu ${w} này`,
+    past: over ? `${Name} đã tiêu quá` : `${Name} còn dư`,
+    future: `Được tiêu ${name}`,
   }[s.phase];
   const sub = {
     current: over ? `Đang lấy vào tiền để dành · còn ${s.daysLeft} ngày` : (exhausted ? 'Phần còn lại dành cho khoản cố định chưa thêm' : ''),
@@ -59,14 +59,15 @@ const share = (a, b) => (b > 0 ? Math.max(0, Math.min(1, a / b)) : 0);
 
 export function periodBarHTML(s, showUsed = true) {
   const plan = s.phase === 'current' ? planToDate(s) : null;
-  const lent = s.unpaidMonth > 0 ? ` (gồm ${fmtShort(s.unpaidMonth)} cho mượn)` : '';
+  const lent = s.unpaidMonth > 0 ? ` (gồm ${fmtShort(s.unpaidMonth)} đang chờ thu)` : '';
   const used = `Đã dùng <b>${fmtShort(s.used)}</b> / ${fmtShort(s.allowed)}`;
   const pace = plan === null ? '' : paceText(plan - s.used);
   const legend = showUsed ? [used, pace] : [pace, `còn ${s.daysLeft} ngày`];
   const say = `Đã dùng ${fmtShort(s.used)}${lent} trên ${fmtShort(s.allowed)} được tiêu${plan === null ? '' : `, kế hoạch đến hôm nay ${fmtShort(plan)}`}`;
   return `<div class="plan${s.used > s.allowed ? ' is-over' : ''}">
     <div class="plan-bar" role="img" aria-label="${say}"><i style="--p:${share(s.used, s.allowed)}"></i>${plan === null ? '' : `<b style="--p:${share(plan, s.allowed)}"></b>`}</div>
-    <p class="plan-legend">${legend.filter(Boolean).map((t) => `<span>${t}</span>`).join('')}</p></div>`;
+    <p class="plan-legend">${legend.filter(Boolean).map((t) => `<span>${t}</span>`).join('')}</p>
+    ${s.unpaidMonth > 0 ? `<p class="plan-legend plan-lent"><span>${showUsed ? 'Gồm' : 'Đã trừ'} <b>${fmtShort(s.unpaidMonth)}</b> trả trước, đang chờ thu</span></p>` : ''}</div>`;
 }
 
 export function periodCardHTML(s) {

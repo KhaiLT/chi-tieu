@@ -90,6 +90,8 @@ svg { flex: none; }
 /* Ô tiền gõ đủ số đồng: đuôi "đ" nằm trong khung */
 .money-in { position: relative; }
 .money-in > i { position: absolute; right: 12px; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; color: var(--muted); pointer-events: none; }
+.money-low { margin: 0 0 var(--s3); color: var(--danger); }
+.money-in > .input[aria-invalid] { border-color: var(--danger); }
 .money-in > .input { padding-right: 28px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Nhãn kèm nút "?" mở giải thích; vùng chạm 44px, không làm dòng cao thêm */

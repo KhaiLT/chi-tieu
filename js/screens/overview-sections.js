@@ -1,6 +1,6 @@
 // Phần dưới của Tổng quan: ngân sách theo nhóm (nhóm cần chú ý lên đầu) và thống kê nguồn tiền.
-import { state, view, byCategory, bySource, sources, debtorGroups, fmtShort, activePayday } from '../core.js';
-import { periodWord } from '../ui/parts.js';
+import { withRepaidSource, state, view, byCategory, bySource, sources, debtorGroups, fmtShort, activePayday } from '../core.js';
+import { periodWord, viewedPeriod } from '../ui/parts.js';
 import { esc, money } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { cashHTML } from '../sheets/credit-cards-sheet.js';
@@ -30,20 +30,20 @@ export function budgetsHTML(s) {
   const rest = rows.filter((r) => r.level === 'ok').sort((a, b) => ratio(b) - ratio(a));
   const head = attention.length
     ? `<ul class="bud-list">${attention.map((r) => budRow(r, t)).join('')}</ul>`
-    : `<p class="bud" style="color:var(--ink-2)">${icon('check')} Các danh mục đều ổn</p>`;
+    : `<p class="bud" style="color:var(--ink-2)">${s.spent ? `${icon('check')} Các danh mục đều ổn` : `${s.phase === 'future' ? 'Chưa tới' : 'Chưa chi khoản nào trong'} ${viewedPeriod()}`}</p>`;
   const more = rest.length ? `<details class="more" data-key="buds-rest">
-      <summary><span>${rest.length} danh mục còn ổn</span>${icon('chev-d')}</summary>
+      <summary><span>${rest.length} danh mục${s.spent ? ' còn ổn' : ''}</span>${icon('chev-d')}</summary>
       <ul class="bud-list">${rest.map((r) => budRow(r, t)).join('')}</ul></details>` : '';
   const total = rows.reduce((a, r) => a + r.budget, 0);
   return `<section class="block" aria-labelledby="h-bud">
     <div class="block-head"><h2 id="h-bud">Ngân sách theo danh mục</h2><span class="small">tổng ${fmtShort(total)}</span></div>
     <div class="buds">${head}${more}</div>
-    ${reportLinkHTML(s)}
+    ${s.spent ? reportLinkHTML(s) : ''}
   </section>`;
 }
 
 function creditAmount(s, cards) {
-  if (s.phase !== 'current' || !cards.length) return { value: s.credit, note: `Đã quẹt ${periodWord()} này` };
+  if (s.phase !== 'current' || !cards.length) return { value: s.credit, note: `Đã quẹt ${viewedPeriod()}` };
   const pending = cards.reduce((a, x) => a + x.pending, 0);
   return pending ? { value: pending, note: 'Chờ tất toán' }
     : { value: cards.reduce((a, x) => a + x.accumulating, 0), note: 'Đang tích lũy' };
@@ -68,7 +68,7 @@ export function myMoneyHTML(s, cards, pos) {
 const SHADES = [88, 58, 36, 22, 14];
 
 export function sourcesHTML(s) {
-  const list = bySource(state, view.ym, sources(), activePayday()).filter((x) => x.total > 0);
+  const list = bySource({ ...state, tx: withRepaidSource(state.tx, state.debts) }, view.ym, sources(), activePayday()).filter((x) => x.total > 0);
   if (!list.length) return '';
   let shade = 0;
   const colored = list.map((x) => ({ ...x, c: x.credit ? '' : `color-mix(in srgb, var(--ink) ${SHADES[shade++ % SHADES.length]}%, var(--surface-2))` }));

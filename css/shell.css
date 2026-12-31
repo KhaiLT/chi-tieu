@@ -11,7 +11,8 @@
 .vhead h1 { margin-right: auto; }
 .month-switch { display: flex; flex: none; align-items: center; margin: 0 auto 0 -10px; }
 .month-switch h1 { min-width: 0; padding: 0 2px; white-space: nowrap; }
-.month-switch h1 small { font-size: 0.9375rem; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.month-switch h1 small { display: block; font-size: 0.8125rem; line-height: 1; font-weight: 500; color: var(--muted); }
+.month-switch .btn--ghost { padding: 0 var(--s2); white-space: nowrap; }
 .period-bar { display: flex; align-items: center; gap: var(--s3); margin: calc(-1 * var(--s1)) 0 var(--s3); }
 .period-bar .seg { flex: none; }
 .period-bar .seg button { position: relative; min-height: 32px; padding: 0 var(--s3); font-size: var(--fs-small); }
@@ -140,7 +141,7 @@
 
 /* Trạng thái trống */
 .empty { display: grid; justify-items: start; gap: var(--s2); padding: var(--s8) var(--s1) var(--s6); }
-.empty svg { width: 36px; height: 36px; color: var(--muted); stroke-width: 1.3; margin-bottom: var(--s1); }
+.empty > svg { width: 36px; height: 36px; color: var(--muted); stroke-width: 1.3; margin-bottom: var(--s1); }
 .empty h2 { font-size: 1.25rem; }
 .empty p { color: var(--muted); max-width: 30ch; }
 .empty .btn { margin-top: var(--s2); }

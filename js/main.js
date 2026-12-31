@@ -13,6 +13,7 @@ import { initAddSheet, openAdd } from './sheets/add-sheet.js';
 import { openCards } from './sheets/quick-cards-sheet.js';
 import { renderOverview } from './screens/overview.js';
 import { renderDebts, initDebts } from './screens/debts.js';
+import { initRepay } from './sheets/repay-sheet.js';
 import { renderHistory, initHistory } from './screens/history.js';
 import { renderSettings, initSettings, openSettingsEditor } from './screens/settings.js';
 import { openReport } from './screens/report.js';
@@ -160,7 +161,7 @@ async function boot() {
 
   drawTabbar();
   initActs(); initToast(); initSheet(); initHelp(); initAddSheet(); initShellActs();
-  initDebts($('#v-no')); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
+  initDebts($('#v-no')); initRepay(); initHistory($('#v-lich-su')); initSettings(); initOnboarding();
   initCreditSheet(); initAccountsSheet();
   initCashFlowSheet(); initCardForm(); initReminders(); initLogin(); initAdminUsers();
   subscribe(render);

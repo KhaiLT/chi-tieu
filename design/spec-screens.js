@@ -76,7 +76,7 @@ export const SCREENS = [
   { id: 'toast', title: 'Phản hồi khi lưu', q: 'demo&screen=toast',
     desc: 'Toast ngay trên thanh tab: "Đã ghi 35K · Cà phê · Hoàn tác". Số "Còn được tiêu" đếm về giá trị mới.' },
   { id: 'empty', title: 'Trạng thái trống', q: 'demo=empty',
-    desc: 'Đầu tháng chưa ghi gì: vẫn có số được tiêu, nhắc thêm khoản cố định, lời mời ghi khoản đầu tiên.' },
+    desc: 'Đầu tháng chưa ghi gì: vẫn có số được tiêu, nhắc thêm khoản cố định và ngân sách từng danh mục. Lịch sử ẩn ô tìm và bộ lọc khi chưa có gì để tìm.' },
   { id: 'offline', title: 'Ngoại tuyến / chờ đồng bộ', q: 'demo=offline',
     desc: 'Ghi vẫn chạy bình thường. Dải báo nói rõ số khoản đang chờ, không cảnh báo đáng sợ.' },
   { id: 'error', title: 'Lỗi đồng bộ', q: 'demo=error',

@@ -60,6 +60,7 @@ function connectionBanner(s) {
 /** "tháng" hoặc "kỳ": chữ dùng trong tiêu đề và câu chữ theo cách xem đang chọn. */
 export const periodWord = () => (view.cycle && hasPayCycle() ? 'kỳ' : 'tháng');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export const viewedPeriod = () => `${periodWord()} ${view.atNow ? 'này' : Number(view.ym.slice(5))}`;
 
 /** Tiêu đề có nút chuyển tháng / kỳ lương (dùng chung cho Tổng quan và Lịch sử). Kỳ lương gọi theo tháng bắt đầu. */
 export function monthSwitch() {
@@ -70,7 +71,7 @@ export function monthSwitch() {
     <button class="icon-btn" type="button" data-act="month" data-step="-1" aria-label="${word} trước">${icon('chev-l')}</button>
     <h1 aria-live="polite">${word} ${Number(m)}${year}</h1>
     <button class="icon-btn" type="button" data-act="month" data-step="1" aria-label="${word} sau">${icon('chev-r')}</button>
-    ${view.atNow ? '' : `<button class="btn btn--sm btn--ghost" type="button" data-act="month" data-step="0">Về ${word.toLowerCase()} này</button>`}
+    ${view.atNow ? '' : `<button class="btn btn--sm btn--ghost" type="button" data-act="month" data-step="0" aria-label="Hiện tại: về ${word.toLowerCase()} này">Hiện tại</button>`}
   </div>`;
 }
 

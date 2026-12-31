@@ -1,16 +1,16 @@
 // Màn Lịch sử: sổ ghi theo ngày, tìm kiếm, vuốt trái để xoá, chạm để sửa, xuất CSV.
 import {
   state, view, sumAmount, activePayday, periodRange, inPeriod, fmtDayHeader, fmtShort, stripAccents, toCSV, deleteTx, isRejected,
-  emptyFilters, hasFilters, applyFilters, filterOptions,
+  withRepaidSource, emptyFilters, hasFilters, applyFilters, filterOptions,
 } from '../core.js';
 import { filtersHTML, showChosenFilter } from './history-filters.js';
 import { $, esc, money, onAct } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { syncPill, monthSwitch, periodToggle, periodWord, statusBanner, REJECTED_TAG } from '../ui/parts.js';
+import { syncPill, monthSwitch, periodToggle, periodWord, viewedPeriod, statusBanner, REJECTED_TAG } from '../ui/parts.js';
 
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 /** Giao dịch của tháng / kỳ lương đang xem. */
-const viewRows = () => inPeriod(state.tx, periodRange(view.ym, activePayday()));
+const viewRows = () => withRepaidSource(inPeriod(state.tx, periodRange(view.ym, activePayday())), state.debts);
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -22,13 +22,13 @@ const timeOf = (r) => (r.co_dinh ? 'cố định' : esc(String(r.tao_luc || '').
 
 function matches(r, q) {
   if (!q) return true;
-  const hay = stripAccents(`${r.ghi_chu} ${r.nhom} ${r.nguon} ${r.so_tien} ${fmtShort(r.so_tien)}`);
+  const hay = stripAccents(`${r.ghi_chu} ${r.nhom} ${r.nguon} ${r.tra_ho || ''} ${r.so_tien} ${fmtShort(r.so_tien)}`);
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
 
 export function rowHTML(r) {
   const unsaved = isRejected('tx', r.id);
-  const meta = (unsaved ? `${REJECTED_TAG} ` : '') + [r.nhom, r.nguon].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
+  const meta = (unsaved ? `${REJECTED_TAG} ` : '') + [r.nhom, r.nguon, r.tra_ho].filter(Boolean).map(esc).join(' · ') + (r.nhom_bill ? ' · chia bill' : '');
   return `<li class="swipe" data-id="${esc(r.id)}">
     <div class="swipe-under swipe-under--del" aria-hidden="true">Xoá${icon('trash')}</div>
     <button class="swipe-face tx" type="button" data-act="edit-tx" data-id="${esc(r.id)}"
@@ -50,6 +50,10 @@ function redrawList(root) {
 
 function listHTML() {
   const q = searchText();
+  if (!viewRows().length) {
+    return `<div class="empty">${icon('ledger')}<h2>${cap(viewedPeriod())} chưa có khoản nào</h2><p>Các khoản bạn ghi sẽ hiện ở đây, mới nhất ở trên.</p>
+         <button class="btn btn--primary" data-act="open-entry">${icon('plus')}Ghi khoản chi</button></div>`;
+  }
   const narrowed = Boolean(q) || hasFilters(filters);
   const rows = matchingRows()
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || String(b.tao_luc).localeCompare(String(a.tao_luc)));
@@ -58,10 +62,7 @@ function listHTML() {
       <button class="btn" type="button" data-act="hist-clear">Bỏ lọc</button></div>`;
   }
   if (!rows.length) {
-    return q
-      ? `<div class="empty">${icon('search')}<h2>Không tìm thấy “${esc(query.trim())}”</h2><p>Thử từ khác, hoặc tìm theo số tiền như 35K.</p></div>`
-      : `<div class="empty">${icon('ledger')}<h2>${cap(periodWord())} này chưa có khoản nào</h2><p>Các khoản bạn ghi sẽ hiện ở đây, mới nhất ở trên.</p>
-         <button class="btn btn--primary" data-act="open-entry">${icon('plus')}Ghi khoản chi</button></div>`;
+    return `<div class="empty">${icon('search')}<h2>Không tìm thấy “${esc(query.trim())}”</h2><p>Thử từ khác, hoặc tìm theo số tiền như 35K.</p></div>`;
   }
   const days = new Map();
   rows.forEach((r) => { if (!days.has(r.ngay)) days.set(r.ngay, []); days.get(r.ngay).push(r); });
@@ -70,7 +71,7 @@ function listHTML() {
   return sum + [...days].map(([day, list]) => `<section class="day" aria-label="${fmtDayHeader(day)}">
       <h2 class="day-head"><span>${fmtDayHeader(day)}</span>${money(sumAmount(list))}</h2>
       <ul class="rows">${list.map(rowHTML).join('')}</ul></section>`).join('')
-    + `<div class="hist-foot"><button class="btn" data-act="export-csv">${icon('download')}Xuất CSV ${periodWord()} này</button></div>`;
+    + `<div class="hist-foot"><button class="btn" data-act="export-csv">${icon('download')}Xuất CSV ${viewedPeriod()}</button></div>`;
 }
 
 export function renderHistory(root) {
@@ -92,6 +93,7 @@ export function renderHistory(root) {
   }
   if (filtersYm !== view.ym) { filters = { ...filters, ngay: '' }; filtersYm = view.ym; }
   renderFilters(root);
+  $('.search', root).hidden = !viewRows().length;
   $('#hist-head', root).innerHTML = `${monthSwitch()}${syncPill()}`;
   $('#hist-banner', root).innerHTML = periodToggle() + statusBanner();
   $('#hist-list', root).innerHTML = listHTML();
@@ -110,7 +112,7 @@ function clearFilters(root) {
 
 function exportCSV() {
   const rows = viewRows();
-  if (!rows.length) { toast(`${cap(periodWord())} này chưa có khoản nào để xuất`); return; }
+  if (!rows.length) { toast(`${cap(viewedPeriod())} chưa có khoản nào để xuất`); return; }
   const blob = new Blob([`﻿${toCSV(rows)}`], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `chi-tieu-${periodWord() === 'kỳ' ? 'ky-luong-' : ''}${view.ym}.csv` });
   document.body.append(a); a.click(); a.remove();

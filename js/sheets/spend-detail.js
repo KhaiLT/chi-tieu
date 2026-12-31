@@ -1,6 +1,7 @@
 // Chế độ chi tiết: số tiền lớn (theo nghìn) + gợi ý, chip nhóm/nguồn/ngày, ghi chú. Dùng chung cho Sửa giao dịch.
 import {
   state, sources, lastSourceFor, addTx, updateTx, deleteTx, deleteBill, todayISO, isEstimate, withoutEstimateMark, linkedMyDebt,
+  repaidDebtOf, accounts,
 } from '../core.js';
 import { $, esc } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -19,16 +20,19 @@ export function detailPaneHTML(tx = null) {
     ? `<p class="credit-note">${icon('split')}<span>Phần của bạn trong bill chia. <b>Xoá</b> chỉ bỏ phần này.</span></p>` : '';
   const owe = tx ? linkedMyDebt(tx.id) : null;
   const oweNote = owe
-    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(owe.nguoi)}</b> trả hộ, bạn còn nợ. Sửa số tiền, ngày thì khoản nợ đổi theo; nguồn giữ nguyên. <b>Xoá</b> thì xoá cả khoản nợ.</span></p>` : '';
+    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(owe.nguoi)}</b> trả hộ, bạn còn nợ. Sửa số tiền, ngày thì khoản nợ đổi theo; nguồn giữ nguyên cho tới khi trả. <b>Xoá</b> thì xoá cả khoản nợ.</span></p>` : '';
+  const repaid = tx ? repaidDebtOf(tx, state.debts) : null;
+  const repaidNote = repaid
+    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(repaid.nguoi)}</b> trả hộ, bạn đã trả lại. Sai tài khoản thì đổi ở <b>Đã trả bằng</b>, số dư tính lại theo.</span></p>` : '';
   return `<form class="entry" id="d-form" autocomplete="off" novalidate>
     ${amountFieldHTML({ id: 'd-amt', value: tx?.so_tien || 0 })}
-    ${chipsHTML('d')}
+    ${chipsHTML('d', {}, repaid ? { nguonLabel: 'Đã trả bằng', nguonList: accounts() } : {})}
     ${cardPickHTML('d-cc')}
     <p class="small" id="d-msg" role="alert" hidden></p>
     <label class="field"><span>Ghi chú</span>
       <input class="input" id="d-note" type="text" placeholder="Không bắt buộc" value="${esc(withoutEstimateMark(tx?.ghi_chu || ''))}"></label>
     ${isEstimate(tx) ? `<p class="credit-note">${icon('repeat')}<span>Số đang là tạm tính, sửa theo hoá đơn rồi Lưu.</span></p>` : ''}
-    ${billNote}${oweNote}
+    ${billNote}${oweNote}${repaidNote}
     ${tx ? '' : '<div class="entry-foot"><button type="button" class="link-btn" data-act="spend-quick">Quay lại gõ nhanh</button></div>'}
     <div class="sheet-foot">
       ${tx ? `<button type="button" class="btn btn--danger" data-act="tx-delete">${icon('trash')}<span>Xoá</span></button>` : ''}
@@ -89,7 +93,7 @@ export function openEdit(id) {
   const tx = state.tx.find((r) => r.id === id);
   if (!tx) return;
   resetPick();
-  Object.assign(pick, { nhom: tx.nhom, nguon: tx.nguon, ngay: tx.ngay || todayISO() });
+  Object.assign(pick, { nhom: tx.nhom, nguon: repaidDebtOf(tx, state.debts)?.nguon || tx.nguon, ngay: tx.ngay || todayISO() });
   openSheet(`<div class="sheet-head"><h2 id="sheet-title">Sửa khoản chi</h2>
       <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>
     ${detailPaneHTML(tx)}`, { label: 'Sửa khoản chi' });
