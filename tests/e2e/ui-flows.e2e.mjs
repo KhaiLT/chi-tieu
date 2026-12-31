@@ -789,6 +789,82 @@ await step('Báo cáo: chạm danh mục ở "Vượt ngân sách" / "Tiền đi
   assert.deepEqual(p.errors, []);
 });
 
+await step('Hoàn tác: hiện 10 giây, dừng đếm khi đang focus, ẩn rồi thì không còn nhận Tab', async () => {
+  const p = await open();
+  const shown = () => p.$eval('#toast', (el) => el.classList.contains('is-on'));
+  const defaultMs = await p.evaluate(async () => {
+    const { toast } = await import('./js/ui/toast.js');
+    const native = window.setTimeout;
+    let ms = 0;
+    window.setTimeout = (fn, wait, ...args) => { ms = Math.max(ms, wait || 0); return native(fn, wait, ...args); };
+    toast('Thử', { undo: () => {} });
+    window.setTimeout = native;
+    toast('Thử', { undo: () => {}, ms: 300 });
+    document.querySelector('#toast-undo').focus();
+    return ms;
+  });
+  assert.equal(defaultMs, 10000);
+  await pause(700);
+  assert.equal(await shown(), true, 'đang focus thì không tự ẩn');
+  await p.evaluate(() => document.activeElement.blur());
+  await pause(800);
+  assert.equal(await shown(), false);
+  assert.equal(await p.$eval('#toast', (el) => getComputedStyle(el).visibility), 'hidden');
+  await p.evaluate(async () => {
+    (await import('./js/ui/toast.js')).toast('Thử', { undo: () => {}, ms: 300 });
+    document.querySelector('#toast').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
+  });
+  await pause(600);
+  assert.equal(await shown(), false, 'chạm vào toast trên cảm ứng vẫn tự ẩn');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Bàn phím và trình đọc màn hình: mũi tên đổi kiểu ghi, lọc Lịch sử đọc số khoản', async () => {
+  const p = await open('demo&screen=entry');
+  await p.focus('#tab-chi');
+  const active = () => p.evaluate(() => [document.activeElement.id, document.querySelector('[role=tab][aria-selected=true]').id]);
+  await p.keyboard.press('ArrowRight');
+  assert.deepEqual(await active(), ['tab-bill', 'tab-bill']);
+  await p.keyboard.press('End');
+  assert.deepEqual(await active(), ['tab-owe', 'tab-owe']);
+  await p.keyboard.press('ArrowRight');
+  assert.deepEqual(await active(), ['tab-chi', 'tab-chi']);
+  const h = await open('demo&screen=history');
+  await h.type('#hist-q', 'zzzz');
+  assert.equal(await text(h, '#hist-status'), 'Không có khoản nào khớp');
+  await h.$eval('#hist-q', (el) => { el.value = 'com'; el.dispatchEvent(new Event('input')); });
+  assert.match(await h.$eval('#hist-status', (el) => el.textContent), /^\d+ khoản, tổng /);
+  assert.deepEqual([...p.errors, ...h.errors], []);
+});
+
+await step('Màn hẹp: nhãn tab và nút Nợ một dòng, đủ ba chip lọc; chữ to 125% không tràn ngang', async () => {
+  const p = await open();
+  const oneLine = (sel) => p.$$eval(sel, (els) => els.every((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 1 && r.height < 30).map((r) => Math.round(r.bottom / 12)));
+    return lines.size <= 1 && el.scrollWidth <= el.clientWidth + 1;
+  }));
+  const noOverflow = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  for (const width of [320, 360, 375, 390]) {
+    await p.setViewport({ width, height: 844, deviceScaleFactor: 1, isMobile: true });
+    await p.evaluate(() => { location.hash = '#no'; });
+    await pause(150);
+    assert.equal(await oneLine('.tab > span'), true, `nhãn tab ở ${width}px`);
+    assert.equal(await oneLine('.debt-actions .btn'), true, `nút Nợ ở ${width}px`);
+    await p.evaluate(() => { location.hash = '#lich-su'; });
+    await pause(150);
+    assert.ok(await p.$eval('#hist-filters', (el) => el.scrollWidth <= el.clientWidth), `chip Ngày ở ${width}px`);
+  }
+  await p.evaluate(() => { document.documentElement.style.fontSize = '125%'; });
+  for (const route of ['tong-quan', 'no', 'lich-su', 'cai-dat']) {
+    await p.evaluate((r) => { location.hash = `#${r}`; }, route);
+    await pause(150);
+    assert.equal(await noOverflow(), true, `chữ 125% ở ${route}`);
+  }
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

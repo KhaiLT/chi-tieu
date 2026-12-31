@@ -10,7 +10,7 @@ Mục tiêu: ghi một khoản chi trong **1 chạm** hoặc **gõ 1 dòng** (`c
 - **Báo cáo**: chạm một danh mục ở **Vượt ngân sách nhiều nhất** hoặc **Tiền đi đâu** để xem từng khoản chi kèm ngày.
 - Ô **Hôm nay** cho biết hôm nay còn được tiêu bao nhiêu; tiêu dư hay vượt thì ngày mai tự chia lại.
 - Giao diện cập nhật ngay khi bấm lưu, đồng bộ lên Sheet ở nền. Mất mạng vẫn ghi được, có mạng lại tự gửi.
-- Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 6 giây.
+- Mọi lần lưu/xoá đều có nút **Hoàn tác** trong 10 giây.
 
 ---
 

@@ -13,7 +13,7 @@ import { owePaneHTML, bindOwePane, setOweKind } from './owe-form.js';
 const MODES = [['chi', 'Chi tiêu'], ['bill', 'Chia bill'], ['loan', 'Cho vay'], ['owe', 'Tôi nợ']];
 
 function headHTML(mode) {
-  const tabs = MODES.map(([k, label]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === mode}"
+  const tabs = MODES.map(([k, label]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${k === mode}" tabindex="${k === mode ? 0 : -1}"
     aria-controls="add-pane" data-act="add-mode" data-mode="${k}">${label}</button>`).join('');
   return `<div class="sheet-head">
     <div class="seg" role="tablist" aria-label="Loại khoản ghi">${tabs}</div>
@@ -26,7 +26,10 @@ function headHTML(mode) {
  * focus: mở sẵn bàn phím — chỉ có tác dụng trên iOS khi gọi ngay trong cú chạm của người dùng.
  */
 function showMode(mode, { focus = false, detail = false } = {}) {
-  $$('#sheet [role=tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+  $$('#sheet [role=tab]').forEach((t) => {
+    t.setAttribute('aria-selected', String(t.dataset.mode === mode));
+    t.tabIndex = t.dataset.mode === mode ? 0 : -1;
+  });
   $('#add-pane').setAttribute('aria-labelledby', `tab-${mode}`);
   $('#sheet').dataset.size = mode === 'chi' ? 'auto' : 'tall';
   const pane = $('#add-pane');
@@ -41,9 +44,25 @@ function showMode(mode, { focus = false, detail = false } = {}) {
   }
 }
 
+function chooseMode(mode) {
+  resetPick();
+  showMode(mode);
+}
+
+function moveBetweenTabs(e) {
+  const index = MODES.findIndex(([k]) => k === e.target.dataset.mode);
+  const last = MODES.length - 1;
+  const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  chooseMode(MODES[next][0]);
+  $(`#tab-${MODES[next][0]}`).focus();
+}
+
 export function openAdd(mode = 'chi', opt = {}) {
   resetPick();
   openSheet(headHTML(mode), { label: 'Ghi khoản mới' });
+  $('#sheet [role=tablist]').addEventListener('keydown', moveBetweenTabs);
   showMode(mode, opt);
 }
 
@@ -55,7 +74,7 @@ export function initAddSheet() {
     'open-loan': () => openAdd('loan'),
     'open-owe': () => openAdd('owe'),
     'owe-kind': setOweKind,
-    'add-mode': (el) => { resetPick(); showMode(el.dataset.mode); },
+    'add-mode': (el) => chooseMode(el.dataset.mode),
     'spend-detail': () => showMode('chi', { detail: true, focus: true }),
     'spend-quick': () => showMode('chi', { focus: true }),
     'quick-save': quickSave,

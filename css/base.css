@@ -25,7 +25,7 @@ svg { flex: none; }
 .eyebrow { font-size: var(--fs-small); font-weight: 500; color: var(--muted); letter-spacing: .01em; }
 .mono { font-family: var(--mono); font-size: var(--fs-small); letter-spacing: 0; }
 
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 
 /* Nút */
 .btn {
@@ -34,7 +34,7 @@ svg { flex: none; }
   min-height: var(--tap); padding: 0 var(--s4);
   border-radius: var(--r-sm); border: 1px solid var(--bd-b);
   background: var(--bg-b); color: var(--fg-b);
-  font-weight: 600; font-size: 16px; letter-spacing: -.005em;
+  font-weight: 600; font-size: 1rem; letter-spacing: -.005em;
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
   transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-state), opacity var(--dur-state);
 }
@@ -47,8 +47,8 @@ svg { flex: none; }
 .btn--ok { --bg-b: var(--ok-soft); --fg-b: var(--ok); --bd-b: transparent; }
 .btn--danger { --fg-b: var(--danger); --bd-b: color-mix(in srgb, var(--danger) 45%, transparent); }
 .btn--ghost { --bd-b: transparent; --fg-b: var(--ink-2); }
-.btn--lg { min-height: 54px; font-size: 17px; border-radius: var(--r-md); }
-.btn--sm { min-height: 36px; padding: 0 var(--s3); font-size: 15px; }
+.btn--lg { min-height: 54px; font-size: 1.0625rem; border-radius: var(--r-md); }
+.btn--sm { min-height: 36px; padding: 0 var(--s3); font-size: 0.9375rem; }
 .btn--block { width: 100%; }
 .icon-btn {
   display: inline-grid; place-items: center; width: var(--tap); height: var(--tap);
@@ -60,7 +60,7 @@ svg { flex: none; }
 .link-btn {
   display: inline-flex; align-items: center; gap: 6px;
   min-height: var(--tap); padding: 0 var(--s1); border: 0; background: none;
-  font-weight: 600; font-size: 15px; color: var(--ink);
+  font-weight: 600; font-size: 0.9375rem; color: var(--ink);
   text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
 }
 .link-btn svg { width: 18px; height: 18px; }
@@ -68,8 +68,8 @@ svg { flex: none; }
 /* Ô nhập — luôn ≥ 16px để iOS không phóng to */
 .input, .field input, .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 0 var(--s3);
-  font-size: 17px; background: var(--field); color: var(--ink);
-  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  font-size: 1.0625rem; background: var(--field); color: var(--ink);
+  border: 1px solid var(--field-line); border-radius: var(--r-sm);
   appearance: none; -webkit-appearance: none;
 }
 .field textarea { padding: var(--s3); min-height: 96px; resize: vertical; line-height: 1.4; }
@@ -78,7 +78,7 @@ svg { flex: none; }
 }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field > :is(span, label) { font-size: var(--fs-small); font-weight: 500; color: var(--muted); }
-::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+::placeholder { color: var(--muted); opacity: 1; }
 
 /* Mũi tên cho ô chọn gốc (appearance: none làm mất dấu hiệu bấm được) */
 .field select {
@@ -100,7 +100,7 @@ svg { flex: none; }
 .help { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px; padding: 0; border: 0; background: none; color: var(--muted); }
 .help svg { width: 18px; height: 18px; }
 .help[aria-expanded='true'] { color: var(--ink); }
-.help-text { padding: var(--s2) var(--s3); border-radius: var(--r-xs); background: var(--surface-2); font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.help-text { padding: var(--s2) var(--s3); border-radius: var(--r-xs); background: var(--surface-2); font-size: 0.875rem; line-height: 1.4; color: var(--ink-2); }
 
 /* Danh sách xổ xuống trên máy tính lấy màu từ đây; thiếu thì Chrome tự pha nền xám khó đọc ở giao diện tối */
 select { background-color: var(--field); color: var(--ink); }
@@ -111,7 +111,7 @@ option { background-color: var(--raised); color: var(--ink); }
   position: relative; display: inline-flex; align-items: center; gap: 6px;
   min-height: var(--tap); padding: 0 var(--s3); max-width: 100%;
   border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-  font-size: 15px; font-weight: 500; white-space: nowrap;
+  font-size: 0.9375rem; font-weight: 500; white-space: nowrap;
   transition: background-color var(--dur-state), border-color var(--dur-state), transform var(--dur-press) var(--ease-out);
 }
 .chip:active { transform: scale(.96); }
@@ -119,12 +119,12 @@ option { background-color: var(--raised); color: var(--ink); }
 .chip-k { color: var(--muted); font-weight: 400; }
 .chip-v { overflow: hidden; text-overflow: ellipsis; }
 .chip.is-on, .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
-.chip.is-on :is(.chip-k, svg), .chip[aria-pressed='true'] svg { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
+.chip.is-on :is(.chip-k, svg), .chip[aria-pressed='true'] :is(.chip-k, svg) { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
 .chip > :is(select, input) {
-  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px;
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem;
   border: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
 }
-.chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chip-row { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px; }
 .chip-row::-webkit-scrollbar { display: none; }
 
@@ -133,7 +133,7 @@ option { background-color: var(--raised); color: var(--ink); }
   background: var(--surface-2); border-radius: var(--r-sm); }
 .seg button {
   min-height: 38px; border: 0; border-radius: 8px; background: transparent;
-  font-size: 15px; font-weight: 600; color: var(--muted);
+  font-size: 0.9375rem; font-weight: 600; color: var(--muted);
   transition: background-color var(--dur-state), color var(--dur-state);
 }
 .seg button[aria-selected='true'] { background: var(--raised); color: var(--ink); box-shadow: var(--sh-1), var(--bevel); }
@@ -142,7 +142,7 @@ option { background-color: var(--raised); color: var(--ink); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tap); }
 .switch input {
   appearance: none; -webkit-appearance: none; flex: none; width: 51px; height: 31px; margin: 0;
-  border-radius: 999px; background: var(--line-strong); position: relative;
+  border-radius: 999px; background: var(--field-line); position: relative;
   transition: background-color var(--dur-state);
 }
 .switch input::after {
@@ -155,7 +155,7 @@ option { background-color: var(--raised); color: var(--ink); }
 /* Nhãn nhỏ */
 .tag {
   display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
-  border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface-2); color: var(--ink-2);
+  border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: var(--surface-2); color: var(--ink-2);
 }
 .tag--warn { background: transparent; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
 .tag--over { background: var(--danger-soft); color: var(--danger); }
@@ -165,5 +165,5 @@ option { background-color: var(--raised); color: var(--ink); }
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
 /* Ghi chú một dòng có biểu tượng (cho vay, báo cáo) */
-.credit-note { display: flex; gap: var(--s2); margin-top: var(--s2); padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); font-size: 15px; line-height: 1.4; }
+.credit-note { display: flex; gap: var(--s2); margin-top: var(--s2); padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); font-size: 0.9375rem; line-height: 1.4; }
 .credit-note svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
