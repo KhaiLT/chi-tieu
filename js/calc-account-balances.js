@@ -1,7 +1,7 @@
 // Số dư tài khoản nhập tay và "tiền thực sự khả dụng" (hàm thuần).
 // Số dư chỉ cần nhập lại khi có tiền vào (lương…): khoản chi và khoản trả thẻ ghi sau đó tự trừ.
 import { sumAmount as sum } from './format.js';
-import { isMyDebt } from './calc-debt.js';
+import { isMyDebt, repayAccountOf } from './calc-debt.js';
 const clean = (s) => String(s ?? '').replace(/[|\n]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Số dư nhập tay: mỗi dòng "Nguồn | số dư | lúc cập nhật (yyyy-mm-dd HH:MM:SS)". */
@@ -27,7 +27,7 @@ export function currentBalance(b, { tx = [], debts = [], payments = [], transfer
   const mine = debts.filter(isMyDebt);
   const borrowed = sum(mine.filter((d) => d.loai === 'di_vay' && after(d)));
   const paidAt = (d) => { const t = String(d.ngay_tra || ''); return t.length > 10 ? t : `${t} 23:59:59`; };
-  const repaid = sum(mine.filter((d) => here(d) && d.da_tra && paidAt(d) > b.luc));
+  const repaid = sum(mine.filter((d) => repayAccountOf(d) === b.nguon && d.da_tra && paidAt(d) > b.luc));
   return b.so_du - sum(tx.filter(after)) - sum(debts.filter((d) => !isMyDebt(d) && after(d))) - sum(payments.filter(after))
     + borrowed - repaid + moved;
 }

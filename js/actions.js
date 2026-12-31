@@ -4,7 +4,7 @@ import { enqueue } from './sync.js';
 import { uid, todayISO } from './format.js';
 import { nowStamp } from './calc-habits.js';
 import { estimateNote } from './calc-month.js';
-import { splitBill, isMyDebt, repaidDebtOf } from './calc-debt.js';
+import { splitBill, isMyDebt, repaidDebtOf, repaidFromMark } from './calc-debt.js';
 
 const upsert = (sheet, row) => ({ op: 'upsert', sheet, row: { ...row } });
 const del = (sheet, id) => ({ op: 'delete', sheet, id });
@@ -132,14 +132,19 @@ export function addMyDebt({ kind, nguoi, so_tien, ghi_chu, nguon, ngay, nhom }) 
   return () => enqueue([del('debt', row.id), ...(txId ? [del('tx', txId)] : [])]);
 }
 
-/** Đánh dấu đã trả một hoặc nhiều khoản. `account`: tài khoản thật sự dùng để trả các khoản người khác trả hộ tôi. */
+function repaidWith(d, account) {
+  if (!account || !isMyDebt(d)) return {};
+  return d.loai === 'tra_ho' ? { nguon: account } : { nhom_bill: repaidFromMark(d, account) };
+}
+
+/** Đánh dấu đã trả một hoặc nhiều khoản. `account`: tài khoản tôi thật sự dùng để trả (khoản tôi nợ). */
 export function markPaid(ids, account = '') {
   const olds = ids.map(findDebt).filter(Boolean);
   const day = todayISO();
   const stamp = nowStamp();
   // Khoản tôi nợ lưu cả giờ trả (cột là văn bản nên Sheet giữ nguyên): so được với lúc nhập số dư cùng ngày
   enqueue(olds.map((d) => upsert('debt', {
-    ...d, da_tra: true, ngay_tra: isMyDebt(d) ? stamp : day, ...(account && d.loai === 'tra_ho' ? { nguon: account } : {}),
+    ...d, da_tra: true, ngay_tra: isMyDebt(d) ? stamp : day, ...repaidWith(d, account),
   })));
   return () => enqueue(olds.map((d) => upsert('debt', d)));
 }

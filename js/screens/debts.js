@@ -1,6 +1,6 @@
 // Màn Nợ: ai đang nợ tôi (tổng chờ thu, Nhắc nợ) và tôi đang nợ ai. Thẻ theo người: vuốt phải = đã trả hết, từng khoản có nút đã trả.
 import {
-  state, debtorGroups, recentlyPaid, debtKindLabel, reminderText, markPaid, deleteDebt, deleteBill, isMyDebt,
+  state, debtorGroups, debtKindLabel, reminderText, markPaid, deleteDebt, deleteBill, isMyDebt,
   fmtShort, fmtDayMonth, fmtVND, isRejected,
 } from '../core.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
@@ -8,6 +8,7 @@ import { $, esc, money, readout, countTo, copyText, onAct, initial, renderKeepin
 import { icon } from '../ui/icons.js';
 import { syncPill, statusBanner, REJECTED_TAG } from '../ui/parts.js';
 import { payMyDebts } from '../sheets/repay-sheet.js';
+import { paidHTML, initPaidDebts } from './debts-paid.js';
 import { bindSwipe } from '../ui/swipe.js';
 import { toast } from '../ui/toast.js';
 
@@ -49,16 +50,6 @@ export function cardHTML(g, mine = false) {
         <button class="btn btn--ok" type="button" data-act="pay-all" data-key="${k}">${icon('check')}${mine ? 'Tôi đã trả hết' : 'Đã trả hết'}</button>
       </footer>
     </article></li>`;
-}
-
-function paidHTML() {
-  const list = recentlyPaid(state.debts, 15);
-  if (!list.length) return '';
-  return `<details class="more paid-list" data-key="paid">
-    <summary><span>Đã trả gần đây · ${list.length}</span>${icon('chev-d')}</summary>
-    <ul class="rows">${list.map((d) => `<li class="paid-row">
-      <span>${isMyDebt(d) ? `Bạn trả ${esc(d.nguoi)}` : esc(d.nguoi)} <span class="small muted">· ${esc(d.ghi_chu || debtKindLabel(d.loai))} · trả ${d.ngay_tra ? fmtDayMonth(String(d.ngay_tra).slice(0, 10)) : ''}${isMyDebt(d) && d.nguon ? ` từ ${esc(d.nguon)}` : ''}</span></span>
-      ${money(d.so_tien)}</li>`).join('')}</ul></details>`;
 }
 
 /** Phần "Tôi đang nợ": tổng và thẻ theo người, đặt dưới phần người nợ tôi. */
@@ -119,6 +110,7 @@ function openDebtDetail(id) {
 }
 
 export function initDebts(root) {
+  initPaidDebts();
   bindSwipe(root, {
     right: (row) => {
       row.classList.remove('is-gone');

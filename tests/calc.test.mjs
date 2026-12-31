@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monthStats, byCategory, bySource, monthReport, fixedStatus, toCSV, budgetLevel } from '../js/calc-month.js';
 import { quickButtons, lastSourceFor } from '../js/calc-habits.js';
-import { splitBill, parseNames, debtorGroups, reminderText, knownPeople, recentlyPaid } from '../js/calc-debt.js';
+import { splitBill, parseNames, debtorGroups, reminderText, knownPeople, paidByMonth } from '../js/calc-debt.js';
 // Sheet lập từ bản một người dùng: nhóm và nguồn riêng của chủ Sheet.
 import { OWNER_BUDGETS, OWNER_SETTINGS as DEFAULT_SETTINGS } from '../tools/dev-owner-sample-data.mjs';
 
@@ -136,5 +136,5 @@ test('công nợ: gom theo người, nhắc nợ đúng mẫu', () => {
   assert.equal(reminderText(groups[1]),
     'Hi An, mình nhắc nhẹ khoản còn nợ nha: tiền ăn ngày 9/12 150.000đ; tiền vay ngày 9/12 200.000đ. Tổng 350.000đ. Cảm ơn nhé!');
   assert.deepEqual(knownPeople(debts), ['An', 'Bình']);
-  assert.equal(recentlyPaid(debts).length, 1);
+  assert.deepEqual(paidByMonth(debts).map((m) => [m.ym, m.items.length, m.received]), [['2026-12', 1, 90000]]);
 });

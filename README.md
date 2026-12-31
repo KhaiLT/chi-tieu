@@ -112,7 +112,7 @@ dùng bình thường, chỉ bảng TongHop trên Sheet còn theo công thức c
 URL giữ nguyên. (Đừng dùng "Tùy chọn triển khai mới" — cách đó tạo URL mới, phải sửa lại `js/app-config.js`.)
 
 **Khi sửa giao diện** (file trong `css/`, `js/`, `index.html`): tải file mới lên GitHub và tăng `VERSION` ở đầu
-`sw.js` (ví dụ `chi-tieu-v10` → `chi-tieu-v11`). Thêm file `.js` mới thì thêm vào danh sách `SHELL` trong `sw.js` **và** một dòng
+`sw.js` và trong `js/app-version.js` (ví dụ `0.0.27` → `0.0.28`, hai nơi giống nhau). Thêm file `.js` mới thì thêm vào danh sách `SHELL` trong `sw.js` **và** một dòng
 `<link rel="modulepreload">` trong `index.html` (`npm test` báo nếu hai nơi lệch nhau).
 App trên điện thoại nhận bản mới từ lần mở thứ hai trở đi.
 
@@ -306,10 +306,11 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 | Ví dụ | Bạn trả bữa trưa giúp, mình trả lại sau | Mượn 2 triệu |
 | Là khoản chi? | Có: ghi luôn khoản chi vào danh mục đã chọn, nguồn "Minh trả hộ" | Không |
 | Số dư tài khoản | Không đổi lúc ghi | Tăng ở tài khoản "Nhận vào" |
-| Khi trả | App hỏi trả bằng tài khoản nào, chạm để trừ tài khoản đó | Trừ tài khoản "Nhận vào" |
+| Khi trả | App hỏi trả bằng tài khoản nào, chạm để trừ tài khoản đó | Như bên |
 
 - Tab **Nợ** có thêm phần **Tôi đang nợ**: bấm "Tôi đã trả hết" hoặc vuốt thẻ sang phải khi đã trả.
-- Trả xong khoản "trả hộ", Lịch sử, báo cáo và Chi theo nguồn tiền hiện **tài khoản bạn đã trả** kèm "Minh trả hộ". Chọn nhầm thì mở khoản chi ở Lịch sử, đổi **Đã trả bằng**; số dư tính lại theo. Trong Google Sheet, tài khoản đã trả nằm ở cột `nguon` của bảng `CongNo`.
+- Trả xong khoản "trả hộ", Lịch sử, báo cáo và Chi theo nguồn tiền hiện **tài khoản bạn đã trả** thay cho "Minh trả hộ". Chọn nhầm thì mở khoản chi ở Lịch sử, đổi **Đã trả bằng**; số dư tính lại theo. Trong Google Sheet, tài khoản đã trả nằm ở cột `nguon` của bảng `CongNo`.
+- **Đã trả** ở cuối tab Nợ gom theo tháng trả. Chạm một khoản để xoá hoặc đưa lại vào danh sách nợ; mở một tháng để xoá cả tháng. Xoá không đổi số dư, khoản chi đi kèm vẫn còn ở Lịch sử. Khoản còn nằm trong dư nợ thẻ tín dụng thì tất toán thẻ xong mới xoá được.
 - Phần còn nợ được trừ sẵn vào **Tiền khả dụng** (dòng "Đang nợ người khác"), không đụng tới "Còn được tiêu".
 - Chỉ chọn được tài khoản, không chọn thẻ tín dụng (thẻ không có số dư để trừ). Tài khoản đã nhập số dư đứng đầu danh sách.
 - Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.

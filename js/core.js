@@ -20,5 +20,6 @@ export * from './credit-cards.js';
 export * from './account-actions.js';
 export * from './calc-salary-split.js';
 export * from './salary-actions.js';
+export * from './debt-cleanup.js';
 export * from './calc-cash-flow.js';
 export * from './calc-history-filter.js';
