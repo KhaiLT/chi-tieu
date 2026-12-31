@@ -865,6 +865,34 @@ await step('Màn hẹp: nhãn tab và nút Nợ một dòng, đủ ba chip lọc
   assert.deepEqual(p.errors, []);
 });
 
+await step('Báo cáo: mở giữa tháng từ Tổng quan thì ghi tạm tính; đỏ chỉ khi chi vượt thu nhập; xem đủ danh mục vượt', async () => {
+  const p = await open('demo', { today: '2026-12-15' });
+  await openSheetBy(p, '.report-link');
+  assert.match(await text(p, '.report-hero'), /Đang còn lại.*Tạm tính, còn 17 ngày/);
+  const barIsRed = () => p.$eval('.report-split > i', (el) => el.classList.contains('is-over'));
+  const reopenWith = (income, saving) => p.evaluate(async (thu_nhap, tiet_kiem) => {
+    const { state } = await import('./js/core.js');
+    state.settings = { ...state.settings, thu_nhap, tiet_kiem };
+    state.budgets = state.budgets.map((b) => ({ ...b, ngan_sach_thang: 1000 }));
+    (await import('./js/screens/report.js')).openReport('2026-11');
+  }, income, saving);
+  await reopenWith(21000000, 20000000);
+  assert.match(await text(p, '.report-hero'), /Để dành được.*Thiếu/);
+  assert.equal(await barIsRed(), false, 'thiếu mục tiêu nhưng vẫn để dành được thì không đỏ');
+  assert.equal(await p.$$eval('#report-over > .rank-item', (els) => els.length), 3);
+  await p.$eval('.rank-more > summary', (el) => el.scrollIntoView({ block: 'center' }));
+  const hidden = num(await text(p, '.rank-more > summary'));
+  await p.click('.rank-more > summary');
+  assert.ok(hidden > 0);
+  assert.equal(await p.$$eval('.rank-more > .rank-item', (els) => els.filter((el) => el.checkVisibility({ contentVisibilityAuto: true })).length), hidden);
+  assert.equal(num(await text(p, '.block:has(#report-over) .block-head .small')), hidden + 3);
+  assert.equal(await p.$$eval('.report-foot .btn--primary', (els) => els.length), 0);
+  await reopenWith(1000000, 0);
+  assert.match(await text(p, '.report-hero'), /Chi vượt thu nhập/);
+  assert.equal(await barIsRed(), true);
+  assert.deepEqual(p.errors, []);
+});
+
 await browser.close();
 server.close();
 for (const [s, name, err] of results) console.log(`${s === 'ok' ? '✓' : '✗'} ${name}${err ? `\n    ${err}` : ''}`);

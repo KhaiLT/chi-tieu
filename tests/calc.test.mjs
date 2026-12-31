@@ -64,7 +64,17 @@ test('theo nhóm, theo nguồn, báo cáo tháng', () => {
   assert.equal(rep.spent, 2050000);
   assert.equal(rep.actualSaving, 21000000 - 2050000);
   assert.deepEqual(rep.topOver.map((r) => r.nhom), ['Cà phê, nước uống', 'Bạn bè', 'Nhóm lạ']);
+  assert.deepEqual(rep.moreOver, []);
   assert.equal(rep.owedAll, 100000);
+});
+
+test('báo cáo: ba danh mục vượt nhiều nhất, phần còn lại nằm ở moreOver theo thứ tự', () => {
+  const over = [['A', 100], ['B', 500], ['C', 300], ['D', 400], ['E', 200]];
+  const rep = monthReport({
+    tx: over.map(([nhom, extra]) => tx('2026-12-05', 1000 + extra, nhom)), debts: [], settings: DEFAULT_SETTINGS,
+  }, '2026-12', over.map(([nhom]) => ({ nhom, ngan_sach_thang: 1000 })));
+  assert.deepEqual(rep.topOver.map((r) => r.nhom), ['B', 'D', 'C']);
+  assert.deepEqual(rep.moreOver.map((r) => r.nhom), ['E', 'A']);
 });
 
 test('khoản cố định không thêm trùng', () => {

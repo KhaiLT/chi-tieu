@@ -33,7 +33,7 @@ export const SCREENS = [
   { id: 'edit', title: 'Sửa giao dịch', q: 'demo&screen=edit',
     desc: 'Cùng sheet Chi tiết, điền sẵn. Khoản thuộc bill có thêm "Huỷ cả bill".' },
   { id: 'report', title: 'Báo cáo cuối tháng', q: 'demo&screen=report',
-    desc: 'Để dành được bao nhiêu so với mục tiêu, nhóm vượt nhiều nhất, tiền đi đâu. Hiện nút ở Tổng quan từ 3 ngày cuối tháng.' },
+    desc: 'Để dành được bao nhiêu so với mục tiêu, nhóm vượt nhiều nhất, tiền đi đâu. Mở từ "Xem báo cáo" dưới phần ngân sách ở Tổng quan; Tổng quan nhắc thêm từ 3 ngày cuối tháng.' },
   { id: 'credit', title: 'Thẻ tín dụng', q: 'demo&screen=credit', wire: true,
     desc: 'Chạm ô Thẻ tín dụng ở Tổng quan. Mỗi thẻ tách bạch số đã chốt chờ tất toán (kèm hạn trả) và số đang tích lũy cho kỳ sau.',
     bullets: ['Ô Tổng quan: tổng phải trả kỳ tới, đếm ngược khi còn ≤ 5 ngày', 'Tiền khả dụng = số dư − dư nợ thẻ − để dành', 'Quẹt thẻ trừ ngân sách ngay ngày quẹt; tất toán không tính thêm vào chi tiêu'] },
