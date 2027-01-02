@@ -11,6 +11,7 @@ import { moneyInput } from './settings-sections.js';
 export function sourcesDraft() {
   return {
     sources: accounts(),
+    openedSources: accounts(),
     bal: Object.fromEntries(balances().map((b) => [b.nguon, Math.max(0, b.current)])),
     balTouched: new Set(),
   };
@@ -33,16 +34,23 @@ export function sourcesBody(d) {
 export const sourceTaken = (d, name) => [...d.sources, ...creditCards().flatMap(cardNames)]
   .some((s) => s.toLowerCase() === name.toLowerCase());
 
+function mergedSources(d) {
+  const now = accounts();
+  const addedHere = d.sources.filter((s) => !d.openedSources.includes(s) && !now.includes(s));
+  return [...now.filter((s) => d.sources.includes(s) || !d.openedSources.includes(s)), ...addedHere];
+}
+
 /** Chỉ gửi khoá thật sự đổi: danh sách tài khoản, số dư (ô đã sửa), và chuyển thẻ kiểu cũ nếu còn. */
 export function sourcesPatch(d) {
   const patch = {};
-  if (d.sources.join('|') !== accounts().join('|')) {
+  const sources = mergedSources(d);
+  if (sources.join('|') !== accounts().join('|')) {
     // Danh sách mới chỉ còn tài khoản: thẻ kiểu cũ ("Thẻ tín dụng") phải được ghi sang danh sách thẻ trước
-    Object.assign(patch, legacyCardsPatch(), { danh_sach_nguon: d.sources.join(', ') });
+    Object.assign(patch, legacyCardsPatch(), { danh_sach_nguon: sources.join(', ') });
   }
   const old = parseBalances(state.settings.so_du);
   const stamp = nowStamp();
-  const next = d.sources.map((nguon) => {
+  const next = sources.map((nguon) => {
     if (!d.balTouched.has(nguon)) return old.find((b) => b.nguon === nguon);
     const v = d.bal[nguon] || 0;
     return v > 0 ? { nguon, so_du: v, luc: stamp } : null;

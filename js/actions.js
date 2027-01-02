@@ -30,7 +30,7 @@ export const linkedMyDebt = (txId) => state.debts.find((d) => d.loai === 'tra_ho
 
 /**
  * Sửa khoản chi. Khoản chi "trả hộ": số tiền, ngày đổi theo sang khoản nợ; nguồn giữ "<người> trả hộ",
- * vì đổi sang tài khoản thì lúc trả nợ tiền bị trừ hai lần. Đã trả rồi: đổi nguồn là đổi tài khoản đã trả.
+ * vì đổi sang tài khoản thì lúc trả nợ tiền bị trừ hai lần. Đã trả rồi: số tiền, ngày vẫn đổi theo; đổi nguồn là đổi tài khoản đã trả.
  */
 export function updateTx(id, patch) {
   const old = findTx(id);
@@ -39,11 +39,12 @@ export function updateTx(id, patch) {
   const repaid = repaidDebtOf(old, state.debts);
   const row = { ...old, ...patch, ...(owe || repaid ? { nguon: old.nguon } : {}) };
   const ops = [upsert('tx', row)];
-  const movedDebt = repaid && patch.nguon && ![old.nguon, repaid.nguon].includes(patch.nguon) ? repaid : null;
-  if (movedDebt) ops.push(upsert('debt', { ...movedDebt, nguon: patch.nguon }));
+  const newAccount = repaid && patch.nguon && patch.nguon !== old.nguon ? patch.nguon : repaid?.nguon;
+  const repaidChanged = repaid && (newAccount !== repaid.nguon || row.so_tien !== old.so_tien || row.ngay !== old.ngay);
+  if (repaidChanged) ops.push(upsert('debt', { ...repaid, nguon: newAccount, so_tien: row.so_tien, ngay: row.ngay }));
   if (owe) ops.push(upsert('debt', { ...owe, so_tien: row.so_tien, ngay: row.ngay }));
   enqueue(ops);
-  const oldDebt = owe || movedDebt;
+  const oldDebt = owe || (repaidChanged ? repaid : null);
   return () => enqueue([upsert('tx', old), ...(oldDebt ? [upsert('debt', oldDebt)] : [])]);
 }
 

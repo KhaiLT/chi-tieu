@@ -71,7 +71,7 @@ export function renderDebts(root) {
        <p class="hero-sub">${groups.length} người</p></section>`
     : `<div class="empty">${icon('people')}<h2>Không ai đang nợ bạn</h2>
        <p>Chia bill xong, app nhớ hộ ai còn nợ.</p></div>`;
-  renderKeepingOpen(root, `<header class="vhead"><h1>Nợ</h1>${syncPill()}</header>${statusBanner()}
+  renderKeepingOpen(root, `<header class="vhead"><h1 id="h-no">Nợ</h1>${syncPill()}</header>${statusBanner()}
     ${hero}
     <div class="debt-actions">
       <button class="btn" type="button" data-act="open-bill">${icon('split')}Chia bill</button>

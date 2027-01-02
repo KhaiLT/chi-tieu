@@ -25,11 +25,14 @@ export function periodOf(iso, payday = 1) {
   return iso >= periodRange(ym, payday).start ? ym : addMonths(ym, -1);
 }
 
-/** Ngày `day` (1–31) nằm trong kỳ p: lần đầu gặp ngày đó kể từ đầu kỳ; tháng ngắn thì lấy ngày cuối tháng. */
-export function dueDateIn(p, day) {
+/**
+ * Ngày trả `day` (1–31) trong kỳ p: từ ngày lương trở đi thuộc tháng đầu kỳ, trước ngày lương thuộc tháng sau; tháng ngắn thì
+ * lấy ngày cuối tháng. So với ngày lương đã đặt, không so với ngày đầu kỳ: lương 31 thì kỳ tháng 2 bắt đầu 28/2, khoản
+ * ngày 30 vẫn là 30/3; nếu tính là 28/2 thì trùng tháng với kỳ trước và bị coi là đã thêm.
+ */
+export function dueDateIn(p, day, payday = Number(p.start.slice(8))) {
   const ym = p.start.slice(0, 7);
-  const here = dayOf(ym, day);
-  const due = here >= p.start ? here : dayOf(addMonths(ym, 1), day);
+  const due = dayOf(day >= payday ? ym : addMonths(ym, 1), day);
   return due > p.end ? p.end : due;
 }
 

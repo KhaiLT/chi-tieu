@@ -30,12 +30,12 @@ export function planBody(d) {
     </div>`;
 }
 
-/** Chỉ gửi ngày lương và lương từng kỳ khi thật sự đổi. */
-export function planPatch(draft) {
-  const out = { thu_nhap: draft.thu_nhap, tiet_kiem: draft.tiet_kiem };
+/** Chỉ gửi ô khác với lúc mở (`opened`), để không trả ô máy khác vừa sửa về số cũ. */
+export function planPatch(draft, opened) {
+  const out = {};
+  ['thu_nhap', 'tiet_kiem'].forEach((k) => { if (draft[k] !== opened[k]) out[k] = draft[k]; });
   const day = Math.min(31, Math.max(1, draft.ngay_luong || 1));
-  if (day !== paydayOf(state.settings)) out.ngay_luong = day;
-  const cur = periodIncomes(state.settings).get(draft.ky) ?? null;
-  if (draft.luong_ky !== cur) out.thu_nhap_ky = withPeriodIncome(state.settings, draft.ky, draft.luong_ky);
+  if (day !== opened.ngay_luong) out.ngay_luong = day;
+  if (draft.luong_ky !== opened.luong_ky) out.thu_nhap_ky = withPeriodIncome(state.settings, draft.ky, draft.luong_ky);
   return out;
 }

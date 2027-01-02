@@ -1,7 +1,7 @@
 // Chế độ ghi nhanh trong sheet: lưới 1 chạm, chip nhóm/nguồn/ngày, xem trước, gợi ý số tiền, ô gõ 1 dòng (neo đáy, sát bàn phím).
 import {
   state, categories, sources, lastSourceFor, parseQuick, addTx, todayISO,
-  fmtVND, OTHER_CATEGORY,
+  fmtVND, OTHER_CATEGORY, readJSON, writeJSON,
 } from '../core.js';
 import { amountSuggestions, amountToken, lastBareNumber, parseAmountInput } from '../calc-amount-suggest.js';
 import { gridCards } from '../quick-cards.js';
@@ -23,7 +23,7 @@ const noGroup = (prefix) => (prefix === 'q' ? 'Tự nhận' : 'Chọn danh mục
 export function chipsHTML(prefix, guess = {}, { nhom = true, nguonLabel = 'Nguồn tiền', nguonList = sources() } = {}) {
   return `<div class="entry-chips">
     ${nhom ? selectChip({ id: `${prefix}-nhom`, k: 'Danh mục', name: 'Danh mục chi', value: pick.nhom || guess.nhom, list: categories(), placeholder: noGroup(prefix), set: Boolean(pick.nhom) }) : ''}
-    ${selectChip({ id: `${prefix}-nguon`, k: nguonLabel, name: 'Nguồn tiền', value: pick.nguon || guess.nguon, list: nguonList, placeholder: 'Chọn', set: Boolean(pick.nguon) })}
+    ${selectChip({ id: `${prefix}-nguon`, k: nguonLabel, name: nguonLabel, value: pick.nguon || guess.nguon, list: nguonList, placeholder: 'Chọn', set: Boolean(pick.nguon) })}
     ${dateChip({ id: `${prefix}-ngay`, k: 'Ngày', value: pick.ngay, set: pick.ngay !== todayISO() })}
   </div>`;
 }
@@ -32,6 +32,30 @@ export function bindChips(prefix, after = () => {}) {
   bindChip(`${prefix}-nhom`, (v) => { pick.nhom = v || null; after(); }, (v) => v || noGroup(prefix));
   bindChip(`${prefix}-nguon`, (v) => { pick.nguon = v || null; after(); }, (v) => v || 'Chọn');
   bindChip(`${prefix}-ngay`, (v) => { pick.ngay = v || todayISO(); after(); });
+}
+
+const KEYS_KEY = 'ct.ui.quick-keys';
+const KEYBOARDS = {
+  number: { mode: 'decimal', hint: '35 = 35.000đ', button: 'ABC', say: 'ABC, đổi sang bàn phím chữ', next: 'text' },
+  text: { mode: 'text', hint: 'cafe 35 thẻ', button: '123', say: '123, đổi sang bàn phím số', next: 'number' },
+};
+const keyboardKind = () => (readJSON(KEYS_KEY, '') === 'text' ? 'text' : 'number');
+
+function showKeyboard(kind) {
+  const { mode, hint, button, say } = KEYBOARDS[kind];
+  Object.assign($('#q'), { inputMode: mode, placeholder: hint });
+  $('#q-keys').textContent = button;
+  $('#q-keys').setAttribute('aria-label', say);
+}
+
+function switchKeyboard() {
+  const kind = KEYBOARDS[keyboardKind()].next;
+  const input = $('#q');
+  writeJSON(KEYS_KEY, kind);
+  input.blur();
+  showKeyboard(kind);
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
 }
 
 let shownButtons = []; // danh sách lúc vẽ: dữ liệu đổi giữa chừng (đồng bộ, hoàn tác) không làm lưu nhầm nút
@@ -57,7 +81,8 @@ export function quickPaneHTML() {
     <div class="suggest" id="q-sug" role="group" aria-label="Gợi ý số tiền"></div>
     <form class="composer" id="q-form" autocomplete="off">
       <label class="sr-only" for="q">Gõ khoản chi, ví dụ cafe 35 thẻ</label>
-      <input class="input" id="q" type="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="cafe 35 thẻ">
+      <button class="btn composer-keys" type="button" id="q-keys"></button>
+      <input class="input" id="q" type="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button class="btn btn--primary" type="submit" id="q-save">Ghi</button>
     </form>
     <div class="entry-foot">
@@ -118,6 +143,8 @@ function showSaved(row, label, undo) {
 
 export function bindQuickPane() {
   const input = $('#q');
+  showKeyboard(keyboardKind());
+  $('#q-keys').addEventListener('click', switchKeyboard);
   input.addEventListener('input', refresh);
   bindChips('q', refresh);
   bindCardPick('q-cc', 'q-nguon', (name) => { pick.nguon = name; refresh(); });

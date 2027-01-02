@@ -113,3 +113,19 @@ test('dòng cố định thiếu nhóm/nguồn: chạy lại không sửa gì th
   });
   assert.equal(opOf(onboardingOps(d), 'settings'), undefined);
 });
+
+test('máy khác đổi kế hoạch / tài khoản trong lúc sheet Cài đặt đang mở: chỉ gửi ô đã sửa, không trả phần kia về số cũ', async () => {
+  const { planDraft, planPatch } = await import('../js/screens/settings-plan.js');
+  const { sourcesPatch } = await import('../js/screens/settings-sources.js');
+  state.settings = { ...state.settings, thu_nhap: 20000000, tiet_kiem: 2000000, danh_sach_nguon: 'TEC, BIDV', the_tin_dung: '', so_du: 'TEC | 1000000 | 2026-12-01 00:00:00' };
+  const open = () => ({ thu_nhap: state.settings.thu_nhap, tiet_kiem: state.settings.tiet_kiem, ...planDraft() });
+  const plan = open();
+  const src = sourcesDraft_();
+  Object.assign(state.settings, { thu_nhap: 25000000, ngay_luong: 10, danh_sach_nguon: 'TEC, BIDV, VCB', so_du: 'TEC | 1000000 | 2026-12-01 00:00:00\nVCB | 7000000 | 2026-12-02 00:00:00' });
+  assert.deepEqual(planPatch({ ...plan, tiet_kiem: 3000000 }, plan), { tiet_kiem: 3000000 });
+  assert.deepEqual(sourcesPatch(src), {}, 'không sửa gì thì không gửi gì');
+  src.sources = ['TEC', 'Momo'];
+  const patch = sourcesPatch(src);
+  assert.equal(patch.danh_sach_nguon, 'TEC, VCB, Momo', 'bỏ BIDV, thêm Momo, giữ VCB vừa thêm ở máy khác');
+  assert.equal(patch.so_du, undefined, 'số dư VCB nhập ở máy khác còn nguyên');
+});

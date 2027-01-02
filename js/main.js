@@ -6,7 +6,7 @@ import {
 } from './core.js';
 import { $, $$, initActs, onAct } from './ui/dom.js';
 import { icon } from './ui/icons.js';
-import { initToast, toast } from './ui/toast.js';
+import { initToast, toast, isToastShown } from './ui/toast.js';
 import { initSheet, closeSheet, isSheetOpen } from './ui/sheet.js';
 import { initHelp } from './ui/help-tip.js';
 import { initAddSheet, openAdd } from './sheets/add-sheet.js';
@@ -25,8 +25,8 @@ import { initReminders } from './sheets/reminders-sheet.js';
 import { initAdminUsers, openAdminUsers } from './sheets/admin-users-sheet.js';
 import { checkReminders } from './card-reminders.js';
 import { syncCalendar } from './card-calendar.js';
-import { initOnboarding, openOnboarding, needsOnboarding } from './screens/onboarding.js';
-import { initLogin, openLogin } from './screens/login.js';
+import { initOnboarding, openOnboarding, needsOnboarding, isOnboardingOpen } from './screens/onboarding.js';
+import { initLogin, openLogin, isLoginOpen } from './screens/login.js';
 
 const ROUTES = {
   'tong-quan': { render: renderOverview, label: 'Tổng quan', ic: 'gauge' },
@@ -135,8 +135,10 @@ function checkDayChange() {
   notify();
 }
 
+const isUserBusy = () => isSheetOpen() || isLoginOpen() || isOnboardingOpen() || isToastShown();
+
 function reloadWhenIdle() {
-  if (isSheetOpen()) { setTimeout(reloadWhenIdle, 1000); return; }
+  if (isUserBusy()) { setTimeout(reloadWhenIdle, 1000); return; }
   saveNow();
   location.reload();
 }

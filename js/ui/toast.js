@@ -48,6 +48,8 @@ export function toast(html, { undo = null, ms = undo ? UNDO_MS : MESSAGE_MS } = 
   scheduleHide();
 }
 
+export const isToastShown = () => $('#toast').classList.contains('is-on');
+
 export function hideToast() {
   clearTimeout(timer);
   undoFn = null;
