@@ -1,7 +1,7 @@
 // Chế độ ghi nhanh trong sheet: lưới 1 chạm, chip nhóm/nguồn/ngày, xem trước, gợi ý số tiền, ô gõ 1 dòng (neo đáy, sát bàn phím).
 import {
   state, categories, sources, lastSourceFor, parseQuick, addTx, todayISO,
-  fmtVND, OTHER_CATEGORY, readJSON, writeJSON,
+  fmtVND, OTHER_CATEGORY,
 } from '../core.js';
 import { amountSuggestions, amountToken, lastBareNumber, parseAmountInput } from '../calc-amount-suggest.js';
 import { gridCards } from '../quick-cards.js';
@@ -34,28 +34,24 @@ export function bindChips(prefix, after = () => {}) {
   bindChip(`${prefix}-ngay`, (v) => { pick.ngay = v || todayISO(); after(); });
 }
 
-const KEYS_KEY = 'ct.ui.quick-keys';
 const KEYBOARDS = {
-  number: { mode: 'decimal', hint: '35 = 35.000đ', button: 'ABC', say: 'ABC, đổi sang bàn phím chữ', next: 'text' },
-  text: { mode: 'text', hint: 'cafe 35 thẻ', button: '123', say: '123, đổi sang bàn phím số', next: 'number' },
+  decimal: { hint: '35 = 35.000đ', button: 'ABC', say: 'ABC, đổi sang bàn phím chữ', next: 'text' },
+  text: { hint: 'cafe 35 thẻ', button: '123', say: '123, đổi sang bàn phím số', next: 'decimal' },
 };
-const keyboardKind = () => (readJSON(KEYS_KEY, '') === 'text' ? 'text' : 'number');
-
-function showKeyboard(kind) {
-  const { mode, hint, button, say } = KEYBOARDS[kind];
-  Object.assign($('#q'), { inputMode: mode, placeholder: hint });
-  $('#q-keys').textContent = button;
-  $('#q-keys').setAttribute('aria-label', say);
-}
 
 function switchKeyboard() {
-  const kind = KEYBOARDS[keyboardKind()].next;
-  const input = $('#q');
-  writeJSON(KEYS_KEY, kind);
-  input.blur();
-  showKeyboard(kind);
-  input.focus({ preventScroll: true });
-  input.setSelectionRange(input.value.length, input.value.length);
+  const current = $('#q');
+  const mode = KEYBOARDS[current.inputMode].next;
+  const { hint, button, say } = KEYBOARDS[mode];
+  const replacement = current.cloneNode();
+  Object.assign(replacement, { inputMode: mode, placeholder: hint, value: current.value });
+  current.removeAttribute('id');
+  current.after(replacement);
+  replacement.focus({ preventScroll: true });
+  replacement.setSelectionRange(replacement.value.length, replacement.value.length);
+  current.remove();
+  $('#q-keys').textContent = button;
+  $('#q-keys').setAttribute('aria-label', say);
 }
 
 let shownButtons = []; // danh sách lúc vẽ: dữ liệu đổi giữa chừng (đồng bộ, hoàn tác) không làm lưu nhầm nút
@@ -81,8 +77,8 @@ export function quickPaneHTML() {
     <div class="suggest" id="q-sug" role="group" aria-label="Gợi ý số tiền"></div>
     <form class="composer" id="q-form" autocomplete="off">
       <label class="sr-only" for="q">Gõ khoản chi, ví dụ cafe 35 thẻ</label>
-      <button class="btn composer-keys" type="button" id="q-keys"></button>
-      <input class="input" id="q" type="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn composer-keys" type="button" id="q-keys" aria-label="${KEYBOARDS.decimal.say}">${KEYBOARDS.decimal.button}</button>
+      <input class="input" id="q" type="text" inputmode="decimal" placeholder="${KEYBOARDS.decimal.hint}" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button class="btn btn--primary" type="submit" id="q-save">Ghi</button>
     </form>
     <div class="entry-foot">
@@ -142,16 +138,14 @@ function showSaved(row, label, undo) {
 }
 
 export function bindQuickPane() {
-  const input = $('#q');
-  showKeyboard(keyboardKind());
   $('#q-keys').addEventListener('click', switchKeyboard);
-  input.addEventListener('input', refresh);
+  $('#q-form').addEventListener('input', refresh);
   bindChips('q', refresh);
   bindCardPick('q-cc', 'q-nguon', (name) => { pick.nguon = name; refresh(); });
   $('#q-sug').addEventListener('pointerdown', (e) => { if (e.target.closest('.sug')) e.preventDefault(); });
   $('#q-sug').addEventListener('click', (e) => {
     const b = e.target.closest('.sug');
-    if (b) { applySuggestion(Number(b.dataset.value)); input.focus({ preventScroll: true }); }
+    if (b) { applySuggestion(Number(b.dataset.value)); $('#q').focus({ preventScroll: true }); }
   });
   $('#q-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -160,7 +154,7 @@ export function bindQuickPane() {
     if (!r.so_tien) {
       const f = $('#q-form');
       f.classList.remove('is-shake'); void f.offsetWidth; f.classList.add('is-shake');
-      refresh(); input.focus(); return;
+      refresh(); $('#q').focus(); return;
     }
     const row = { so_tien: r.so_tien, nhom: r.nhom, nguon: r.nguon, ngay: r.ngay, ghi_chu: r.ghi_chu };
     showSaved(row, r.ghi_chu || r.nhom, addTx(row));

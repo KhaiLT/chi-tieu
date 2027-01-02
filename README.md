@@ -188,7 +188,7 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 4 tab: **Chi tiêu · Chia b
 App chỉ dò những danh mục bạn đang có, nên cùng một câu có thể vào danh mục khác nhau với từng người
 (Sheet lập từ bản một người dùng vẫn nhận `cơm 90` là "Ăn trưa", `cát mèo` là "Mèo").
 
-- Bấm **+** là bàn phím số mở sẵn: gõ `35` rồi **Ghi**. Muốn gõ cả tên khoản thì bấm **ABC**, bấm **123** để về bàn phím số; app nhớ lựa chọn trên máy này.
+- Bấm **+** là bàn phím số mở sẵn: gõ `35` rồi **Ghi**. Muốn gõ cả tên khoản thì bấm **ABC**, bấm **123** để về bàn phím số.
 - **Số tiền** (câu gõ nhanh và ô số tiền đọc giống nhau):
   - Số dưới 1000 tính theo nghìn: `35` = 35.000đ.
   - Từ 1000 trở lên là đúng số đồng: `200000` = 200.000đ, `1.500.000` = 1.500.000đ.

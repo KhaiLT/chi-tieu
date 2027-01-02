@@ -300,21 +300,28 @@ await step('Khoản đã trả mà khoản chi đã bị xoá: nói rõ và cho 
   assert.equal(await p.evaluate(() => document.activeElement.id), 'h-paid', 'không còn dòng nào đang mở: focus về tiêu đề Đã trả');
 });
 
-await step('Ghi nhanh: mở sẵn bàn phím số; ABC đổi sang chữ, giữ câu đang gõ và nhớ cho lần sau', async () => {
+await step('Ghi nhanh: mở sẵn bàn phím số; ABC đổi sang chữ, giữ câu đang gõ; lần sau vẫn mở số', async () => {
   const p = await open('demo', { today: '2026-12-10' });
   const keys = () => p.evaluate(() => ({ mode: document.querySelector('#q').inputMode, focused: document.activeElement.id, name: document.querySelector('#q-keys').getAttribute('aria-label') }));
   await openSheetBy(p, '.tab-add');
   assert.deepEqual(await keys(), { mode: 'decimal', focused: 'q', name: 'ABC, đổi sang bàn phím chữ' });
   await p.type('#q', '35');
   assert.match(await text(p, '#q-save'), /Ghi 35K/);
+  await p.evaluate(() => { window.numberInput = document.querySelector('#q'); });
   await p.click('#q-keys');
+  assert.equal(await p.evaluate(() => document.activeElement !== window.numberInput && !window.numberInput.isConnected), true, 'chuyển sang ô khác: iOS chỉ đổi bàn phím khi tiêu điểm sang ô mới');
   assert.deepEqual(await keys(), { mode: 'text', focused: 'q', name: '123, đổi sang bàn phím số' });
   await p.type('#q', ' cafe');
   assert.equal(await p.$eval('#q', (el) => el.value), '35 cafe');
+  assert.match(await text(p, '#q-save'), /Ghi 35K/);
+  assert.match(await text(p, '.entry-chips'), /Cà phê/, 'ô mới vẫn đoán danh mục khi gõ');
+  await p.click('#q-keys');
+  assert.deepEqual([(await keys()).mode, await p.$eval('#q', (el) => el.value)], ['decimal', '35 cafe']);
+  await p.click('#q-keys');
   await p.click('[data-act=close-sheet]');
   await pause(500);
   await openSheetBy(p, '.tab-add');
-  assert.equal((await keys()).mode, 'text', 'nhớ bàn phím đã chọn');
+  assert.equal((await keys()).mode, 'decimal', 'bấm + luôn mở bàn phím số');
   assert.deepEqual(p.errors, []);
 });
 
