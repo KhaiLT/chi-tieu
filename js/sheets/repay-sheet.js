@@ -26,7 +26,7 @@ function accountButtons(planned) {
 
 export function payMyDebts(nguoi, debts, { all = false } = {}) {
   const request = { nguoi, all, ids: debts.map((d) => d.id) };
-  if (accounts().length < 2) { finish(request); return; }
+  if (accounts().length < 2) { finish(request, accounts()[0]); return; }
   paying = request;
   openSheet(`<div class="sheet-head"><h2 id="sheet-title">Trả ${esc(nguoi)} ${fmtVND(totalOf(debts))}</h2>
       <button class="icon-btn" type="button" data-act="close-sheet" aria-label="Đóng">${icon('close')}</button></div>

@@ -82,6 +82,21 @@ test('ngày trả trước ngày lương: xem theo kỳ thì khoản thuộc th�
   assert.equal(st[0].added, false, 'dòng 5/12 thuộc kỳ 11, kỳ 12 cần khoản ngày 5/1');
 });
 
+test('mọi cặp ngày lương / ngày trả: ngày trả nằm trong kỳ, mỗi kỳ một tháng dương lịch riêng nên không kỳ nào bị bỏ sót', () => {
+  const months = Array.from({ length: 48 }, (_, i) => `${2026 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+  for (let payday = 1; payday <= 31; payday++) {
+    for (let han = 1; han <= 31; han++) {
+      const due = months.map((ym) => {
+        const p = periodRange(ym, payday);
+        const [{ ngay }] = fixedStatus({ tx: [] }, ym, [{ ten: 'Tiền nhà', so_tien: 1, han }], { payday, defaultDue: payday });
+        assert.ok(ngay >= p.start && ngay <= p.end, `lương ${payday}, trả ${han}, kỳ ${ym}: ${ngay}`);
+        return ngay.slice(0, 7);
+      });
+      assert.equal(new Set(due).size, months.length, `lương ${payday}, trả ${han}`);
+    }
+  }
+});
+
 const { guessFixedGroup } = await import('../js/screens/settings-sections.js');
 
 test('đoán nhóm theo tên khoản cố định, chỉ trong các nhóm đang có', () => {

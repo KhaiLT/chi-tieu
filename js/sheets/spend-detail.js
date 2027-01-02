@@ -23,7 +23,7 @@ export function detailPaneHTML(tx = null) {
     ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(owe.nguoi)}</b> trả hộ, bạn còn nợ. Sửa số tiền, ngày thì khoản nợ đổi theo; nguồn giữ nguyên cho tới khi trả. <b>Xoá</b> thì xoá cả khoản nợ.</span></p>` : '';
   const repaid = tx ? repaidDebtOf(tx, state.debts) : null;
   const repaidNote = repaid
-    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(repaid.nguoi)}</b> trả hộ, bạn đã trả lại. Sai tài khoản thì đổi ở <b>Đã trả bằng</b>, số dư tính lại theo.</span></p>` : '';
+    ? `<p class="credit-note">${icon('wallet')}<span><b>${esc(repaid.nguoi)}</b> trả hộ, bạn đã trả lại. Sửa số tiền, ngày thì khoản đã trả đổi theo. Sai tài khoản thì đổi ở <b>Đã trả bằng</b>, số dư tính lại theo. Ghi nhầm thì xoá xong vào <b>Nợ</b> → <b>Đã trả</b> để trả tiền về tài khoản.</span></p>` : '';
   return `<form class="entry" id="d-form" autocomplete="off" novalidate>
     ${amountFieldHTML({ id: 'd-amt', value: tx?.so_tien || 0 })}
     ${chipsHTML('d', {}, repaid ? { nguonLabel: 'Đã trả bằng', nguonList: accounts() } : {})}

@@ -103,7 +103,7 @@ test('trả nợ cùng ngày nhập lại số dư: so theo giờ trả, không 
   assert.equal(currentBalance(b, { debts: repaidAt('2026-12-29') }), 10000000);
 });
 
-test('sửa / xoá khoản chi "trả hộ" ở Lịch sử: khoản nợ đổi theo, nguồn giữ nguyên; đã trả rồi thì không đụng tới khoản nợ', async () => {
+test('sửa / xoá khoản chi "trả hộ" ở Lịch sử: khoản nợ đổi theo, nguồn giữ nguyên; đã trả rồi thì xoá khoản chi vẫn giữ khoản nợ', async () => {
   const { state } = await import('../js/store.js');
   const { addMyDebt, updateTx, deleteTx, markPaid } = await import('../js/actions.js');
   state.tx = []; state.debts = [];
@@ -205,4 +205,47 @@ test('khoản trả trước bằng thẻ còn trong dư nợ thẻ thì chưa c
   state.debts = [{ ...lent, nguon: 'VIB', ngay: todayISO(), da_tra: true, ngay_tra: todayISO() }];
   const { count, kept } = deletePaidDebts(['n1']);
   assert.deepEqual([count, kept, state.debts.length], [0, 1, 1]);
+});
+
+const repaidByTec = async () => {
+  const { state } = await import('../js/store.js');
+  const { addMyDebt, markPaid } = await import('../js/actions.js');
+  const { balances } = await import('../js/credit-cards.js');
+  state.settings = { ...state.settings, danh_sach_nguon: 'TEC, BIDV', the_tin_dung: '', so_du: 'TEC | 5000000 | 2020-01-01 00:00:00' };
+  state.tx = []; state.debts = []; state.payments = []; state.transfers = [];
+  addMyDebt({ kind: 'tra_ho', nguoi: 'Minh', so_tien: 300000, nguon: 'BIDV', ngay: '2026-12-30', nhom: 'Ăn uống' });
+  markPaid([state.debts[0].id], 'TEC');
+  return { state, tec: () => balances().find((b) => b.nguon === 'TEC').current };
+};
+
+test('sửa số tiền, ngày khoản "trả hộ" đã trả: khoản nợ và số dư đổi theo, hoàn tác đủ', async () => {
+  const { updateTx } = await import('../js/actions.js');
+  const { markUnpaid } = await import('../js/debt-cleanup.js');
+  const { state, tec } = await repaidByTec();
+  const before = structuredClone(state.debts);
+  assert.equal(tec(), 4700000);
+  const undo = updateTx(state.tx[0].id, { so_tien: 500000, ngay: '2026-12-29', nguon: 'TEC' });
+  assert.deepEqual([state.debts[0].so_tien, state.debts[0].ngay, state.debts[0].nguon, tec()], [500000, '2026-12-29', 'TEC', 4500000]);
+  undo();
+  assert.deepEqual(state.debts, before);
+  assert.equal(tec(), 4700000);
+  updateTx(state.tx[0].id, { so_tien: 500000 });
+  markUnpaid(state.debts[0].id);
+  assert.deepEqual([state.debts[0].so_tien, state.tx[0].so_tien], [500000, 500000]);
+});
+
+test('khoản chi ghi nhầm đã xoá: xoá khoản đã trả như chưa từng trả thì tiền về tài khoản, hoàn tác được', async () => {
+  const { deleteTx } = await import('../js/actions.js');
+  const { isExpenseGone, deleteMistakenRepayment } = await import('../js/debt-cleanup.js');
+  const { state, tec } = await repaidByTec();
+  const [debt] = state.debts;
+  assert.equal(isExpenseGone(debt), false);
+  deleteTx(state.tx[0].id);
+  assert.equal(isExpenseGone(debt), true);
+  assert.equal(tec(), 4700000);
+  const undo = deleteMistakenRepayment(debt.id);
+  assert.deepEqual([state.debts.length, tec()], [0, 5000000]);
+  undo();
+  assert.deepEqual([state.debts.length, tec()], [1, 4700000]);
+  assert.equal(deleteMistakenRepayment('khong-co'), null);
 });

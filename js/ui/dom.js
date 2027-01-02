@@ -49,11 +49,26 @@ export function countTo(el, to, key, fmt = readout) {
   requestAnimationFrame(step);
 }
 
-/** Giữ trạng thái mở của <details data-key> khi vẽ lại. */
+function selectorOf(el) {
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  const data = (node) => [...node.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  if (el.tagName === 'SUMMARY') return data(el.parentElement) && `details${data(el.parentElement)} > summary`;
+  return data(el);
+}
+
+function focusAgain(el) {
+  if (el.tabIndex < 0) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+}
+
+/** Giữ trạng thái mở của <details data-key> và tiêu điểm khi vẽ lại. */
 export function renderKeepingOpen(root, html) {
   const open = new Set($$('details[data-key][open]', root).map((d) => d.dataset.key));
+  const focused = root.contains(document.activeElement) && document.activeElement !== root ? selectorOf(document.activeElement) : '';
   root.innerHTML = html;
   open.forEach((k) => { const d = root.querySelector(`details[data-key="${CSS.escape(k)}"]`); if (d) d.open = true; });
+  const target = focused && root.querySelector(focused);
+  if (target) focusAgain(target);
 }
 
 export const initial = (name) => esc(String(name || '?').trim().charAt(0).toUpperCase());

@@ -188,6 +188,7 @@ Bấm **+** ở giữa thanh dưới. Sheet ghi có 4 tab: **Chi tiêu · Chia b
 App chỉ dò những danh mục bạn đang có, nên cùng một câu có thể vào danh mục khác nhau với từng người
 (Sheet lập từ bản một người dùng vẫn nhận `cơm 90` là "Ăn trưa", `cát mèo` là "Mèo").
 
+- Bấm **+** là bàn phím số mở sẵn: gõ `35` rồi **Ghi**. Muốn gõ cả tên khoản thì bấm **ABC**, bấm **123** để về bàn phím số; app nhớ lựa chọn trên máy này.
 - **Số tiền** (câu gõ nhanh và ô số tiền đọc giống nhau):
   - Số dưới 1000 tính theo nghìn: `35` = 35.000đ.
   - Từ 1000 trở lên là đúng số đồng: `200000` = 200.000đ, `1.500.000` = 1.500.000đ.
@@ -310,10 +311,10 @@ Tab **Tôi nợ** trong sheet ghi (hoặc nút **Tôi nợ** ở tab Nợ) có h
 
 - Tab **Nợ** có thêm phần **Tôi đang nợ**: bấm "Tôi đã trả hết" hoặc vuốt thẻ sang phải khi đã trả.
 - Trả xong khoản "trả hộ", Lịch sử, báo cáo và Chi theo nguồn tiền hiện **tài khoản bạn đã trả** thay cho "Minh trả hộ". Chọn nhầm thì mở khoản chi ở Lịch sử, đổi **Đã trả bằng**; số dư tính lại theo. Trong Google Sheet, tài khoản đã trả nằm ở cột `nguon` của bảng `CongNo`.
-- **Đã trả** ở cuối tab Nợ gom theo tháng trả. Chạm một khoản để xoá hoặc đưa lại vào danh sách nợ; mở một tháng để xoá cả tháng. Xoá không đổi số dư, khoản chi đi kèm vẫn còn ở Lịch sử. Khoản còn nằm trong dư nợ thẻ tín dụng thì tất toán thẻ xong mới xoá được.
+- **Đã trả** ở cuối tab Nợ gom theo tháng trả. Chạm một khoản để xoá hoặc đưa lại vào danh sách nợ; mở một tháng để xoá cả tháng. Xoá không đổi số dư, khoản chi đi kèm vẫn còn ở Lịch sử. Khoản chi ghi nhầm đã xoá ở Lịch sử thì có thêm nút **Ghi nhầm** để trả tiền về tài khoản. Khoản còn nằm trong dư nợ thẻ tín dụng thì tất toán thẻ xong mới xoá được.
 - Phần còn nợ được trừ sẵn vào **Tiền khả dụng** (dòng "Đang nợ người khác"), không đụng tới "Còn được tiêu".
 - Chỉ chọn được tài khoản, không chọn thẻ tín dụng (thẻ không có số dư để trừ). Tài khoản đã nhập số dư đứng đầu danh sách.
-- Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo; xoá khoản chi thì xoá cả khoản nợ chưa trả.
+- Khoản "trả hộ" và khoản chi đi kèm luôn khớp nhau: xoá khoản nợ ghi nhầm thì xoá luôn khoản chi; sửa số tiền, ngày của khoản chi ở Lịch sử thì khoản nợ đổi theo, kể cả khi đã trả (số dư tính lại); xoá khoản chi thì xoá cả khoản nợ chưa trả.
 - Lúc trả nợ được lưu cả giờ, nên nhập lại số dư ngay sau khi trả cũng không bị trừ hai lần.
 
 ### Nhiều tài khoản: chia lương, chuyển tiền, đối soát và dòng tiền

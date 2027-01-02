@@ -105,7 +105,7 @@ export function fixedStatus({ tx }, ym, items, { payday = 1, defaultDue = 1 } = 
     return byMonth.get(m);
   };
   return items.map((it) => {
-    const ngay = dueDateIn(p, it.han || defaultDue);
+    const ngay = dueDateIn(p, it.han || defaultDue, payday);
     const rows = rowsOf(monthOf(ngay));
     const estimate = rows.get(estimateNote(it.ten)) || null;
     return { ...it, ngay, added: rows.has(it.ten) || Boolean(estimate), estimate };

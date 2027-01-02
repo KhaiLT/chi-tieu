@@ -46,6 +46,15 @@ export function deletePaidDebts(ids) {
   };
 }
 
+export const isExpenseGone = (d) => d.loai === 'tra_ho' && !state.tx.some((t) => t.id === d.nhom_bill);
+
+export function deleteMistakenRepayment(id) {
+  const old = state.debts.find((d) => d.id === id && d.da_tra);
+  if (!old) return null;
+  enqueue([{ op: 'delete', sheet: 'debt', id }]);
+  return () => enqueue([upsert('debt', old)]);
+}
+
 export function markUnpaid(id) {
   const old = state.debts.find((d) => d.id === id && d.da_tra);
   if (!old) return null;

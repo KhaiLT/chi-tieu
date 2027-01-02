@@ -35,6 +35,7 @@ const EDITORS = {
 };
 
 let draft = null; // bản nháp của sheet sửa đang mở (null = không mở)
+let opened = null;
 let kind = '';
 
 function freshDraft() {
@@ -109,6 +110,7 @@ export function openSettingsEditor(k) {
   if (!EDITORS[k]) return;
   kind = k;
   draft = freshDraft();
+  opened = freshDraft();
   drawEditor();
 }
 
@@ -137,16 +139,15 @@ function onInput(e) {
 }
 
 /**
- * Mỗi sheet chỉ gửi phần của nó, và chỉ khi thật sự khác dữ liệu hiện tại (so sau khi chuẩn hoá):
- * không ghi đè phần khác vừa đồng bộ từ máy khác, không gửi lại "A,B" thành "A, B".
+ * Mỗi sheet chỉ gửi phần của nó, và chỉ những ô khác với lúc mở (so sau khi chuẩn hoá):
+ * không ghi đè phần vừa đồng bộ từ máy khác, không gửi lại "A,B" thành "A, B".
  */
 function patchFor(k) {
-  const now = freshDraft();
-  if (k === 'plan') return [planPatch(draft), []];
-  if (k === 'budgets') return [{}, draft.budgets];
+  if (k === 'plan') return [planPatch(draft, opened), []];
+  if (k === 'budgets') return [{}, draft.budgets.filter((b, i) => b.ngan_sach_thang !== opened.budgets[i].ngan_sach_thang)];
   if (k === 'sources') return [sourcesPatch(draft), []];
   const lines = fixedLines(draft.fixed);
-  return [lines === fixedLines(now.fixed) ? {} : { khoan_co_dinh: lines }, []];
+  return [lines === fixedLines(opened.fixed) ? {} : { khoan_co_dinh: lines }, []];
 }
 
 function askAgainLater() {

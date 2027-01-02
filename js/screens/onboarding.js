@@ -112,6 +112,8 @@ function finish() {
   toast(`Sẵn sàng. Tháng này được tiêu <b>${fmtShort(spendable(d))}</b>.`);
 }
 
+export const isOnboardingOpen = () => !$('#onboard').hidden;
+
 const BEHIND = '.app-main, .tabbar, .toast';
 const close = () => { $('#onboard').hidden = true; document.querySelectorAll(BEHIND).forEach((el) => el.removeAttribute('inert')); };
 

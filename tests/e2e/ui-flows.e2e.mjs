@@ -14,9 +14,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const file = path === '/' ? '/index.html' : path;
   try {
-    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' });
-    res.end(await readFile(join(ROOT, path)));
+    const body = await readFile(join(ROOT, file));
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
+    res.end(body);
   } catch { res.writeHead(404); res.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -195,8 +197,9 @@ await step('Đã trả: gom theo tháng, xoá một khoản hoặc cả tháng, 
   await pause(450);
   assert.match(await text(p, '.sheet'), /Bạn trả Tú 2\.000\.000đ[\s\S]*từ Tiền mặt/);
   await p.click('[data-act=paid-delete]');
-  await pause(600);
+  await pause(1200);
   assert.match(await text(p, '#toast-msg'), /Đã xoá 1 khoản/);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'paid-detail', 'focus sang khoản kế tiếp');
   assert.doesNotMatch(await text(p, '.paid-list'), /Tú/);
   assert.deepEqual(await balances(), money, 'xoá không đổi số dư');
   await pause(700);
@@ -207,6 +210,111 @@ await step('Đã trả: gom theo tháng, xoá một khoản hoặc cả tháng, 
   await p.$eval('.paid-month [data-act=paid-month-delete]', (el) => el.click());
   await pause(500);
   assert.doesNotMatch(await text(p, '.paid-list'), /Tú/);
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Cài đặt đang mở mà dữ liệu máy khác về: Lưu chỉ đổi ô đã sửa', async () => {
+  const p = await open('demo&screen=settings');
+  const saveAfterSync = (kind) => p.evaluate(async (k) => {
+    const { state, setData } = await import('/js/store.js');
+    const { openSettingsEditor } = await import('/js/screens/settings.js');
+    openSettingsEditor(k);
+    const synced = structuredClone(state);
+    synced.budgets[1].ngan_sach_thang = 7777000;
+    synced.settings.khoan_co_dinh = 'Internet | 250000 | Khác | Tiền mặt';
+    setData(synced);
+    const input = document.querySelector('[data-bud="0"]');
+    if (input) { input.value = '1234000'; input.dispatchEvent(new Event('input', { bubbles: true })); }
+    document.querySelector('[data-act=set-save]').click();
+    return { budgets: state.budgets.slice(0, 2).map((b) => b.ngan_sach_thang), fixed: state.settings.khoan_co_dinh };
+  }, kind);
+  assert.deepEqual((await saveAfterSync('budgets')).budgets, [1234000, 7777000]);
+  await pause(500);
+  assert.equal((await saveAfterSync('fixed')).fixed, 'Internet | 250000 | Khác | Tiền mặt', 'không sửa khoản cố định thì không gửi bản cũ');
+  assert.deepEqual(p.errors, []);
+});
+
+await step('Có bản mới khi đang đăng nhập: không tải lại giữa chừng; hết việc dở mới tải lại', async () => {
+  const context = await browser.createBrowserContext();
+  const p = await context.newPage();
+  await p.goto(base, { waitUntil: 'load' });
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await pause(1000);
+  await p.reload({ waitUntil: 'load' });
+  await p.waitForSelector('#lg-email');
+  await p.type('#lg-email', 'a@example.com');
+  await p.evaluate(() => { window.sameLoad = true; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); });
+  await pause(1600);
+  assert.equal(await p.evaluate(() => window.sameLoad), true, 'đang gõ email thì chưa tải lại');
+  assert.equal(await p.$eval('#lg-email', (el) => el.value), 'a@example.com');
+  await p.evaluate(() => { document.querySelector('#login').hidden = true; document.querySelector('#toast').classList.add('is-on'); });
+  await pause(1600);
+  assert.equal(await p.evaluate(() => window.sameLoad), true, 'còn nút Hoàn tác thì chưa tải lại');
+  await p.evaluate(() => document.querySelector('#toast').classList.remove('is-on'));
+  await pause(2500);
+  assert.equal(await p.evaluate(() => window.sameLoad), undefined, 'xong việc thì tải lại');
+  await context.close();
+});
+
+await step('Chỉ có một tài khoản: trả nợ cũ trừ vào tài khoản đó dù khoản nợ ghi tên tài khoản đã bỏ', async () => {
+  const p = await open('demo&screen=debts', { today: '2026-12-10' });
+  await p.evaluate(async () => {
+    const c = await import('/js/core.js');
+    c.state.settings.danh_sach_nguon = 'VCB';
+    c.state.settings.so_du = 'VCB | 5000000 | 2020-01-01 00:00:00';
+    c.addMyDebt({ kind: 'tra_ho', nguoi: 'Tú', so_tien: 300000, nguon: 'TEC', nhom: 'Ăn trưa', ngay: c.todayISO() });
+  });
+  await pause(400);
+  await p.$eval('[data-act=pay-all][data-key="me:tú"]', (el) => el.click());
+  await pause(600);
+  assert.match(await text(p, '#toast-msg'), /Đã trả Tú hết 300K từ VCB/);
+  assert.equal(await p.evaluate(async () => (await import('/js/core.js')).balances()[0].current), 4700000);
+});
+
+await step('Khoản đã trả mà khoản chi đã bị xoá: nói rõ và cho trả tiền về tài khoản', async () => {
+  const p = await open('demo&screen=debts', { today: '2026-12-10' });
+  const start = await p.evaluate(async () => {
+    const c = await import('/js/core.js');
+    const current = c.balances()[0].current;
+    c.addMyDebt({ kind: 'tra_ho', nguoi: 'Tú', so_tien: 300000, nguon: c.balances()[0].nguon, nhom: 'Ăn trưa', ngay: c.todayISO() });
+    const debt = c.state.debts.at(-1);
+    c.markPaid([debt.id], c.balances()[0].nguon);
+    c.deleteTx(debt.nhom_bill);
+    return current;
+  });
+  const current = () => p.evaluate(async () => (await import('/js/core.js')).balances()[0].current);
+  await pause(400);
+  assert.equal(await current(), start - 300000);
+  const row = await p.evaluateHandle(() => [...document.querySelectorAll('[data-act=paid-detail]')].find((el) => el.textContent.includes('Tú')));
+  await row.evaluate((el) => el.click());
+  await p.waitForSelector('.sheet.is-open');
+  await pause(450);
+  assert.match(await text(p, '.sheet'), /Khoản chi đi kèm không còn ở Lịch sử/);
+  const described = (act) => p.$eval(`[data-act=${act}]`, (el) => document.getElementById(el.getAttribute('aria-describedby'))?.innerText);
+  assert.match(await described('paid-mistake'), /như chưa từng trả/);
+  assert.match(await described('paid-delete'), /Số dư tài khoản không đổi/);
+  assert.match(await text(p, '[data-act=paid-delete]'), /Đã trả thật, chỉ xoá khỏi danh sách/);
+  await p.click('[data-act=paid-mistake]');
+  await pause(1200);
+  assert.equal(await current(), start);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'h-paid', 'không còn dòng nào đang mở: focus về tiêu đề Đã trả');
+});
+
+await step('Ghi nhanh: mở sẵn bàn phím số; ABC đổi sang chữ, giữ câu đang gõ và nhớ cho lần sau', async () => {
+  const p = await open('demo', { today: '2026-12-10' });
+  const keys = () => p.evaluate(() => ({ mode: document.querySelector('#q').inputMode, focused: document.activeElement.id, name: document.querySelector('#q-keys').getAttribute('aria-label') }));
+  await openSheetBy(p, '.tab-add');
+  assert.deepEqual(await keys(), { mode: 'decimal', focused: 'q', name: 'ABC, đổi sang bàn phím chữ' });
+  await p.type('#q', '35');
+  assert.match(await text(p, '#q-save'), /Ghi 35K/);
+  await p.click('#q-keys');
+  assert.deepEqual(await keys(), { mode: 'text', focused: 'q', name: '123, đổi sang bàn phím số' });
+  await p.type('#q', ' cafe');
+  assert.equal(await p.$eval('#q', (el) => el.value), '35 cafe');
+  await p.click('[data-act=close-sheet]');
+  await pause(500);
+  await openSheetBy(p, '.tab-add');
+  assert.equal((await keys()).mode, 'text', 'nhớ bàn phím đã chọn');
   assert.deepEqual(p.errors, []);
 });
 
@@ -641,6 +749,8 @@ await step('Tôi nợ: trả hộ thành khoản chi của tôi, hiện ở "Tô
   await lan.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await lan.click();
   await pause(600);
+  assert.equal(await p.$eval('#d-nguon', (el) => el.getAttribute('aria-label')), 'Đã trả bằng', 'tên đọc lên trùng nhãn đang hiện');
+  assert.match(await text(p, '.sheet'), /Ghi nhầm thì xoá xong vào Nợ/);
   await p.select('#d-nguon', 'Tài khoản chính');
   await p.click('#d-save');
   await pause(700);
